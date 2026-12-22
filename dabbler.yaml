@@ -9,24 +9,17 @@
 schema_version: 1
 posture: greenfield  # no tracked source or build file when bootstrap ran: the framework lays out new projects. Changing this word to maintenance changes it.
 
-# No suite is declared, because nothing in this repository says how its
-# tests run. Setup reads what is there -- a pytest section, a
-# `scripts.test`, a POM or a solution at the root or two levels below it
-# -- and where none of it says how the tests run, it declares nothing
-# rather than emitting a command that would fail on its first use. That is
-# a declaration, not an omission.
-#
-# Declare the suite yourself -- a name, the command that runs it, the paths
-# it covers, and where its tests live:
-#
-#   testing:
-#     suites:
-#       - name: python
-#         command: python -m pytest
-#         expensive: true
-#         covers: ["."]
-#         test_roots: [tests]
-#         test_glob: "test_*.py"
+# The xUnit and bUnit suite: no network, no browser, no API key. The
+# Playwright tests in tests/Dabbler.Tracker.EndToEnd get their own suite
+# when the first of them exists.
+testing:
+  suites:
+    - name: tracker
+      command: dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m
+      expensive: true
+      covers: ["."]
+      test_roots: [tests]
+      test_glob: "*Tests.cs"
 
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through these -- both argv, never

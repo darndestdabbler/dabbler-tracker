@@ -14,6 +14,36 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | ---: | --- | --- | --- |
 | 1 | Author or import the solution plan | no | 2026-12-22 |
 | 2 | Propose the structure, then break the plan into numbered sessions | no | 2026-12-22 |
+| 3 | Skeleton — the solution, its projects and the test suite | no | 2026-12-22 |
+| 4 | Remove the template's samples; sign-in end to end | — | not declared |
+| 5 | Port signing and form-definition validation into Domain | — | not declared |
+| 6 | The pinned renderer, its host page and the bridge | — | not declared |
+| 7 | The business DbContext, tenant scoping and the first migration | — | not declared |
+| 8 | Projects and members | — | not declared |
+| 9 | Form definitions, versions and assignments | — | not declared |
+| 10 | Form links with POST redemption and the 6-digit code | — | not declared |
+| 11 | Drafts, signed submission and the purge job | — | not declared |
+| 12 | Server-side validation with Jint, and the assignment block | — | not declared |
+| 13 | Work items and revisions | — | not declared |
+| 14 | The pipeline and its history | — | not declared |
+| 15 | The board and the list | — | not declared |
+| 16 | Intake and attachments | — | not declared |
+| 17 | Comments, item links and PII deletion | — | not declared |
+| 18 | Refinement rounds | — | not declared |
+| 19 | AI form drafting | — | not declared |
+| 20 | Review and send | — | not declared |
+| 21 | Proposed revisions and approval | — | not declared |
+| 22 | Spec packs and development runs | — | not declared |
+| 23 | Deployments and their gates | — | not declared |
+| 24 | Testing forms | — | not declared |
+| 25 | Sign-off and the MVP loop | — | not declared |
+| 26 | The hand-over script | — | not declared |
+| 27 | Packaging | — | not declared |
+| 28 | Release 0.1.0 (release: 0.1.0) | — | not declared |
+| 29 | Project API tokens | — | not declared |
+| 30 | The dabbler endpoints | — | not declared |
+| 31 | Mid-session clarification and notifications | — | not declared |
+| 32 | Release 0.2.0 (release: 0.2.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -26,3 +56,9 @@ Import the existing docs/planning/solution-plan.md (draft v0.5, written from the
 **Releasable: no.**
 
 Propose the structure of Dabbler Tracker in docs/planning/solution-plan.md, then break the plan into numbered sessions appended to docs/sessions/session-plan.md. The structure section follows the person's decisions (D1-D5, Q1-Q7): the projects of the dabbler-app solution (Web, Api, Shared, Domain, Drafting and the test project), what each is for, the contract each exposes (what must be true going in, what is guaranteed coming out, how it fails), the dependency direction, and how each is handed over with its standard command (dotnet publish for the Web and Api sites, dotnet ef migrations script --idempotent for the database). The session list starts with the skeleton session (the solution file, every project with its references, and the test suite declared in dabbler.yaml with a hang limit), then follows increments 0 to 5 in dependency order with at most about three work steps per session, places one packaging session that writes only the packaging block, and ends releases with step-less release sessions whose versions are proposed for the person to approve. No code, project, build file, test, dabbler.yaml suite or packaging is touched.
+
+### Session 3 — Skeleton — the solution, its projects and the test suite
+
+**Releasable: no.**
+
+Lay down the skeleton of the solution. Scaffold it with `dotnet new dabbler-app -n Dabbler.Tracker` from Dabbler.Templates 2.0.2, the current release on nuget.org, whose Dabbler.* references are pinned to 2.0.2. Keep the Web, Api and Shared projects under src/ and the test project under tests/, where Structure in docs/planning/solution-plan.md puts them. The template calls its test project Dabbler.Tracker.Web.Tests; it is renamed to Dabbler.Tracker.Tests, the name Structure gives it. Then add the empty class libraries src/Dabbler.Tracker.Domain and src/Dabbler.Tracker.Drafting and an empty Playwright project tests/Dabbler.Tracker.EndToEnd, all listed in the root Dabbler.Tracker.slnx. Wire the project references in Structure's dependency direction (Web to Shared; Api to Shared, Domain and Drafting; Drafting to Domain; Tests to every src project), proven by building the solution. Because Tests references both web hosts, the Api, which serves no static files, turns off static web assets so that its assets and Web's do not clash. Last, declare the `tracker` test suite in dabbler.yaml. The template's sample page, entity and report stay as scaffolded; later sessions replace them.

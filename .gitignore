@@ -2,3 +2,26 @@
 # verification round after the tree it describes, so committing it
 # makes verified work look like it changed post-verification.
 .dabbler/
+
+# Build output
+bin/
+obj/
+
+# Docker secrets — copy .env.example to .env and fill in values
+docker/.env
+
+# Visual Studio / Rider
+*.user
+*.suo
+.vs/
+.idea/
+
+# NuGet — Dabbler.* packages restore from nuget.org by default. If you opt into
+# an offline local feed (see README "Offline restore"), keep its binaries out of git:
+packages/*.nupkg
+packages/*.snupkg
+
+# MSBuild's own output, what `dotnet test` and Coverlet write inside the project they ran in, and Visual Studio's own `.vs/` folder.
+TestResults/
+coverage*.json
+coverage*.xml
