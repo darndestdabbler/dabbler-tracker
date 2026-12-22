@@ -161,15 +161,27 @@ starting, where new software is built, with the skeleton session.
 ### Session 4: Remove the template's samples; sign-in end to end
 
 1. Register.
-2. Remove the template's samples: Web's sample `AppDbContext` (Web holds
+2. Clear the known vulnerability the skeleton restores. `Dabbler.Tracker.Tests`
+   gets `Microsoft.Extensions.Validation` 10.0.15, flagged high severity
+   (NU1903, GHSA-rqwp-67g9-2w53), through `bunit` and
+   `Dabbler.Platform.Stubs` by way of `Microsoft.AspNetCore.Components.Web`.
+   The Web and Api projects take it from the shared framework instead and
+   are not flagged. Pin the patched 10.0.16 with a direct
+   `<PackageReference>` in `Dabbler.Tracker.Tests.csproj`, with a comment
+   saying it can go once the packages that bring it in reach 10.0.16 or
+   later. Its check is `dotnet build Dabbler.Tracker.slnx
+   -p:WarningsAsErrors=NU1903`, which fails while the flagged version is
+   restored. (`dotnet list package --vulnerable` exits 0 even when it
+   finds one, so it proves nothing as a check.)
+3. Remove the template's samples: Web's sample `AppDbContext` (Web holds
    no business `DbContext`), and the sample pages, endpoints and
    entities, with the tests that covered them.
-3. Configure `Dabbler.Security` sign-in by magic link or 6-digit code in
+4. Configure `Dabbler.Security` sign-in by magic link or 6-digit code in
    Web and Api, with Mailpit from the compose stack, and Web calling the
    Api with `X-Internal-Api-Key` and `UserIdentityHandler`. Add tests in
    `Dabbler.Tracker.Tests`: the Api refuses a request without the key
    (401), and a bUnit test shows a signed-out user sent to the login page.
-4. Write the first Playwright test in `Dabbler.Tracker.EndToEnd` (signing
+5. Write the first Playwright test in `Dabbler.Tracker.EndToEnd` (signing
    in with the code read from Mailpit, using `Dabbler.Testing.Blazor`),
    and declare its suite in `dabbler.yaml`: name `e2e`, command `dotnet
    test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj
