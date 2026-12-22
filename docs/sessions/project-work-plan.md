@@ -16,7 +16,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 2 | Propose the structure, then break the plan into numbered sessions | no | 2026-12-22 |
 | 3 | Skeleton — the solution, its projects and the test suite | no | 2026-12-22 |
 | 4 | Remove the template's samples; sign-in end to end | no | 2026-12-22 |
-| 5 | Port signing and form-definition validation into Domain | — | not declared |
+| 5 | Port signing and form-definition validation into Domain | no | 2026-12-22 |
 | 6 | The pinned renderer, its host page and the bridge | — | not declared |
 | 7 | The business DbContext, tenant scoping and the first migration | — | not declared |
 | 8 | Projects and members | — | not declared |
@@ -73,3 +73,9 @@ Clear the high-severity Microsoft.Extensions.Validation 10.0.15 that Dabbler.Tra
 
 - 2026-12-22 — step 'e2e-sign-in': its files: The test runs against the compose stack, where the template's sign-in cannot work as is: Login.razor posts to its own /auth endpoints at Navigation.BaseUri (localhost:5010, unreachable inside the container, which listens on 8080) and never reads the Services:WebSelfBaseUrl the compose file already sets for it; and the compose file leaves Testing:ActionTracking off, so the data-blazor-ready attribute the test waits on is never written. Login.razor reads Services:WebSelfBaseUrl, and the compose file turns action tracking on for web. (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-22 — step 'e2e-sign-in': its files: Withdraws the previous amendment. The compose app images do not build today (the Api Dockerfile copies neither nuget.config nor Domain and Drafting, the Web Dockerfile not Shared), so the test runs against Web and Api under dotnet run (Development: action tracking on, the login page's self-calls resolve) with Mailpit from the compose infra stack, as the session plan says; Login.razor and the compose file need no change for that. The broken app images are left for a session of their own. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 5 — Port signing and form-definition validation into Domain
+
+**Releasable: no.**
+
+Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.

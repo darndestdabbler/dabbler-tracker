@@ -45,6 +45,13 @@
       "what": "step 'e2e-sign-in': its files",
       "reason": "Withdraws the previous amendment. The compose app images do not build today (the Api Dockerfile copies neither nuget.config nor Domain and Drafting, the Web Dockerfile not Shared), so the test runs against Web and Api under dotnet run (Development: action tracking on, the login page's self-calls resolve) with Mailpit from the compose infra stack, as the session plan says; Login.razor and the compose file need no change for that. The broken app images are left for a session of their own.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 5,
+      "dateTime": "2026-12-22T18:31:41.084000-05:00",
+      "task": "Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.",
+      "releasable": false
     }
   ]
 }
