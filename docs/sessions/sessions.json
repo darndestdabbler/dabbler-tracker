@@ -70,9 +70,9 @@
     {
       "number": 4,
       "title": "Remove the template's samples; sign-in end to end",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-22T13:11:35.736000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-22T14:26:04.774000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
