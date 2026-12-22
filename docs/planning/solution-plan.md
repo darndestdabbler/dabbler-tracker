@@ -1,13 +1,19 @@
 # Dabbler Tracker — Solution Plan
 
-> **Status:** DRAFT v0.5. The decisions in §2 and Q1–Q7 in §14 are made
+> **Status:** DRAFT v0.6. The decisions in §2 and Q1–Q7 in §14 are made
 > (2026-12-22). Everything else is a proposal for the person to
 > approve, amend or reject.
 > **Created:** 2026-12-22, by Claude (Opus 5.5), from the product owner's
 > brief, the outside review in `outside-review.md`, and the person's
 > decisions on that review.
-> **Repo:** `D:\Projects\dabbler-tracker` (new; not yet a git
-> repo, not yet bootstrapped for dabbler).
+> **Imported:** 2026-12-22, as this repository's solution plan in
+> session 1, which the person confirmed. The import added the last four
+> sections (what the repository holds today, constraints, guidance, and
+> what was not said) and session estimates in §12. It changed none of
+> the decisions.
+> **Repo:** `D:\Projects\dabbler-tracker`, a git repository set up for
+> dabbler, with no source code yet (see *What the repository holds
+> today*).
 
 ---
 
@@ -408,17 +414,19 @@ not part of this plan.
 
 ## 12. Increments
 
-Each is a set of dabbler sessions that ships something usable.
+Each is a set of dabbler sessions that ships something usable. The
+session counts are rough estimates, one session being a focused unit of
+at most about three work steps. Session 2 makes the real breakdown.
 
-| # | Increment | What it delivers |
-|---|---|---|
-| 0 | **Foundations** | `dotnet new dabbler-app -n Dabbler.Tracker` on the current `Dabbler.*` packages; remove the template's samples; Dabbler.Security sign-in working end to end; port form-portal's drafts, signing, renderer host and bridge, and form-definition validation; pinned renderer with refresh script; fresh EF migrations; dabbler bootstrap; CI. |
-| 1 | **Projects and forms** | Projects, members and project roles; form definitions with versions; assignments; form links with POST redemption and the 6-digit code; drafts and submission; html-json-form-app's assignment block; server-side validation (decision Q2). Covers brief items 1.b–1.j. |
-| 2 | **Tracker** | Work items, revisions, the board and list with "My submissions", type, stage and priority filters; intake (submit an issue or requirement, paste a screenshot, attach an intake form's JSON); comments, attachments, history; the stage rules and gates that don't depend on later increments. Covers brief items 2.c–2.f. |
-| 3 | **Clarify** | Rounds; AI drafting with pre-filled guesses; review and send; proposed revision with a diff; approval; the round-cap warning; reconciling answers that arrived after the item changed. |
-| 4 | **Develop and Verify** | Manual spec pack export and run import; Deployments; AI-drafted testing forms pinned to a Deployment; pass, fail and change-request handling; Deploy → Done. **This completes the MVP.** |
-| 5 | **Automation** | API tokens; the dabbler endpoints; mid-session clarification requests; notifications. |
-| 6 | **As needed** | SSO; custom fields; per-project settings; anything real use asks for. |
+| # | Increment | What it delivers | Sessions (est.) |
+|---|---|---|---|
+| 0 | **Foundations** | `dotnet new dabbler-app -n Dabbler.Tracker` on the current `Dabbler.*` packages; remove the template's samples; Dabbler.Security sign-in working end to end; port form-portal's drafts, signing, renderer host and bridge, and form-definition validation; pinned renderer with refresh script; fresh EF migrations; dabbler bootstrap (already done, before session 1); CI. | 5–6 |
+| 1 | **Projects and forms** | Projects, members and project roles; form definitions with versions; assignments; form links with POST redemption and the 6-digit code; drafts and submission; html-json-form-app's assignment block; server-side validation (decision Q2). Covers brief items 1.b–1.j. | 5–6 here, plus 2 in html-json-form-app (§9) |
+| 2 | **Tracker** | Work items, revisions, the board and list with "My submissions", type, stage and priority filters; intake (submit an issue or requirement, paste a screenshot, attach an intake form's JSON); comments, attachments, history; the stage rules and gates that don't depend on later increments. Covers brief items 2.c–2.f. | 5–6 |
+| 3 | **Clarify** | Rounds; AI drafting with pre-filled guesses; review and send; proposed revision with a diff; approval; the round-cap warning; reconciling answers that arrived after the item changed. | 4–5 |
+| 4 | **Develop and Verify** | Manual spec pack export and run import; Deployments; AI-drafted testing forms pinned to a Deployment; pass, fail and change-request handling; Deploy → Done. **This completes the MVP.** | 4–5 |
+| 5 | **Automation** | API tokens; the dabbler endpoints; mid-session clarification requests; notifications. | 3–4 |
+| 6 | **As needed** | SSO; custom fields; per-project settings; anything real use asks for. | Not estimated |
 
 **The MVP is proven** when one real requirement and one real bug each go
 from intake through Clarify, Develop and Verify to Done, with at least
@@ -463,3 +471,158 @@ recommendation as written.
 | Q5 | Should form-portal be archived once increment 0 has ported it? | **Yes**, with a README pointing here. |
 | Q6 | The product name, the repo name, and the code prefix. | **Dabbler Tracker**, repo `dabbler-tracker`, namespace `Dabbler.Tracker.*` (decided 2026-12-22). Staff already call the orchestrator "Dabbler", so the product needs a second word that stands alone in speech ("put it in Tracker"). |
 | Q7 | How do Tracker projects relate to Dabbler.Security **organizations**? (a) One organization per company, and Tracker's own `ProjectMember` holds per-project roles as a union; or (b) each project *is* an organization, so Dabbler.Security's org filter, org switcher and per-org role assignments do the project scoping. | **(a)** (decided 2026-12-22). Several state agencies may later want their own organizations in one deployment, so an organization is the **tenant** and projects live inside one: see §5.0. The reasoning for (a) over (b): Dabbler.Security has no role inheritance and makes a person with several roles switch between them one at a time; the brief wants a user to hold several roles at once (a PM who also develops), and the workflow gates ask "is this person a PM or BA on this project?", which a union answers directly. (b) gives row scoping for free but makes every multi-role person switch roles to act. |
+
+---
+
+## What the repository holds today
+
+As of session 1 (2026-12-22), the repository holds planning and
+framework files only. It has **no source code, no project or solution
+file, no tests and no build**.
+
+| Path | What it is |
+|---|---|
+| `AGENTS.md`, `CLAUDE.md` | Instructions for the AI orchestrator, written by `dabbler bootstrap`. |
+| `dabbler.yaml` | The repository's dabbler declaration: `posture: greenfield`, no test suite and no `packaging:` block yet. The skeleton session declares the suite (Session 2's rules). |
+| `.gitignore` | Ignores `.dabbler/`, the router's machine-side state. |
+| `.vscode/settings.json` | Editor settings, including the reviewer and auxiliary models. |
+| `docs/planning/solution-plan.md` | This plan. |
+| `docs/planning/outside-review.md` | The product owner's brief, word for word, and two cross-provider design reviews of it (see *Guidance*). |
+| `docs/sessions/session-plan.md` | The numbered sessions. Today it holds only session 1 (this plan) and session 2 (structure and session breakdown). |
+
+The sibling repositories in §3 (`html-json-form-app`, `dabbler-platform`,
+`form-portal`) live outside this repository, and this session did not
+read them. Increment 0 is where code first comes in from them.
+
+---
+
+## Constraints
+
+The person's constraints, in their words where they gave words. First,
+from the brief in `outside-review.md`:
+
+- "a single, integrated application" combining "select streamlined
+  JTrac-like functionality", "select streamlined DevOps-like management
+  of requirements, issues, and tasks" and "form-powered progressive
+  refinement of requirements, issues, and feedback (UAT)".
+- "a .NET 10 Web Application with a Middle API Tier that communicates
+  with the database".
+- "Have the API Store Data in a Database using Entity Framework".
+- "Ensure that JSON forms include a project ID"; "Ensure that the JSON
+  submissions is stored as character data"; "Ensure that submissions
+  include relevant metadata (e.g., form ID and version, submitter's
+  email, submission date)".
+- A magic link to a form, sent by email to a registered user, "in lieu
+  of a login".
+- "standardize on the name and number of buckets in the pipeline", with
+  requirements and issues sharing the Backlog "but them separately marked
+  and prioritized".
+- With dabbler-ai-orchestration, it should provide "a very powerful tool
+  set for managing software projects and developing them with AI".
+
+Then the person's decisions of 2026-12-22, which refine the brief (§2
+and §14):
+
+- **D1:** one app, one deployable, one database, with a Blazor web tier
+  and a separate Web API tier as the "middle API tier".
+- **D2:** no native MudBlazor form renderer. The existing renderer is
+  hosted in an iframe.
+- **D3:** AI-drafted clarification forms are in the MVP.
+- **D4:** a new repo, `dabbler-tracker`. html-json-form-app stays a
+  standalone, serverless product, and is not turned into the web app
+  that brief item 1.a describes.
+- **D5:** Blazor with MudBlazor on the Dabbler platform, from `dotnet
+  new dabbler-app`, consuming the released `Dabbler.*` packages. A gap
+  found in the platform is fixed and released there, never patched in
+  Tracker.
+- **Q1:** the fourth stage is **Verify**, not Refine. **Q2:** the server
+  validates forms with Jint, running the renderer's own code. **Q3:**
+  drafting calls the latest Claude model, behind interfaces. **Q4:** SQL
+  Server, with SQLite for tests. **Q5:** form-portal is archived once
+  ported. **Q6:** the name is Dabbler Tracker, the namespace
+  `Dabbler.Tracker.*`. **Q7:** an organization is the tenant, projects sit
+  inside it, and `ProjectMember` holds the per-project roles.
+
+The Dabbler platform adds one constraint that D5 brings with it:
+business data reaches the database **only through the API**. The Web
+tier holds no business `DbContext` (§4).
+
+No *Production split* has been recorded.
+
+---
+
+## Guidance
+
+**`docs/planning/outside-review.md`** is the one guidance document in
+this repository. It holds the brief and the prompt sent to two reviewers
+from other providers, Astra (`gpt-6-astra`, OpenAI) and Carbon
+(`gemini-4-carbon`, Google), with both replies exactly as received.
+
+- **The brief.** It is the source of the brief items this plan cites
+  (1.a–1.j and 2.a–2.f), the twelve foundational entities (§5), and the
+  five-bucket pipeline (§6).
+- **Taken from both reviewers:** one deployable with internal module
+  boundaries; html-json-form-app kept as the portable, serverless
+  renderer and format; the native renderer paused (D2); one `WorkItem`
+  with an immutable `WorkItemRevision`, and a generic form definition,
+  version and response; a refinement modelled as a round that may or
+  may not produce a revision; workflow actions instead of generic CRUD;
+  Done, the closure resolutions, Blocked as a flag, and recorded
+  backward moves; testing pinned to a Deployment; a thin dabbler
+  contract with execution kept out of the app; and most of the top
+  risks in §13.
+- **Taken from Astra:** the stable run id and a correlation id in the
+  spec pack; manual export and import first, with an idempotent API
+  later; the MVP proof that needs a failed testing round (§12); and the
+  retention and data-exposure risks.
+- **Taken from Carbon:** the name Verify (Q1); fast-tracking clear bugs;
+  the gate table in §6; AI drafting of 3 to 7 questions pre-filled with
+  `requiresHumanReview`; the two-round cap, kept as a warning rather
+  than a block; Pass / Fail / Change request in testing forms; three
+  kinds of access, with scanner-safe POST redemption and a 6-digit step-up
+  code; Jint for server-side validation (Q2); and attachments in blob
+  storage.
+- **Not taken:** both reviewers wanted form-portal itself extended. D4
+  starts a new repo and ports only form-portal's form-specific code.
+  Astra let the UI skip calling its own API over HTTP; D1 and the
+  platform keep a separate API tier. Astra proposed the names Validate
+  and Release; the plan uses Verify and Deploy. Astra wanted
+  human-written templates before AI authoring; D3 puts AI drafting in
+  the MVP. Astra wanted single-use form links; §8 makes them reusable
+  within their window, behind a 6-digit code. Carbon proposed
+  per-project custom fields and sending forms without review; both are
+  deferred (§11). Carbon put the dabbler bridge before testing; §12 puts
+  manual Develop and Verify first and the API afterwards.
+
+The plan also refers to documents outside this repository: form-portal's
+`renderer-coupling.md` (the `postMessage` contract, protocol version 1)
+and `D:\Projects\dabbler-dynamic-data-forms-plan.md` (the paused
+successor). Session 1 did not read them. Increment 0 reads
+`renderer-coupling.md` when it ports the bridge.
+
+---
+
+## Not said
+
+These are matters the person has not settled. They stay open for a
+later session to raise, and nothing here decides them.
+
+- **Production hosting:** IIS, a Windows service, containers or a cloud
+  host. The template brings a Docker compose stack for development (§4).
+- **CI:** which CI service runs the builds and tests in increment 0.
+- **Attachment storage:** Azure Blob, another blob store, or the file
+  system (§5.1 allows "blob or file storage").
+- **Email in production:** the SMTP relay or email service behind
+  Dabbler.Security's sender. Development uses Mailpit.
+- **Retention:** the written retention policy that risk 6 (§13) calls
+  for, covering signed submissions, history, PII deletion and offline
+  copies.
+- **Accessibility target for Tracker's own pages.** The renderer is
+  tested to WCAG 2.1 AA, but the plan does not set a level for the
+  Tracker pages.
+- **Renderer pin:** which tagged html-json-form-app release gets pinned
+  first.
+- **Release numbering** for Tracker, and whether it publishes to a feed
+  at all.
+- **The MVP's real items:** which project, requirement and bug serve as
+  the proof in §12.
