@@ -1,0 +1,13 @@
+@Dabbler.Tracker.Api_HostAddress = http://localhost:5221
+
+#if (EnableOpenAPI)
+GET {{Dabbler.Tracker.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+#endif
+
+GET {{Dabbler.Tracker.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
