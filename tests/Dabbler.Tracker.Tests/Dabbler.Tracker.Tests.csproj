@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Dabbler.Tracker.Web\Dabbler.Tracker.Web.csproj" />
+    <ProjectReference Include="..\..\src\Dabbler.Tracker.Api\Dabbler.Tracker.Api.csproj" />
+    <ProjectReference Include="..\..\src\Dabbler.Tracker.Shared\Dabbler.Tracker.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Dabbler.Tracker.Domain\Dabbler.Tracker.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Dabbler.Tracker.Drafting\Dabbler.Tracker.Drafting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Platform stubs: bUnit opt-in (§4.4 ledger). One package holds the
+         Components, Reports and Security stub providers. -->
+    <PackageReference Include="Dabbler.Platform.Stubs" Version="2.0.2" />
+
+    <!-- bUnit and test framework -->
+    <PackageReference Include="bunit" Version="2.15.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="MudBlazor" Version="9.12.0" />
+
+    <!-- Hosts the Api in memory for its tests -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+
+    <!-- Overrides the vulnerable 10.0.15 (NU1903, GHSA-rqwp-67g9-2w53) that
+         bunit and Dabbler.Platform.Stubs bring in through
+         Microsoft.AspNetCore.Components.Web. Remove once those packages
+         bring in 10.0.16 or later. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

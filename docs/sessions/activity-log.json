@@ -1,0 +1,57 @@
+{
+  "createdDate": "2026-12-22T11:24:09.725000-05:00",
+  "totalSessions": 0,
+  "entries": [
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 1,
+      "dateTime": "2026-12-22T11:24:14.883000-05:00",
+      "task": "Import the existing docs/planning/solution-plan.md (draft v0.5, written from the product owner's brief, the outside review in docs/planning/outside-review.md and the person's decisions D1-D5 and Q1-Q7) as this repository's solution plan, keeping its substance. The person confirmed the import as described. Amend only what session 1 asks for and the plan lacks: correct the stale header (the repository is now a git repository bootstrapped for dabbler); add a section on what the repository holds today; add a guidance section saying what was taken from outside-review.md (the brief verbatim and the Astra and Carbon reviews); state the constraints as the person gave them; give each increment a rough count of focused AI sessions; and record what the person did not say (for example hosting target and CI provider) as not said, for a later session to settle. No code, project, build file, test, dabbler.yaml suite or packaging is touched.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 2,
+      "dateTime": "2026-12-22T11:41:58.191000-05:00",
+      "task": "Propose the structure of Dabbler Tracker in docs/planning/solution-plan.md, then break the plan into numbered sessions appended to docs/sessions/session-plan.md. The structure section follows the person's decisions (D1-D5, Q1-Q7): the projects of the dabbler-app solution (Web, Api, Shared, Domain, Drafting and the test project), what each is for, the contract each exposes (what must be true going in, what is guaranteed coming out, how it fails), the dependency direction, and how each is handed over with its standard command (dotnet publish for the Web and Api sites, dotnet ef migrations script --idempotent for the database). The session list starts with the skeleton session (the solution file, every project with its references, and the test suite declared in dabbler.yaml with a hang limit), then follows increments 0 to 5 in dependency order with at most about three work steps per session, places one packaging session that writes only the packaging block, and ends releases with step-less release sessions whose versions are proposed for the person to approve. No code, project, build file, test, dabbler.yaml suite or packaging is touched.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 3,
+      "dateTime": "2026-12-22T12:10:34.990000-05:00",
+      "task": "Lay down the skeleton of the solution. Scaffold it with `dotnet new dabbler-app -n Dabbler.Tracker` from Dabbler.Templates 2.0.2, the current release on nuget.org, whose Dabbler.* references are pinned to 2.0.2. Keep the Web, Api and Shared projects under src/ and the test project under tests/, where Structure in docs/planning/solution-plan.md puts them. The template calls its test project Dabbler.Tracker.Web.Tests; it is renamed to Dabbler.Tracker.Tests, the name Structure gives it. Then add the empty class libraries src/Dabbler.Tracker.Domain and src/Dabbler.Tracker.Drafting and an empty Playwright project tests/Dabbler.Tracker.EndToEnd, all listed in the root Dabbler.Tracker.slnx. Wire the project references in Structure's dependency direction (Web to Shared; Api to Shared, Domain and Drafting; Drafting to Domain; Tests to every src project), proven by building the solution. Because Tests references both web hosts, the Api, which serves no static files, turns off static web assets so that its assets and Web's do not clash. Last, declare the `tracker` test suite in dabbler.yaml. The template's sample page, entity and report stay as scaffolded; later sessions replace them.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 4,
+      "dateTime": "2026-12-22T13:21:12.786000-05:00",
+      "task": "Clear the high-severity Microsoft.Extensions.Validation 10.0.15 that Dabbler.Tracker.Tests restores (NU1903) by pinning the patched 10.0.16; remove the template's samples (Web's sample AppDbContext, SampleItem, its seed, grid provider, report and pages, the Api's weather-forecast endpoint, and the bUnit test that covered them) so Web holds no business DbContext; configure Dabbler.Security sign-in by magic link or 6-digit code with mail sent over SMTP to the compose stack's Mailpit, the Api accepting only requests that carry X-Internal-Api-Key (InternalUserMiddleware) and exposing GET /api/me, and Web calling it through a typed HttpClient that sends the key and runs UserIdentityHandler, its home page showing the signed-in user as the Api reports it; send a signed-out user to /login instead of the access-denied card; prove the Api's 401 and the redirect with xUnit and bUnit tests in Dabbler.Tracker.Tests; and write the first Playwright test in Dabbler.Tracker.EndToEnd, which signs in as admin@local.test with the code read from Mailpit's API against the running app, declaring its suite `e2e` in dabbler.yaml.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 4,
+      "dateTime": "2026-12-22T13:48:22.810000-05:00",
+      "what": "step 'e2e-sign-in': its files",
+      "reason": "The test runs against the compose stack, where the template's sign-in cannot work as is: Login.razor posts to its own /auth endpoints at Navigation.BaseUri (localhost:5010, unreachable inside the container, which listens on 8080) and never reads the Services:WebSelfBaseUrl the compose file already sets for it; and the compose file leaves Testing:ActionTracking off, so the data-blazor-ready attribute the test waits on is never written. Login.razor reads Services:WebSelfBaseUrl, and the compose file turns action tracking on for web.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 4,
+      "dateTime": "2026-12-22T13:48:59.454000-05:00",
+      "what": "step 'e2e-sign-in': its files",
+      "reason": "Withdraws the previous amendment. The compose app images do not build today (the Api Dockerfile copies neither nuget.config nor Domain and Drafting, the Web Dockerfile not Shared), so the test runs against Web and Api under dotnet run (Development: action tracking on, the login page's self-calls resolve) with Mailpit from the compose infra stack, as the session plan says; Login.razor and the compose file need no change for that. The broken app images are left for a session of their own.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 5,
+      "dateTime": "2026-12-22T18:31:41.084000-05:00",
+      "task": "Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.",
+      "releasable": false
+    }
+  ]
+}
