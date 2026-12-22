@@ -11,6 +11,10 @@
 > sections (what the repository holds today, constraints, guidance, and
 > what was not said) and session estimates in §12. It changed none of
 > the decisions.
+> **Structured:** 2026-12-22, in session 2, which added the *Structure*
+> section at the end: each project's contract, the dependency direction,
+> and how each part is handed over. The numbered sessions are in
+> `docs/sessions/session-plan.md`.
 > **Repo:** `D:\Projects\dabbler-tracker`, a git repository set up for
 > dabbler, with no source code yet (see *What the repository holds
 > today*).
@@ -91,7 +95,8 @@ platform requires; the Web tier holds no business DbContext (the
 template's sample `AppDbContext` in Web is removed). Web calls the API
 with the platform's `X-Internal-Api-Key` header and its
 `UserIdentityHandler`, which forwards the signed-in user on each
-request.
+request. *Structure*, at the end of this plan, gives each project's
+contract and says how each part is handed over.
 
 ### 4.1 What comes from where
 
@@ -626,3 +631,154 @@ later session to raise, and nothing here decides them.
   at all.
 - **The MVP's real items:** which project, requirement and bug serve as
   the proof in §12.
+
+---
+
+## Structure
+
+Session 2 added this section. It turns the shape in §4 into projects,
+each with a contract, and says how each part is handed over. It changes
+no decision. The projects are the ones §4 names, plus the template's
+test project and one project for browser tests. Each is a `.csproj`
+listed in the root solution file, and each reaches a sibling only by
+`<ProjectReference>`.
+
+### Projects
+
+| Project | Path | What it is for |
+|---|---|---|
+| `Dabbler.Tracker.Domain` | `src/` | Entities (§5), the pipeline and its gates (§6), revision and round rules, the signing ported from form-portal (`CanonicalJson`, ECDSA signature service), and form-definition validation. No EF, no ASP.NET, no HTTP. |
+| `Dabbler.Tracker.Shared` | `src/` | The request and response records Web and Api exchange, the enums both show, and the API's route constants. No behaviour. |
+| `Dabbler.Tracker.Drafting` | `src/` | `IFormDrafter` and `IRevisionSynthesizer` (§7.1), and their v1 implementation over the Claude API (Q3). |
+| `Dabbler.Tracker.Api` | `src/` | ASP.NET Core Web API. The only business `DbContext` (EF Core, SQL Server; SQLite in tests) and its migrations; the workflow actions (§5.2); form links and their 6-digit step-up (§8); server-side validation with Jint (Q2); attachment storage; the audit trail. |
+| `Dabbler.Tracker.Web` | `src/` | Blazor Interactive Server with MudBlazor. Sign-in and admin pages from `Dabbler.Security.Blazor`; the board, lists and edit pages; the renderer host page, the pinned renderer in `wwwroot/renderer/`, and the `postMessage` bridge (protocol version 1). |
+| `Dabbler.Tracker.Tests` | `tests/` | xUnit and bUnit tests, and the validation parity suite (§9). Runs with no network, no browser and no API key. |
+| `Dabbler.Tracker.EndToEnd` | `tests/` | Playwright tests over the running app (`Dabbler.Testing.Blazor`). |
+
+### Dependency direction
+
+```
+Web ──► Shared
+Api ──► Shared, Domain, Drafting
+Drafting ──► Domain
+Domain, Shared ──► nothing in this solution
+Tests ──► every src project
+EndToEnd ──► nothing by project reference (it drives the app through a browser)
+```
+
+Web never references Domain, Drafting or Api: everything it knows about
+the business comes over HTTP as Shared's records, which is what keeps
+business data behind the API (§4). The Api maps Domain to Shared at its
+edge. The `Dabbler.*` packages come from nuget.org (D5): `Dabbler.Security`
+in both Web and Api, `Dabbler.Security.Blazor` and `Dabbler.Components`
+in Web, `Dabbler.Api.Querying` in Api.
+
+### Contracts
+
+**Domain.** *Going in:* plain values, never a request, a `DbContext` or a
+clock it reads itself (the caller passes the time). *Coming out:* a
+stage move, a gate check or a revision approval returns either the new
+state or a refusal with its reasons, in words the Api can show; a saved
+revision, a submitted response and a history event have no setter that
+changes them; a signature verifies only over the exact canonical JSON
+it signed. *How it fails:* an expected business refusal is a result,
+not an exception; an exception means a programming error, such as a
+null argument.
+
+**Shared.** *Going in:* nothing. *Coming out:* records that serialize to
+JSON and back unchanged. *How it fails:* it does not fail at run time;
+Web and Api ship together, so a breaking change shows up as a build
+failure in one of them, in the same commit.
+
+**Drafting.** *Going in:* the item's current revision with its acceptance
+criteria, earlier rounds, and each recipient's project role (Domain
+types), and the Claude API key in an environment variable. Form answers
+and attachments come in marked as untrusted data, never as instructions.
+*Coming out:* a `.form.json` of 3 to 7 questions that passes Domain's
+form-definition validation, with its guesses flagged
+`requiresHumanReview`; or a proposed revision in which each change names
+the answer behind it. *How it fails:* a missing key, an unreachable
+model or output that fails validation returns a drafting failure with
+the reason. It never returns a form or revision it has not validated,
+and nothing is sent to anyone because of a failure.
+
+**Api.** *Going in:* every request carries the internal API key and the
+signed-in user that Web's `UserIdentityHandler` forwards, or a form-link
+session limited to one assignment, or (increment 5) a project API token.
+*Coming out:* every action checks the organization, then project
+membership and role, before it reads or writes; `OrganizationId` is
+set from the project, never from the caller; nothing that §5.2 calls
+immutable can be edited or deleted; a form response is accepted only
+after the renderer's own validation passes under Jint. *How it fails:*
+`ProblemDetails` with 400 for invalid input (the field errors from
+validation), 401 without a valid caller, 403 for a member without the
+role, 404 for anything in another organization or project (so its
+existence does not leak), and 409 for a stale `RowVersion`, a stale base
+revision or a gate refusal, with the gate's reasons.
+
+**Web.** *Going in:* the Api's base URL and the internal key in
+configuration, and a signed-in user, or a redeemed form link.
+*Coming out:* every business read and write goes through the Api; the
+Web tier holds no business `DbContext` (the platform's own security
+store is not business data); the renderer page talks to the host only
+through `postMessage` protocol version 1. *How it fails:* an Api refusal
+is shown as a message with its reasons, and an unreachable Api is shown
+as an error, never as empty data.
+
+**Tests and EndToEnd.** *Going in:* the .NET SDK; EndToEnd also needs
+Playwright's browsers and a running app. *Coming out:* `Dabbler.Tracker.Tests`
+passes under `dotnet test --blame-hang-timeout 5m` with SQLite, fakes
+for `IFormDrafter` and `IRevisionSynthesizer`, and two seeded
+organizations (§5.0). *How it fails:* a hang is cut off at five minutes
+and fails the run.
+
+### Two cuts that were not obvious
+
+**Where the server gets the renderer's validation code (Q2).** The Api
+runs the renderer's validation block, but the pinned renderer lives in
+Web's `wwwroot/renderer/` (§4).
+
+- (a) The Api links that same file as an embedded resource, by a file
+  link in its `.csproj`, with no project reference to Web.
+- (b) The refresh script writes a second copy into the Api.
+- (c) The Api fetches the file from Web at run time.
+
+**Recommended: (a).** There is one copy, so the code the browser runs and
+the code the server runs cannot drift, which is the whole point of Q2;
+(b) can drift if one copy is edited by hand, and (c) makes the Api
+depend on Web being up.
+
+**Where browser tests live.**
+
+- (a) In `Dabbler.Tracker.Tests`, tagged and filtered out of the
+  ordinary run.
+- (b) In their own project, `Dabbler.Tracker.EndToEnd`.
+
+**Recommended: (b).** Playwright tests need installed browsers and a
+running app, and take far longer. In their own project, the ordinary
+suite stays fast and needs nothing installed beyond the SDK, and the
+browser tests get their own suite once the first one is written.
+
+Two other cuts were considered and not taken: a separate data project
+for the `DbContext` (§4 already makes the Api the only tier with one,
+and another project adds nothing), and folding Drafting into the Api
+(Drafting keeps the Claude API dependency and its prompts out of the
+Api, and an outside agent that drafts through the API needs none of
+it, §7.1).
+
+### Hand-over
+
+| Part | Form | Standard command |
+|---|---|---|
+| Web | IIS site package | `dotnet publish src/Dabbler.Tracker.Web -c Release -o {output}/web` |
+| Api | IIS site package | `dotnet publish src/Dabbler.Tracker.Api -c Release -o {output}/api` |
+| Database | Idempotent SQL migration script | `dotnet ef migrations script --idempotent --project src/Dabbler.Tracker.Api -o {output}/tracker-database.sql` |
+
+Domain, Shared and Drafting are not handed over on their own: they ship
+inside the Web and Api packages. The pinned renderer ships inside Web's
+package. The template's Docker compose stack stays the development
+environment. Production hosting is still *not said*: the IIS package is
+the standard .NET site form and the easiest to inspect; if the person
+later chooses containers or a cloud host, the packaging session's
+commands change and nothing else does. Releases publish to no feed
+until the person names one.

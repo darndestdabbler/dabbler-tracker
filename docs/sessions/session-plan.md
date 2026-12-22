@@ -136,3 +136,359 @@ starting, where new software is built, with the skeleton session.
 
 > Do NOT hand-author `sessions.json`. The first `session start`
 > bootstraps it from this plan — state files are the writers' job.
+
+### Session 3: Skeleton — the solution, its projects and the test suite
+
+1. Register.
+2. Scaffold the solution with `dotnet new dabbler-app -n Dabbler.Tracker`
+   on the current `Dabbler.*` packages from nuget.org, keeping the Web,
+   Api, Shared and test projects it makes where *Structure* in
+   `docs/planning/solution-plan.md` puts them. Add the class libraries
+   `src/Dabbler.Tracker.Domain` and `src/Dabbler.Tracker.Drafting`, and
+   an empty Playwright project `tests/Dabbler.Tracker.EndToEnd`, all
+   listed in the root solution file.
+3. Wire the `<ProjectReference>`s exactly as *Structure*'s dependency
+   direction says: Web to Shared; Api to Shared, Domain and Drafting;
+   Drafting to Domain; `Dabbler.Tracker.Tests` to every `src` project.
+   Its check is `dotnet build` of the solution.
+4. Declare the test suite in `dabbler.yaml` under `testing.suites`: name
+   `tracker`, command `dotnet test
+   tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj
+   --blame-hang-timeout 5m`, `covers: ["."]`, `expensive: true`,
+   `test_roots: [tests]`, `test_glob: "*Tests.cs"`. The browser tests get
+   their own suite in session 4, when the first one exists.
+
+### Session 4: Remove the template's samples; sign-in end to end
+
+1. Register.
+2. Remove the template's samples: Web's sample `AppDbContext` (Web holds
+   no business `DbContext`), and the sample pages, endpoints and
+   entities, with the tests that covered them.
+3. Configure `Dabbler.Security` sign-in by magic link or 6-digit code in
+   Web and Api, with Mailpit from the compose stack, and Web calling the
+   Api with `X-Internal-Api-Key` and `UserIdentityHandler`. Add tests in
+   `Dabbler.Tracker.Tests`: the Api refuses a request without the key
+   (401), and a bUnit test shows a signed-out user sent to the login page.
+4. Write the first Playwright test in `Dabbler.Tracker.EndToEnd` (signing
+   in with the code read from Mailpit, using `Dabbler.Testing.Blazor`),
+   and declare its suite in `dabbler.yaml`: name `e2e`, command `dotnet
+   test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj
+   --blame-hang-timeout 10m`, covering `src` and
+   `tests/Dabbler.Tracker.EndToEnd`, `expensive: true`.
+
+### Session 5: Port signing and form-definition validation into Domain
+
+1. Register.
+2. Port form-portal's `CanonicalJson` and ECDSA signature service into
+   `Dabbler.Tracker.Domain`, renamed to the `Dabbler.Tracker.*`
+   namespace, with their tests carried into `Dabbler.Tracker.Tests` as
+   `CanonicalJsonTests.cs` and `SignatureServiceTests.cs` (a signature
+   verifies only over the exact canonical JSON it signed).
+3. Port form-portal's form-definition validation into Domain, with its
+   tests as `FormDefinitionValidatorTests.cs`.
+
+### Session 6: The pinned renderer, its host page and the bridge
+
+1. Register.
+2. Read form-portal's `renderer-coupling.md`. Ask the person which
+   tagged html-json-form-app release to pin first (*Not said*), then
+   write `scripts/refresh-renderer.ps1`, which copies that tag's
+   `index.html` into `src/Dabbler.Tracker.Web/wwwroot/renderer/`, and run
+   it once to commit the pinned copy.
+3. Port the renderer host page and the `postMessage` bridge (protocol
+   version 1) into Web, with bUnit tests as `RendererHostTests.cs` and
+   bridge message tests as `RendererBridgeTests.cs`.
+
+### Session 7: The business DbContext, tenant scoping and the first migration
+
+1. Register.
+2. Add `TrackerDbContext` in Api on SQL Server, with the platform's
+   standard entity shape (`OrganizationId` on every business row) and
+   `Dabbler.Security`'s org-scope filter; add `Project` and
+   `ProjectMember` (User, Project, Roles[]) to Domain and map them; add
+   `dotnet-ef` as a local tool and create the first migration.
+3. Add the SQLite test fixture that seeds two organizations, and
+   `TrackerDbContextTests.cs` proving a query in one organization never
+   returns the other's projects or members.
+
+### Session 8: Projects and members
+
+1. Register.
+2. Add the Api's project and member actions (create, rename, archive a
+   project; add, change roles of, remove a member), scaffolded with
+   `Dabbler.CrudSlice` where it fits, with `OrganizationId` set from the
+   project and only a project's PM managing its members. Tests in
+   `ProjectsControllerTests.cs` and `ProjectMembersControllerTests.cs`,
+   including 404 for another organization's project and 403 for a member
+   without the role.
+3. Add the Web pages for projects and members, with bUnit tests as
+   `ProjectsPageTests.cs`.
+
+### Session 9: Form definitions, versions and assignments
+
+1. Register.
+2. Add `FormDefinition`, `FormVersion` (`Purpose` = Intake, Clarify or
+   Verify; a published version cannot be edited) and `FormAssignment`
+   (one person, one form version, optionally an item and its base
+   revision) to Domain, map them, and add a migration. Domain tests in
+   `FormVersionTests.cs`.
+3. Add the Api actions to create a definition, publish a version (it
+   must pass the form-definition validation from session 5) and assign
+   it, with tests in `FormsControllerTests.cs` and
+   `FormAssignmentsControllerTests.cs`.
+
+### Session 10: Form links with POST redemption and the 6-digit code
+
+1. Register.
+2. Add form links in Api: random tokens stored only as hashes, scoped to
+   one assignment, user and project, valid for a configurable 7 to 14
+   days, reusable within that window, rate-limited on issue and redeem,
+   and kept out of logs, referrers and later URLs. Tests in
+   `FormLinkServiceTests.cs`.
+3. Add the Web landing page that waits for an explicit POST (opening a
+   link never uses it up), asks for the 6-digit code through
+   `Dabbler.Security`'s code flow, offers "Not you? Request your own
+   link", and grants a session limited to that one assignment. Tests in
+   `FormLinkRedemptionTests.cs`, including a forwarded link refused
+   without the code.
+
+### Session 11: Drafts, signed submission and the purge job
+
+1. Register.
+2. Add `FormResponse` to Domain and map it: `DataJson` stored as
+   character data, the searchable metadata in its own columns (form id
+   and version, project, item, submitter user and email, status, saved
+   and submitted times, `Signature`, `KeyId`), and a migration. Port
+   form-portal's drafts and their purge job. Tests in
+   `FormResponseTests.cs` and `DraftPurgeJobTests.cs`.
+3. Add the Api save-draft and submit actions (submit signs the response
+   and makes it read-only) and wire the renderer host page to them.
+   Tests in `FormResponsesControllerTests.cs`.
+
+*Before session 12, html-json-form-app runs its own two sessions (§9 of
+the solution plan: the optional `assignment` block and the DOM-free
+validation core) and tags a release. Those sessions are that
+repository's, not this one's.*
+
+### Session 12: Server-side validation with Jint, and the assignment block
+
+1. Register.
+2. Refresh the pinned renderer to the html-json-form-app release with
+   the validation core, using `scripts/refresh-renderer.ps1`. Link the
+   pinned file into Api as an embedded resource (*Structure*, cut (a)),
+   extract the validation block and run it with Jint on every submit;
+   a failure returns 400 with the field errors. Tests in
+   `FormValidatorTests.cs`.
+3. Add the parity suite as `ValidationParityTests.cs`: form-and-answer
+   cases that must give the same verdict in the renderer's JavaScript
+   and under Jint.
+4. Stamp the `assignment` block (`projectId`, `assignmentId`, `formId`,
+   `formVersion`, `issuedTo`) into each copy the Api serves, treated as
+   information and never as authority. Tests in
+   `AssignmentStampTests.cs`.
+
+### Session 13: Work items and revisions
+
+1. Register.
+2. Add `WorkItem` (Requirement, Issue or Task; number per project, such
+   as REQ-12 and ISS-40; `PriorityRank` ordered separately for
+   requirements and issues; `RowVersion`) and `WorkItemRevision` (saved
+   revisions cannot be edited; acceptance criteria with stable ids) to
+   Domain, map them, and add a migration. Tests in `WorkItemTests.cs` and
+   `WorkItemRevisionTests.cs`.
+3. Add the Api's *create item* and *edit draft item* actions and the item
+   read endpoints, with tests in `WorkItemsControllerTests.cs`, including
+   409 on a stale `RowVersion`.
+
+### Session 14: The pipeline and its history
+
+1. Register.
+2. Add the pipeline to Domain: Backlog → Clarify → Develop → Verify →
+   Deploy → Done, Closed with its resolutions, Blocked as a flag,
+   backward moves with a reason (back to Clarify marks earlier approvals
+   stale), the fast track, the Task stages, and the Backlog → Clarify
+   gate. The gates that need later increments are added there. Tests in
+   `PipelineTests.cs`.
+3. Add the Api's *transition item* action, and `WorkItemEvent`, the
+   append-only history the user sees. Tests in
+   `WorkItemTransitionsTests.cs`.
+
+### Session 15: The board and the list
+
+1. Register.
+2. Add the Api's item queries with `Dabbler.Api.Querying`: "My
+   submissions", type, stage and priority. Tests in
+   `WorkItemQueriesTests.cs`.
+3. Add the Web board (one column per stage, Blocked shown on the card)
+   and list with `DeclarativeFilterPanel`, and the item page with its
+   history. bUnit tests in `BoardPageTests.cs` and `ItemPageTests.cs`.
+
+### Session 16: Intake and attachments
+
+1. Register.
+2. Add `Attachment` (metadata in the database with SHA-256, MIME type and
+   size limits; bytes behind an `IAttachmentStore` with a file-system
+   implementation, since the production store is *Not said*), linked to
+   an item, a comment or a response, and stored under the organization
+   id. Tests in `AttachmentsControllerTests.cs`, including no download
+   across organizations.
+3. Add the intake page: submit an issue or a requirement, paste or upload
+   a screenshot, attach an intake form's JSON. bUnit tests in
+   `IntakePageTests.cs`.
+
+### Session 17: Comments, item links and PII deletion
+
+1. Register.
+2. Add `Comment` and `ItemLink` (duplicates, relates-to, blocks) with
+   their Api actions and a migration. Tests in
+   `CommentsControllerTests.cs` and `ItemLinksControllerTests.cs`.
+3. Port form-portal's PII deletion as a dedicated Api action. Tests in
+   `PiiDeletionTests.cs`.
+
+### Session 18: Refinement rounds
+
+1. Register.
+2. Add `RefinementRound` to Domain (`Kind`, base revision, assignments
+   and responses, proposed revision, `Outcome`, decided by and at), map
+   it, and add a migration; the round-cap warning asks for a reason to
+   open a third round on one item. Tests in `RefinementRoundTests.cs`.
+3. Add the Api's *request clarification* action (pick the recipients)
+   and the item page's rounds panel. Tests in
+   `RefinementRoundsControllerTests.cs`.
+
+### Session 19: AI form drafting
+
+1. Register.
+2. Implement `IFormDrafter` in Drafting over the Claude API, with the
+   latest Claude model (Q3) and its key in an environment variable:
+   3 to 7 questions, guesses flagged `requiresHumanReview`, answers and
+   attachments passed as untrusted data, and the output checked by the
+   form-definition validation before it is returned. Tests in
+   `ClaudeFormDrafterTests.cs` against a fake HTTP handler, never the
+   real API.
+3. Add the Api's drafting action, and the action an outside agent uses
+   to submit its own draft with no key in the app. Tests in
+   `DraftingControllerTests.cs`, with a fake `IFormDrafter`.
+
+### Session 20: Review and send
+
+1. Register.
+2. Add the Web page where a PM or BA reviews and edits a draft form,
+   with bUnit tests in `ReviewDraftPageTests.cs`.
+3. Add the Api's *send* action: publish the `FormVersion`, create one
+   `FormAssignment` per recipient pinned to the base revision, and email
+   each a form link. Tests in `SendRoundTests.cs`.
+
+### Session 21: Proposed revisions and approval
+
+1. Register.
+2. Implement `IRevisionSynthesizer` in Drafting: the base revision plus
+   the answers into a proposed revision, each change linked to the
+   answer behind it, built against the newer revision when the item
+   changed meanwhile. Tests in `ClaudeRevisionSynthesizerTests.cs` with
+   a fake HTTP handler.
+3. Add the Web diff page and the Api's *approve revision* action
+   (approve, approve with edits, no change needed), and the Clarify →
+   Develop gate. Tests in `ApproveRevisionTests.cs` and
+   `ProposedRevisionPageTests.cs`.
+
+### Session 22: Spec packs and development runs
+
+1. Register.
+2. Add the spec pack export (JSON plus Markdown, pinned to a revision,
+   with a correlation id and signed attachment links). Tests in
+   `SpecPackExporterTests.cs`.
+3. Add `DevelopmentRun` (repo, session numbers, a stable run id,
+   outcome, verdict summary, branch, commits, change summary) with its
+   manual import action and a migration. Tests in
+   `DevelopmentRunsControllerTests.cs`.
+
+### Session 23: Deployments and their gates
+
+1. Register.
+2. Add `Deployment` (environment, URL, build version, commit SHA,
+   deployed at) with its *record deployment* action and a migration.
+   Tests in `DeploymentsControllerTests.cs`.
+3. Add the Develop → Verify and Deploy → Done gates to the pipeline.
+   Tests added to `PipelineTests.cs`.
+
+### Session 24: Testing forms
+
+1. Register.
+2. Draft a testing form from the revision's acceptance criteria and the
+   run's change summary: Pass / Fail / Change request per criterion, a
+   screenshot and notes required only on Fail or Change request
+   (`visibleWhen`). Tests in `TestingFormDrafterTests.cs`.
+3. Pin each testing assignment to a Deployment, so a later Deployment
+   never inherits an earlier sign-off. Tests in
+   `TestingAssignmentsTests.cs`.
+
+### Session 25: Sign-off and the MVP loop
+
+1. Register.
+2. Add sign-off handling: a Fail sends the item back to Develop or
+   splits a linked Issue, a Change request opens a Clarify round, and the
+   Verify → Deploy gate. Tests in `SignOffTests.cs`.
+3. Add a Playwright test in `Dabbler.Tracker.EndToEnd`, as
+   `MvpLoopTests.cs`: one requirement from intake to Done, with one failed
+   testing round that goes back to Develop.
+
+### Session 26: The hand-over script
+
+1. Register.
+2. Write `scripts/handover.ps1`, which takes an output folder and a
+   version and runs the three standard commands from *Structure*'s
+   hand-over table: `dotnet publish` for Web and for Api, and `dotnet ef
+   migrations script --idempotent` for the database. Its check runs it
+   into a scratch folder and confirms the three outputs.
+
+### Session 27: Packaging
+
+1. Register.
+2. Ask the person for the feed (*Not said*: a folder on disk takes no
+   credential), then write the `packaging:` block in `dabbler.yaml`:
+   `pack` runs `scripts/handover.ps1` with `{output}` and `{version}`,
+   and `push` names that feed. Nothing else changes. Its check is
+   `dabbler packaging --rehearse`.
+
+The release versions are proposals for the person to approve with this
+plan. 0.1.0 is the first release, at the MVP (increments 0 to 4), and
+stays below 1.0 until the MVP proof in §12 of the solution plan has run
+on real items. 0.2.0 (session 32) is a minor release: increment 5 adds
+features and breaks nothing.
+
+### Session 28: Release 0.1.0 (release: 0.1.0)
+
+### Session 29: Project API tokens
+
+1. Register.
+2. Add project-scoped API tokens in Api: issued and revoked by a PM,
+   stored only as hashes, bound to one organization's project, with an
+   authentication handler. Tests in `ApiTokenServiceTests.cs` and
+   `ApiTokenAuthenticationTests.cs`.
+3. Add the Web page to issue and revoke them, with bUnit tests in
+   `ApiTokensPageTests.cs`.
+
+### Session 30: The dabbler endpoints
+
+1. Register.
+2. Add the endpoints dabbler uses with a project token: pull a spec pack,
+   and post run events idempotently by run id, refusing results built
+   against an outdated revision with 409. Tests in
+   `DabblerEndpointsTests.cs`.
+
+### Session 31: Mid-session clarification and notifications
+
+1. Register.
+2. Add the action a dabbler session uses to raise a clarification
+   request: it flags the item Blocked and drafts a Clarify form for a PM
+   or BA to review. Tests in `ClarificationRequestTests.cs`.
+3. Add email notifications for a clarification request, a new
+   assignment and a failed sign-off. Tests in `NotificationTests.cs`.
+
+Not planned until the person settles it: CI, because the CI service is
+not said; a session is inserted once it is named. Archiving form-portal
+(Q5) happens in that repository, after session 17 has ported the last
+of its code.
+
+### Session 32: Release 0.2.0 (release: 0.2.0)
