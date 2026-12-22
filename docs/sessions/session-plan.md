@@ -292,36 +292,54 @@ repository's, not this one's.*
 1. Register.
 2. Add `WorkItem` (Requirement, Issue or Task; number per project, such
    as REQ-12 and ISS-40; `PriorityRank` ordered separately for
-   requirements and issues; `RowVersion`) and `WorkItemRevision` (saved
-   revisions cannot be edited; acceptance criteria with stable ids) to
-   Domain, map them, and add a migration. Tests in `WorkItemTests.cs` and
-   `WorkItemRevisionTests.cs`.
-3. Add the Api's *create item* and *edit draft item* actions and the item
-   read endpoints, with tests in `WorkItemsControllerTests.cs`, including
-   409 on a stale `RowVersion`.
+   requirements and issues; `Tags`, a set of short labels normalized to
+   lower case and scoped to the item's project; `RowVersion`) and
+   `WorkItemRevision` (saved revisions cannot be edited; acceptance
+   criteria with stable ids) to Domain, map them, and add a migration.
+   Tags belong to the item, not to a revision. Tests in
+   `WorkItemTests.cs` and `WorkItemRevisionTests.cs`.
+3. Add the Api's *create item* and *edit draft item* actions, a *set
+   tags* action, and the item read endpoints, with tests in
+   `WorkItemsControllerTests.cs`, including 409 on a stale `RowVersion`.
+4. Port Markdown rendering from `D:\Projects\issue-tracking-with-ai` into
+   Web, renamed to the `Dabbler.Tracker.*` namespace: `MarkdownService`
+   (Markdig, with raw HTML disabled), `MarkdownRenderer.razor`, and
+   `MarkdownViewerDialog.razor`, with long text cut short behind a "View
+   full" dialog. Carry its tests over as `MarkdownServiceTests.cs`,
+   including one proving raw HTML in the text is escaped, and add bUnit
+   tests in `MarkdownRendererTests.cs`. Every later page that shows a
+   specification or a comment renders it with this component.
 
 ### Session 14: The pipeline and its history
 
 1. Register.
 2. Add the pipeline to Domain: Backlog → Clarify → Develop → Verify →
    Deploy → Done, Closed with its resolutions, Blocked as a flag,
+   Deferred as a second flag (parked on purpose, with a reason; the item
+   keeps its stage and cannot change stage until it is resumed),
    backward moves with a reason (back to Clarify marks earlier approvals
    stale), the fast track, the Task stages, and the Backlog → Clarify
    gate. The gates that need later increments are added there. Tests in
    `PipelineTests.cs`.
-3. Add the Api's *transition item* action, and `WorkItemEvent`, the
-   append-only history the user sees. Tests in
-   `WorkItemTransitionsTests.cs`.
+3. Add the Api's *transition item*, *defer item* and *resume item*
+   actions (a PM or BA defers and resumes), and `WorkItemEvent`, the
+   append-only history the user sees. Each event carries a `Kind`
+   (created, transitioned, blocked, unblocked, deferred, resumed, with
+   later sessions adding theirs), who did it, when, and the reason. Tests
+   in `WorkItemTransitionsTests.cs`.
 
 ### Session 15: The board and the list
 
 1. Register.
 2. Add the Api's item queries with `Dabbler.Api.Querying`: "My
-   submissions", type, stage and priority. Tests in
-   `WorkItemQueriesTests.cs`.
-3. Add the Web board (one column per stage, Blocked shown on the card)
+   submissions", type, stage, priority, and tags (an item matches only
+   when it carries every tag asked for). Deferred items are left out
+   unless the query asks for them. Tests in `WorkItemQueriesTests.cs`.
+3. Add the Web board (one column per stage, Blocked and the tags shown
+   on the card, Deferred items hidden behind a "Show deferred" switch)
    and list with `DeclarativeFilterPanel`, and the item page with its
-   history. bUnit tests in `BoardPageTests.cs` and `ItemPageTests.cs`.
+   specification rendered as Markdown, its tags and its history. bUnit
+   tests in `BoardPageTests.cs` and `ItemPageTests.cs`.
 
 ### Session 16: Intake and attachments
 
@@ -342,7 +360,19 @@ repository's, not this one's.*
 2. Add `Comment` and `ItemLink` (duplicates, relates-to, blocks) with
    their Api actions and a migration. Tests in
    `CommentsControllerTests.cs` and `ItemLinksControllerTests.cs`.
-3. Port form-portal's PII deletion as a dedicated Api action. Tests in
+3. Add the directed question and the timeline. A comment may be
+   addressed to one member of the item's project, which makes it a
+   question; that person's first reply answers it (`AnsweredAt`). A
+   question gates no stage move and changes nothing on the item: it is
+   the light way to ask one person one thing, where a Clarify form would
+   be too much. Add a "Questions for me" filter to the list. Replace the
+   item page's history with one timeline that merges comments and
+   `WorkItemEvent`s in time order, each entry labelled with its kind
+   (comment, question, answer, or the event's `Kind`), served by one Api
+   read endpoint. Comment text is rendered as Markdown. Tests in
+   `DirectedQuestionsTests.cs` and `ItemTimelineTests.cs`, with the
+   bUnit tests in `ItemPageTests.cs` updated.
+4. Port form-portal's PII deletion as a dedicated Api action. Tests in
    `PiiDeletionTests.cs`.
 
 ### Session 18: Refinement rounds

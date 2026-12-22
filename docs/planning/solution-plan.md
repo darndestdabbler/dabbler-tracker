@@ -15,6 +15,11 @@
 > section at the end: each project's contract, the dependency direction,
 > and how each part is handed over. The numbered sessions are in
 > `docs/sessions/session-plan.md`.
+> **Amended:** 2026-12-22, after session 3, in a consultation: five
+> ideas taken from the earlier `issue-tracking-with-ai` tracker (tags, a
+> Deferred flag, directed questions, one typed timeline, and its
+> Markdown rendering). See *Guidance*. For the person to approve, amend
+> or reject like the rest.
 > **Repo:** `D:\Projects\dabbler-tracker`, a git repository set up for
 > dabbler, with no source code yet (see *What the repository holds
 > today*).
@@ -65,6 +70,7 @@ and a specific build.
 | `html-json-form-app` | **Standalone renderer and file format.** Still works from `file://` with no server. Gains two small, backward-compatible changes for this app (§9): optional assignment metadata in the schema, and a DOM-free validation core the server can run. |
 | `dabbler-platform` | **The foundation.** Supplies the `dabbler-app` template and the `Dabbler.*` packages (§4.1). Tracker consumes released packages; a gap Tracker finds is fixed there and released, not patched in Tracker. |
 | `form-portal` | **Source to port from, then frozen.** Only its form-specific code moves here: drafts, signed submissions, the renderer host and `postMessage` bridge, and form-definition validation (§4.1). The YAML integration engine is not ported in v1 (§11). |
+| `issue-tracking-with-ai` | **Source of ideas and one small port.** An earlier thread-based tracker for AI coding sessions, on the same stack. Its Markdown rendering is ported (§4.1); tags, the Deferred flag, directed questions and the single timeline are taken as ideas and built on Tracker's own model (see *Guidance*). The repo itself is left as it is. |
 | `dabbler-tracker` | **The product, Dabbler Tracker.** This plan. |
 
 ---
@@ -110,6 +116,7 @@ contract and says how each part is handed over.
 | CRUD for the plain entities (projects, members, comments) | `Dabbler.CrudSlice` over the `dabbler-crud-service` and `dabbler-crud-page` templates, as a scaffolding aid |
 | bUnit stubs; Playwright without timing flake | `Dabbler.Platform.Stubs`; `Dabbler.Testing.Blazor` |
 | Drafts and their purge job, ECDSA-signed submissions (`CanonicalJson`, signature service), the renderer host page and `postMessage` bridge, form-definition validation | **Ported from form-portal** |
+| Markdown rendering of specifications and comments: `MarkdownService` (Markdig, raw HTML disabled), `MarkdownRenderer`, and the "View full" dialog for long text | **Ported from issue-tracking-with-ai** |
 | Form links scoped to one assignment (§8), project-scoped API tokens for dabbler | **New in Tracker.** Dabbler.Security's links are sign-in links with a single shared internal API key, so both are built here. Either may move into Dabbler.Security later if a second app needs it. |
 | Work items, revisions, rounds, the pipeline, AI drafting | **New in Tracker** |
 
@@ -176,6 +183,9 @@ and every one of the twelve still has a clear home:
 - **WorkItem**: `Id`, `ProjectId`, `Type`, `Number` (per project, e.g.
   REQ-12 / ISS-40), `Title`, `Stage` (§6), `Resolution` (set only when
   closed), `IsBlocked` + `BlockedReason` + `BlockedByItemId`,
+  `IsDeferred` + `DeferredReason` (§6), `Tags` (short labels,
+  normalized to lower case and scoped to the project; they belong to
+  the item, not to a revision, and are not custom fields),
   `PriorityRank` (ordered separately for requirements and issues, as the
   brief asks), `Severity` (issues only), `OwnerUserId`,
   `ReporterUserId`, `ParentItemId`, `CurrentRevisionId`, `RowVersion`.
@@ -213,8 +223,19 @@ and every one of the twelve still has a clear home:
   item, a comment or a response; screenshots are pasted or uploaded as
   attachments, never embedded in JSON), **ItemLink** (duplicates,
   relates-to, blocks), **WorkItemEvent** (append-only history the user
-  can see) and **AuditEvent** (the security audit trail, carried over
-  from form-portal).
+  can see, each event with a `Kind`, who did it, when, and the reason)
+  and **AuditEvent** (the security audit trail, carried over from
+  form-portal).
+- A **Comment** may be addressed to one project member
+  (`AddressedToUserId`), which makes it a **directed question**; that
+  person's first reply answers it (`AnsweredAt`). It is the light way
+  to ask one person one thing, and it is one answer to form fatigue
+  (§13). A question gates no stage move and never changes the item:
+  anything that should change the specification still goes through a
+  Clarify round.
+- The item page shows **one timeline**: comments and `WorkItemEvent`s
+  merged in time order, each entry labelled with its kind. The two stay
+  separate tables; the timeline is a read model, not a shared entity.
 
 ### 5.2 Workflow actions, not generic CRUD
 
@@ -246,6 +267,11 @@ reproduce.
   items never leave.
 - **Blocked** is a flag, not a column, so the board still shows *where*
   an item is stuck.
+- **Deferred** is a second flag, for an item parked on purpose rather
+  than stuck. A PM or BA defers it with a reason and resumes it later;
+  both are recorded. A deferred item keeps its stage, cannot change
+  stage until it is resumed, and is hidden from the board and list
+  unless asked for.
 - **Backward moves** are allowed and always recorded with a reason:
   Verify → Develop (it doesn't work), Develop or Verify → Clarify (a
   scope gap). Going back to Clarify marks earlier approvals stale.
@@ -427,11 +453,11 @@ at most about three work steps. Session 2 makes the real breakdown.
 |---|---|---|---|
 | 0 | **Foundations** | `dotnet new dabbler-app -n Dabbler.Tracker` on the current `Dabbler.*` packages; remove the template's samples; Dabbler.Security sign-in working end to end; port form-portal's drafts, signing, renderer host and bridge, and form-definition validation; pinned renderer with refresh script; fresh EF migrations; dabbler bootstrap (already done, before session 1); CI. | 5–6 |
 | 1 | **Projects and forms** | Projects, members and project roles; form definitions with versions; assignments; form links with POST redemption and the 6-digit code; drafts and submission; html-json-form-app's assignment block; server-side validation (decision Q2). Covers brief items 1.b–1.j. | 5–6 here, plus 2 in html-json-form-app (§9) |
-| 2 | **Tracker** | Work items, revisions, the board and list with "My submissions", type, stage and priority filters; intake (submit an issue or requirement, paste a screenshot, attach an intake form's JSON); comments, attachments, history; the stage rules and gates that don't depend on later increments. Covers brief items 2.c–2.f. | 5–6 |
+| 2 | **Tracker** | Work items, revisions, the board and list with "My submissions", type, stage, priority and tag filters; intake (submit an issue or requirement, paste a screenshot, attach an intake form's JSON); comments, directed questions, attachments, and one timeline of comments and history; Markdown rendering; the Deferred flag; the stage rules and gates that don't depend on later increments. Covers brief items 2.c–2.f. | 5–6 |
 | 3 | **Clarify** | Rounds; AI drafting with pre-filled guesses; review and send; proposed revision with a diff; approval; the round-cap warning; reconciling answers that arrived after the item changed. | 4–5 |
 | 4 | **Develop and Verify** | Manual spec pack export and run import; Deployments; AI-drafted testing forms pinned to a Deployment; pass, fail and change-request handling; Deploy → Done. **This completes the MVP.** | 4–5 |
 | 5 | **Automation** | API tokens; the dabbler endpoints; mid-session clarification requests; notifications. | 3–4 |
-| 6 | **As needed** | SSO; custom fields; per-project settings; anything real use asks for. | Not estimated |
+| 6 | **As needed** | SSO; custom fields; per-project settings; a portable export of one project (issue-tracking-with-ai exported a project as a SQLite file); anything real use asks for. | Not estimated |
 
 **The MVP is proven** when one real requirement and one real bug each go
 from intake through Clarify, Develop and Verify to Done, with at least
@@ -598,6 +624,25 @@ from other providers, Astra (`gpt-6-astra`, OpenAI) and Carbon
   per-project custom fields and sending forms without review; both are
   deferred (§11). Carbon put the dabbler bridge before testing; §12 puts
   manual Develop and Verify first and the API afterwards.
+
+**`D:\Projects\issue-tracking-with-ai`** is a second source, read in a
+consultation after session 3 (its README, and its Markdown service and
+renderer). It is an earlier tracker of the person's for AI coding
+sessions, in which every issue is a thread of typed posts.
+
+- **Taken:** tags with match-all filtering; Hold and its Deferred
+  status, as the Deferred flag (§6); a post addressed to a person
+  (`Check`), as the directed question (§5.1); the thread in which every
+  reply and status change sits in one timeline (§5.1); and its Markdown
+  rendering, ported (§4.1).
+- **Left for later:** exporting one project as a SQLite file (§12,
+  increment 6).
+- **Not taken:** the model in which everything is a Post, since §5
+  keeps one work item with immutable revisions; actor ids passed in the
+  request body, since Dabbler.Security identifies the caller; BATON
+  hand-off posts, since dabbler keeps its own session records; and
+  Pending Review with owner-only closing, since the gates in §6 already
+  require a PM or BA to approve and a person to sign off.
 
 The plan also refers to documents outside this repository: form-portal's
 `renderer-coupling.md` (the `postMessage` contract, protocol version 1)
