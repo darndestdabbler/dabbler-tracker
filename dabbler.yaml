@@ -9,9 +9,10 @@
 schema_version: 1
 posture: greenfield  # no tracked source or build file when bootstrap ran: the framework lays out new projects. Changing this word to maintenance changes it.
 
-# The xUnit and bUnit suite: no network, no browser, no API key. The
-# Playwright tests in tests/Dabbler.Tracker.EndToEnd get their own suite
-# when the first of them exists.
+# tracker: the xUnit and bUnit suite -- no network, no browser, no API key.
+# e2e: the Playwright tests in tests/Dabbler.Tracker.EndToEnd, which need
+# Mailpit, the Api and Web running and Playwright's browser installed
+# (README, "Browser tests").
 testing:
   suites:
     - name: tracker
@@ -20,6 +21,10 @@ testing:
       covers: ["."]
       test_roots: [tests]
       test_glob: "*Tests.cs"
+    - name: e2e
+      command: dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m
+      expensive: true
+      covers: [src, tests/Dabbler.Tracker.EndToEnd]
 
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through these -- both argv, never

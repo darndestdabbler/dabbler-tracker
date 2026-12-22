@@ -5,10 +5,11 @@ Generated from the **dabbler-app** template — a multi-project starter with a B
 ## Solution layout
 
 - `Dabbler.Tracker.slnx` — solution file
-- `src/Dabbler.Tracker.Web/` — Blazor Server host with Dabbler security, sample CRUD UI, and sample report
+- `src/Dabbler.Tracker.Web/` — Blazor Server host with Dabbler security
 - `src/Dabbler.Tracker.Api/` — starter Web API host for app-specific endpoints
 - `src/Dabbler.Tracker.Shared/` — shared contracts and models
-- `tests/Dabbler.Tracker.Tests/` — bUnit smoke tests
+- `tests/Dabbler.Tracker.Tests/` — xUnit and bUnit tests
+- `tests/Dabbler.Tracker.EndToEnd/` — Playwright tests over the running app
 
 ## Before you run
 
@@ -144,10 +145,7 @@ Replace these settings in `src/Dabbler.Tracker.Web/appsettings.json` before any 
 | Feature | Location |
 |---------|----------|
 | Magic-link sign-in | `src/Dabbler.Tracker.Web/Components/Pages/Login.razor` |
-| Sample query-list page (server-paged grid) | `src/Dabbler.Tracker.Web/Components/Pages/SampleItems.razor` |
-| Sample report (with PDF export) | `src/Dabbler.Tracker.Web/Components/Pages/SampleReport.razor` |
 | Security dashboard | `/admin/security` (Dabbler.Security.Blazor) |
-| In-memory sample data | `src/Dabbler.Tracker.Web/Data/SampleItemSeed.cs` |
 | Starter API host | `src/Dabbler.Tracker.Api/Program.cs` |
 | Shared contracts library | `src/Dabbler.Tracker.Shared/` |
 
@@ -158,3 +156,24 @@ dotnet test tests/Dabbler.Tracker.Tests/
 ```
 
 Tests use `Dabbler.Platform.Stubs` for DI stub providers — no running app needed.
+
+### Browser tests
+
+`tests/Dabbler.Tracker.EndToEnd/` holds the Playwright tests. They drive the running app and read sign-in codes from Mailpit's HTTP API, so start both first:
+
+```bash
+# 1. Mailpit, from the compose infra stack
+docker compose -f docker/docker-compose.infra.yml up -d mail
+
+# 2. The Api and Web (Development, on ports 5020 and 5010), each in its own terminal
+dotnet run --project src/Dabbler.Tracker.Api --launch-profile http
+dotnet run --project src/Dabbler.Tracker.Web --launch-profile http
+
+# 3. Once, after the first build: Playwright's browser
+pwsh tests/Dabbler.Tracker.EndToEnd/bin/Debug/net10.0/playwright.ps1 install chromium
+
+# 4. The tests
+dotnet test tests/Dabbler.Tracker.EndToEnd/
+```
+
+`TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

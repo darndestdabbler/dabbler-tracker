@@ -1,5 +1,3 @@
-using Dabbler.Security.Abstractions;
-using Dabbler.Security.Configuration;
 using Dabbler.Security.Data;
 using Dabbler.Security.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Dabbler.Tracker.Web.Data;
 
 /// <summary>
-/// Seeds admin@local.test with SystemAdmin role (A12) and sample data (A13) on first run.
+/// Seeds admin@local.test with SystemAdmin role (A12) on first run.
 /// Runs at startup via MigrateAsync + seeding before app.Run().
 /// </summary>
 public static class AppDbInitializer
@@ -58,27 +56,7 @@ public static class AppDbInitializer
             await securityDb.SaveChangesAsync();
         }
 
-        // ── Security config: seed empty configuration if absent ───────────────
-        var store = sp.GetRequiredService<ISecurityConfigurationStore>();
-        var existing = await store.LoadAsync();
-        if (existing.UserTypeRoles.Count == 0)
-        {
-            await store.SaveAsync(new SecurityConfiguration
-            {
-                UserTypeRoles = [],
-                OrganizationSwitching = new OrganizationSwitching { AllowedRoles = [] },
-                DefaultMasks = [],
-                MaskExemptions = [],
-                BakedInRoleAliasOverrides = []
-            });
-        }
-
-        // ── Sample data (A13 — in-memory EF Core) ─────────────────────────────
-        var appDb = sp.GetRequiredService<AppDbContext>();
-        if (!await appDb.SampleItems.AnyAsync())
-        {
-            appDb.SampleItems.AddRange(SampleItemSeed.GetItems());
-            await appDb.SaveChangesAsync();
-        }
+        // The security configuration is security-config.json, tracked with its
+        // empty starting content; nothing is written to it at startup.
     }
 }

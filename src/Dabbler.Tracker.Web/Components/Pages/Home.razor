@@ -1,30 +1,37 @@
 @page "/"
 @attribute [DabblerPageAuthorize("/")]
+@inject IHttpClientFactory HttpClientFactory
 <PageTitle>Home — Dabbler.Tracker</PageTitle>
 
 <MudText Typo="Typo.h4" Class="mb-4">Welcome to Dabbler.Tracker</MudText>
 
-<MudText Class="mb-3">
-    This app was scaffolded from the <strong>dabbler-app</strong> template. It demonstrates:
-</MudText>
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" data-testid="api-error">@_error</MudAlert>
+}
+else if (_user is not null)
+{
+    <MudText data-testid="api-user">Signed in as <strong>@_user.Email</strong></MudText>
+}
 
-<MudList T="string" Dense="true">
-    <MudListItem Icon="@Icons.Material.Filled.Security">
-        Magic-link authentication + restriction-based authorization (Dabbler.Security)
-    </MudListItem>
-    <MudListItem Icon="@Icons.Material.Filled.TableChart">
-        CRUD list with QBE filter and dirty-tracking edit session (Dabbler.Components)
-    </MudListItem>
-    <MudListItem Icon="@Icons.Material.Filled.PictureAsPdf">
-        Parameterized report with PDF export (Dabbler.Reports)
-    </MudListItem>
-    <MudListItem Icon="@Icons.Material.Filled.BugReport">
-        Stub-backed bUnit tests (Dabbler.Platform.Stubs)
-    </MudListItem>
-</MudList>
+@code {
+    private CurrentUser? _user;
+    private string? _error;
 
-<MudAlert Severity="Severity.Info" Class="mt-4">
-    Signed in as <strong>admin@local.test</strong>? Navigate to
-    <MudLink Href="/items">Sample Items</MudLink> or
-    <MudLink Href="/reports/sample">Sample Report</MudLink> to explore.
-</MudAlert>
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var client = HttpClientFactory.CreateClient("TrackerApi");
+            _user = await client.GetFromJsonAsync<CurrentUser>("api/me");
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = ex.StatusCode is { } status
+                ? $"The Api refused the request ({(int)status})."
+                : "The Api cannot be reached.";
+        }
+    }
+
+    private sealed record CurrentUser(int Id, string Email);
+}

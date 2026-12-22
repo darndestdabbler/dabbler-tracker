@@ -1,8 +1,5 @@
 using System.Globalization;
 using Dabbler.Tracker.Web.Data;
-using Dabbler.Tracker.Web.Reports;
-using Dabbler.Tracker.Web.Services;
-using Dabbler.Components.Data;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Blazor.Extensions;
 using Dabbler.Security.Options;
@@ -21,36 +18,25 @@ builder.Services.AddCascadingAuthenticationState();
 // ── Dabbler.Security ─────────────────────────────────────────────────────────
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("DefaultConnection connection string is required.");
+var internalApiKey = builder.Configuration["DabblerSecurity:InternalApiKey"]
+    ?? throw new InvalidOperationException("DabblerSecurity:InternalApiKey is required.");
 
 builder.Services.AddDabblerSecurity(options =>
 {
     options.ConnectionString = connectionString;
-    options.InternalApiKey = builder.Configuration["DabblerSecurity:InternalApiKey"] ?? "dev-internal-key";
+    options.InternalApiKey = internalApiKey;
     options.MagicLinkExpiry = TimeSpan.FromMinutes(15);
     options.RequireMfa = false;
     options.UnregisteredResourcePolicy = UnregisteredResourcePolicy.FailOpen;
-    // PRODUCTION: replace DevMailHog with EmailSenderType.Smtp + SMTP config
-    options.Email.SenderType = EmailSenderType.DevMailHog;
+    // Sender, SMTP host and port: Mailpit in Development and the compose stack.
+    builder.Configuration.GetSection("DabblerSecurity:Email").Bind(options.Email);
     options.Mfa.EncryptionKey = builder.Configuration["DabblerSecurity:MfaEncryptionKey"]
         ?? Convert.ToBase64String(new byte[32]);
 
     options.RegisterPages(pages =>
     {
         pages.Add("/", "Home", "Landing page");
-        pages.Add("/items", "Sample Items", "Sample item list and management");
-        pages.Add("/reports/sample", "Sample Report", "Sample report page");
         pages.Add("/admin/security", "Security Dashboard", "Runtime security configuration");
-    });
-
-    options.RegisterEntities(entities =>
-    {
-        entities.Add("SampleItem", "Sample Item", fields =>
-        {
-            fields.Add("Name", "Name");
-            fields.Add("Description", "Description");
-            fields.Add("Value", "Value");
-            fields.Add("IsActive", "Is Active");
-        });
     });
 });
 
@@ -74,18 +60,18 @@ builder.Services.AddMemoryCache();
 builder.Services.AddTrackedActions(builder.Configuration);
 builder.Services.AddDabblerSecurityBlazor();
 
-// ── Sample data (in-memory + EF Core InMemory, A13) ──────────────────────────
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseInMemoryDatabase("Dabbler.Tracker"));
-
-// Grid data provider for sample items
-builder.Services.AddTransient<IGridDataProvider<SampleItem>, SampleItemProvider>();
-
-// Report data provider
-builder.Services.AddTransient<SampleReportDataProvider>();
-
 // HTTP client factory (used by Login page for magic-link flow)
 builder.Services.AddHttpClient();
+
+// The Api: every call carries the internal key, and UserIdentityHandler
+// forwards the signed-in user.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient("TrackerApi", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["TrackerApi:BaseUrl"]
+        ?? throw new InvalidOperationException("TrackerApi:BaseUrl is required."));
+    client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
+}).AddHttpMessageHandler<UserIdentityHandler>();
 
 var app = builder.Build();
 
@@ -182,7 +168,7 @@ app.MapStaticAssets();
 app.MapRazorComponents<Dabbler.Tracker.Web.Components.App>()
     .AddInteractiveServerRenderMode();
 
-// ── Seed: admin@local.test (A12) + sample data (A13) ─────────────────────────
+// ── Seed: admin@local.test (A12) ─────────────────────────────────────────────
 await AppDbInitializer.InitializeAsync(app.Services);
 
 app.Run();

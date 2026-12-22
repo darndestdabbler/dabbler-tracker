@@ -1,13 +1,15 @@
-@Dabbler.Tracker.Api_HostAddress = http://localhost:5221
+@Dabbler.Tracker.Api_HostAddress = http://localhost:5020
+@InternalApiKey = dev-internal-key-dabbler.tracker
 
-#if (EnableOpenAPI)
-GET {{Dabbler.Tracker.Api_HostAddress}}/openapi/v1.json
+GET {{Dabbler.Tracker.Api_HostAddress}}/_health
 Accept: application/json
 
 ###
-#endif
 
-GET {{Dabbler.Tracker.Api_HostAddress}}/weatherforecast/
+# The seeded admin@local.test is user 1 in a fresh database.
+GET {{Dabbler.Tracker.Api_HostAddress}}/api/me
 Accept: application/json
+X-Internal-Api-Key: {{InternalApiKey}}
+X-App-User-Id: 1
 
 ###

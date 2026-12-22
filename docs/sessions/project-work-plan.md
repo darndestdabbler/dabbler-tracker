@@ -15,7 +15,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 1 | Author or import the solution plan | no | 2026-12-22 |
 | 2 | Propose the structure, then break the plan into numbered sessions | no | 2026-12-22 |
 | 3 | Skeleton — the solution, its projects and the test suite | no | 2026-12-22 |
-| 4 | Remove the template's samples; sign-in end to end | — | not declared |
+| 4 | Remove the template's samples; sign-in end to end | no | 2026-12-22 |
 | 5 | Port signing and form-definition validation into Domain | — | not declared |
 | 6 | The pinned renderer, its host page and the bridge | — | not declared |
 | 7 | The business DbContext, tenant scoping and the first migration | — | not declared |
@@ -62,3 +62,14 @@ Propose the structure of Dabbler Tracker in docs/planning/solution-plan.md, then
 **Releasable: no.**
 
 Lay down the skeleton of the solution. Scaffold it with `dotnet new dabbler-app -n Dabbler.Tracker` from Dabbler.Templates 2.0.2, the current release on nuget.org, whose Dabbler.* references are pinned to 2.0.2. Keep the Web, Api and Shared projects under src/ and the test project under tests/, where Structure in docs/planning/solution-plan.md puts them. The template calls its test project Dabbler.Tracker.Web.Tests; it is renamed to Dabbler.Tracker.Tests, the name Structure gives it. Then add the empty class libraries src/Dabbler.Tracker.Domain and src/Dabbler.Tracker.Drafting and an empty Playwright project tests/Dabbler.Tracker.EndToEnd, all listed in the root Dabbler.Tracker.slnx. Wire the project references in Structure's dependency direction (Web to Shared; Api to Shared, Domain and Drafting; Drafting to Domain; Tests to every src project), proven by building the solution. Because Tests references both web hosts, the Api, which serves no static files, turns off static web assets so that its assets and Web's do not clash. Last, declare the `tracker` test suite in dabbler.yaml. The template's sample page, entity and report stay as scaffolded; later sessions replace them.
+
+### Session 4 — Remove the template's samples; sign-in end to end
+
+**Releasable: no.**
+
+Clear the high-severity Microsoft.Extensions.Validation 10.0.15 that Dabbler.Tracker.Tests restores (NU1903) by pinning the patched 10.0.16; remove the template's samples (Web's sample AppDbContext, SampleItem, its seed, grid provider, report and pages, the Api's weather-forecast endpoint, and the bUnit test that covered them) so Web holds no business DbContext; configure Dabbler.Security sign-in by magic link or 6-digit code with mail sent over SMTP to the compose stack's Mailpit, the Api accepting only requests that carry X-Internal-Api-Key (InternalUserMiddleware) and exposing GET /api/me, and Web calling it through a typed HttpClient that sends the key and runs UserIdentityHandler, its home page showing the signed-in user as the Api reports it; send a signed-out user to /login instead of the access-denied card; prove the Api's 401 and the redirect with xUnit and bUnit tests in Dabbler.Tracker.Tests; and write the first Playwright test in Dabbler.Tracker.EndToEnd, which signs in as admin@local.test with the code read from Mailpit's API against the running app, declaring its suite `e2e` in dabbler.yaml.
+
+**Amended after acceptance:**
+
+- 2026-12-22 — step 'e2e-sign-in': its files: The test runs against the compose stack, where the template's sign-in cannot work as is: Login.razor posts to its own /auth endpoints at Navigation.BaseUri (localhost:5010, unreachable inside the container, which listens on 8080) and never reads the Services:WebSelfBaseUrl the compose file already sets for it; and the compose file leaves Testing:ActionTracking off, so the data-blazor-ready attribute the test waits on is never written. Login.razor reads Services:WebSelfBaseUrl, and the compose file turns action tracking on for web. (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-22 — step 'e2e-sign-in': its files: Withdraws the previous amendment. The compose app images do not build today (the Api Dockerfile copies neither nuget.config nor Domain and Drafting, the Web Dockerfile not Shared), so the test runs against Web and Api under dotnet run (Development: action tracking on, the login page's self-calls resolve) with Mailpit from the compose infra stack, as the session plan says; Login.razor and the compose file need no change for that. The broken app images are left for a session of their own. (claude-code (anthropic, claude-opus-5-5))
