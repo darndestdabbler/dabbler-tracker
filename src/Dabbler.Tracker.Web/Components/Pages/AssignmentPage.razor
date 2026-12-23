@@ -1,0 +1,47 @@
+@* One assignment, for the person it asks. A session that a form link opened can
+   reach this page and no other, so it needs a signed-in user but no role; the
+   Api decides whose assignment it is. *@
+@page "/assignments/{AssignmentId:int}"
+@layout Dabbler.Tracker.Web.Components.Layout.AuthLayout
+@attribute [Authorize]
+@inject TrackerApiClient Api
+
+<PageTitle>@(_form?.FormName ?? "Your form") — Dabbler.Tracker</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8" data-testid="assignment-page">
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" data-testid="error">@_error</MudAlert>
+    }
+    else if (_form is null)
+    {
+        <MudProgressCircular Indeterminate="true" aria-label="Loading the form" />
+    }
+    else
+    {
+        <MudText Typo="Typo.h4" HtmlTag="h1">@_form.FormName</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mb-4" data-testid="project">@_form.ProjectName</MudText>
+        <MudAlert Severity="Severity.Info">
+            This form is assigned to you. Filling it in here is not available yet.
+        </MudAlert>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public int AssignmentId { get; set; }
+
+    private AssignedFormDto? _form;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _form = await Api.GetAsync<AssignedFormDto>($"{ApiRoutes.FormAssignments}/{AssignmentId}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}
