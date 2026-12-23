@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Forms;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -97,6 +98,134 @@ public sealed class FormAssignmentsControllerTests : IDisposable
         Assert.Equal(expected, response.StatusCode);
         Assert.Empty(Stored());
     }
+
+    [Fact]
+    public async Task SendLink_MailsTheAssignee_AndTellsTheSenderNothing()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer, _version.Id);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        var response = await SendLinkAsync(client, _api.ProjectA, _version, assignment);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+        Assert.Equal("developer@example.test", Assert.Single(_api.Mailer.Sent).Email);
+    }
+
+    [Theory]
+    [InlineData(TrackerApiFactory.NotOnTheProject, HttpStatusCode.NotFound)]
+    [InlineData(TrackerApiFactory.PmInB, HttpStatusCode.NotFound)]
+    [InlineData(TrackerApiFactory.Developer, HttpStatusCode.Forbidden)]
+    public async Task SendLink_WithoutTheRole_IsRefused(int userId, HttpStatusCode expected)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer, _version.Id);
+        using var client = _api.CreateClientFor(userId);
+
+        Assert.Equal(expected, (await SendLinkAsync(client, _api.ProjectA, _version, assignment)).StatusCode);
+        Assert.Empty(_api.Mailer.Sent);
+    }
+
+    [Fact]
+    public async Task SendLink_ForAnotherVersionsAssignment_Is404()
+    {
+        var inB = _api.AssignForm(_api.ProjectB, TrackerApiFactory.PmInB);
+        var ofAnotherForm = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound, (await SendLinkAsync(client, _api.ProjectA, _version, inB)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound, (await SendLinkAsync(client, _api.ProjectA, _version, ofAnotherForm)).StatusCode);
+        Assert.Empty(_api.Mailer.Sent);
+    }
+
+    [Fact]
+    public async Task SendLink_AfterTheAssigneeLeft_Is409()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.NotOnTheProject, _version.Id);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        Assert.Equal(
+            HttpStatusCode.Conflict, (await SendLinkAsync(client, _api.ProjectA, _version, assignment)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_ShowsTheAssigneeTheirForm()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
+
+        Assert.Equal(
+            new AssignedFormDto(assignment.Id, "Feedback", "Project A"),
+            await client.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}"));
+    }
+
+    [Theory]
+    [InlineData(TrackerApiFactory.Pm)]
+    [InlineData(TrackerApiFactory.PmInB)]
+    public async Task Get_AnotherPersonsAssignment_Is404(int userId)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        using var client = _api.CreateClientFor(userId);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await client.GetAsync($"api/form-assignments/{assignment.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_AfterLeavingTheProject_Is404()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.NotOnTheProject);
+        using var client = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await client.GetAsync($"api/form-assignments/{assignment.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ASessionLimitedToOneAssignment_ReachesNothingElse()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Pm);
+        var another = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Pm);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        client.DefaultRequestHeaders.Add(ApiHeaders.FormAssignmentId, assignment.Id.ToString());
+
+        Assert.Equal(
+            HttpStatusCode.OK, (await client.GetAsync($"api/form-assignments/{assignment.Id}")).StatusCode);
+        foreach (var url in new[]
+                 {
+                     $"api/form-assignments/{another.Id}", $"api/form-assignments/{assignment.Id}0",
+                     "api/projects", $"api/projects/{_api.ProjectA.Id}", "api/me"
+                 })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(url)).StatusCode);
+        }
+
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await AssignAsync(client, _api.ProjectA, _version, TrackerApiFactory.Developer)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ASessionWhoseLimitCannotBeRead_ReachesNothing()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Pm);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        client.DefaultRequestHeaders.Add(ApiHeaders.FormAssignmentId, "abc");
+
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await client.GetAsync($"api/form-assignments/{assignment.Id}")).StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> SendLinkAsync(
+        HttpClient client, Project project, FormVersion version, FormAssignment assignment) =>
+        client.PostAsync(
+            $"api/projects/{project.Id}/forms/{version.FormDefinitionId}/versions/{version.VersionNumber}"
+                + $"/assignments/{assignment.Id}/links",
+            content: null);
 
     private static Task<HttpResponseMessage> AssignAsync(
         HttpClient client, Project project, FormVersion version, int userId) =>

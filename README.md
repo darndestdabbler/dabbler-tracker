@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects, members and forms) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, forms and form links) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -170,6 +170,16 @@ Replace these settings in `src/Dabbler.Tracker.Web/appsettings.json` before any 
 | `DabblerSecurity.MfaEncryptionKey` | Replace with a securely-generated 32-byte base64 key |
 | `ConnectionStrings.DefaultConnection` | Use your production SQL Server |
 | `Email.SenderType` | Switch to `Smtp` and configure `Email.SmtpHost`, etc. |
+
+And these in `src/Dabbler.Tracker.Api/appsettings.json`:
+
+| Setting | What to do |
+|---------|------------|
+| `DabblerSecurity.InternalApiKey` | The same key as Web's |
+| `ConnectionStrings.DefaultConnection` | The same database as Web's |
+| `DabblerSecurity.Email` | Configure `SmtpHost`, `FromAddress`, etc.: the Api mails form links itself |
+| `FormLinks.WebBaseUrl` | The address people open Web at; form links point to it |
+| `FormLinks.ValidDays` | How long a form link can be used, from 7 to 14 days (default 14) |
 
 ## What's included
 

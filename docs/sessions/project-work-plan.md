@@ -23,7 +23,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 9 | The compose stack runs under Podman | no | 2026-12-23 |
 | 10 | Projects and members | no | 2026-12-23 |
 | 11 | Form definitions, versions and assignments | no | 2026-12-23 |
-| 12 | Form links with POST redemption and the 6-digit code | — | not declared |
+| 12 | Form links with POST redemption and the 6-digit code | no | 2026-12-23 |
 | 13 | Drafts, signed submission and the purge job | — | not declared |
 | 14 | Server-side validation with Jint, and the assignment block | — | not declared |
 | 15 | Work items and revisions | — | not declared |
@@ -126,3 +126,9 @@ Add projects and their members, end to end. The Api gets actions to list, create
 **Releasable: no.**
 
 Add form definitions, their published versions and their assignments, in Domain, the database and the Api. A FormDefinition is a form's identity, owned by a project. A FormVersion comes into being only by being published: Domain refuses a definition that fails session 5's validation, numbers count up per form, and no property can be changed afterwards. A FormAssignment asks one person to fill in one version, with nullable columns for the work item and base revision it may be about; the Api does not take those two until session 15 adds work items to check them against. All three carry the project's organization, are limited to the caller's active organization by the same query filter as projects, and come with one migration. The Api gets three actions, for a PM or BA of the project: create a form, publish a version and assign a version to a member of the project. They follow the existing refusals: 404 for a project, form or version that is another organization's, another project's or not the caller's, 403 for a member without the role, and 400 with the reasons for an invalid definition or a person who is not on the project. No Web page and no read endpoint is added, because the plan names none here.
+
+### Session 12 — Form links with POST redemption and the 6-digit code
+
+**Releasable: no.**
+
+Add form links: the way a respondent reaches one assigned form without a full sign-in. In the Api, a FormLink row holds the hash of a random 256-bit token and names one assignment, its user and its project; it is valid for a configurable 7 to 14 days and reusable within them. FormLinkService issues a link and mails it to the assignee, redeems one (rechecking expiry, the assignment, project membership and that the user is active), and sends a person their own link when they ask from someone else's; issuing and redeeming are rate-limited with Dabbler.Security's store. The token travels in the URL's fragment, which browsers never send, so no server log or referrer holds it, and the page removes it from the address bar at once. A PM or BA sends an assignment's link; nobody is ever shown its token. In Web, the /form-link page does nothing until the person clicks, which makes the POST that redeems the link and mails a 6-digit code through Dabbler.Security's IMagicLinkService; the right code grants a session with no roles and one assignment's id. Web's pages refuse that session but for the assignment's own page, and the Api refuses it everything but that assignment. The assignment page shows which form is asked for; filling it in is wired in session 13, as the plan says.

@@ -1,7 +1,10 @@
+using System.Text.Json;
 using Dabbler.Security.Data;
 using Dabbler.Security.Entities;
 using Dabbler.Tracker.Api;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -69,6 +72,9 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
 
     public Project ProjectB { get; }
 
+    /// <summary>The form links the Api mailed.</summary>
+    public SentFormLinks Mailer { get; } = new();
+
     /// <summary>A client whose requests carry what Web sends for this user.</summary>
     public HttpClient CreateClientFor(int userId)
     {
@@ -90,6 +96,48 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         return use(scope.ServiceProvider.GetRequiredService<TrackerDbContext>());
     }
 
+    /// <summary>As <see cref="Business"/>, for Dabbler.Security's database.</summary>
+    public T Security<T>(Func<DabblerSecurityDbContext, T> use)
+    {
+        using var security = CreateSecurityContext();
+        return use(security);
+    }
+
+    /// <summary>Asks someone to fill in a form version, or a new form of the project.</summary>
+    public FormAssignment AssignForm(Project project, int userId, int? versionId = null) => Business(db =>
+    {
+        if (versionId is null)
+        {
+            var form = new FormDefinition
+            {
+                OrganizationId = project.OrganizationId,
+                ProjectId = project.Id,
+                Name = "Feedback"
+            };
+            db.Add(form);
+            db.SaveChanges();
+
+            using var definition = JsonDocument.Parse("""{"formTitle":"Feedback","sections":[{"name":"a"}]}""");
+            var version = FormVersion.Publish(
+                form, 1, FormPurpose.Clarify, definition.RootElement, Pm, DateTime.UtcNow, out _)!;
+            db.Add(version);
+            db.SaveChanges();
+            versionId = version.Id;
+        }
+
+        var assignment = new FormAssignment
+        {
+            OrganizationId = project.OrganizationId,
+            FormVersionId = versionId.Value,
+            UserId = userId,
+            AssignedByUserId = Pm,
+            AssignedAtUtc = DateTime.UtcNow
+        };
+        db.Add(assignment);
+        db.SaveChanges();
+        return assignment;
+    });
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.ConfigureTestServices(services =>
         {
@@ -97,6 +145,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
             services.AddScoped(provider =>
                 ActivatorUtilities.CreateInstance<TrackerDbContext>(provider, options));
             services.AddScoped(_ => CreateSecurityContext());
+            services.AddSingleton<IFormLinkMailer>(Mailer);
         });
 
     protected override void Dispose(bool disposing)
@@ -128,6 +177,21 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         UserId = userId,
         Roles = [role]
     };
+
+    /// <summary>Keeps each form link in place of mailing it.</summary>
+    public sealed class SentFormLinks : IFormLinkMailer
+    {
+        public List<(string Email, string Url)> Sent { get; } = [];
+
+        public string LastToken => new Uri(Sent[^1].Url).Fragment[1..];
+
+        public Task SendAsync(
+            string email, string formName, string url, DateTime expiresAtUtc, CancellationToken ct)
+        {
+            Sent.Add((email, url));
+            return Task.CompletedTask;
+        }
+    }
 
     /// <summary>
     /// Dabbler.Security's model without its temporal period columns, which

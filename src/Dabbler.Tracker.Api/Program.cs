@@ -1,8 +1,12 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Middleware;
 using Dabbler.Tracker.Api;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Shared;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +20,8 @@ builder.Services.AddDabblerSecurity(options =>
 {
     options.ConnectionString = connectionString;
     options.InternalApiKey = internalApiKey;
+    // Sender, SMTP host and port, for the mail that carries a form link.
+    builder.Configuration.GetSection("DabblerSecurity:Email").Bind(options.Email);
 });
 
 // The store Dabbler.Security resolves roles and restrictions from. The Api
@@ -24,6 +30,13 @@ builder.Services.UseJsonFileStore(
     Path.Combine(builder.Environment.ContentRootPath, "security-config.json"));
 
 builder.Services.AddDbContext<TrackerDbContext>(options => options.UseSqlServer(connectionString));
+
+builder.Services.AddOptions<FormLinkOptions>()
+    .BindConfiguration("FormLinks")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IFormLinkMailer, FormLinkMailer>();
+builder.Services.AddScoped<FormLinkService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -36,13 +49,31 @@ app.UseHttpsRedirection();
 // signs that user in, and only when both are valid.
 app.UseMiddleware<InternalUserMiddleware>(internalApiKey);
 
-// Every other request is refused, but for the health probe.
+// Every other request is refused, but for the health probe, and for the form
+// links that Web redeems before it knows the user: those need the key alone,
+// whoever is signed in when the link is opened.
 app.Use(async (context, next) =>
 {
-    if (context.User.Identity?.IsAuthenticated != true
-        && !context.Request.Path.StartsWithSegments("/_health"))
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/_health")
+        || (path.StartsWithSegments("/" + ApiRoutes.FormLinks) && HasInternalApiKey(context.Request)))
+    {
+        await next(context);
+        return;
+    }
+
+    if (context.User.Identity?.IsAuthenticated != true)
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    // A session that a form link opened reaches its one assignment only.
+    if (context.Request.Headers.TryGetValue(ApiHeaders.FormAssignmentId, out var assignmentId)
+        && !(int.TryParse(assignmentId, out var id)
+            && path.StartsWithSegments($"/{ApiRoutes.FormAssignments}/{id}")))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
     }
 
@@ -58,6 +89,10 @@ app.MapGet("/api/me", (ClaimsPrincipal user) => new CurrentUser(
 app.MapControllers();
 
 app.Run();
+
+bool HasInternalApiKey(HttpRequest request) => CryptographicOperations.FixedTimeEquals(
+    Encoding.UTF8.GetBytes(request.Headers["X-Internal-Api-Key"].ToString()),
+    Encoding.UTF8.GetBytes(internalApiKey));
 
 namespace Dabbler.Tracker.Api
 {

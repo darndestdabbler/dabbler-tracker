@@ -42,11 +42,13 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         var form = Assert.Single(await db.FormDefinitions.ToListAsync());
         var version = Assert.Single(await db.FormVersions.ToListAsync());
         var assignment = Assert.Single(await db.FormAssignments.ToListAsync());
+        var link = Assert.Single(await db.FormLinks.ToListAsync());
 
         Assert.Equal(expectedName, form.Name);
         Assert.Equal(form.Id, version.FormDefinitionId);
         Assert.Equal(version.Id, assignment.FormVersionId);
         Assert.Equal(expectedUserId, assignment.UserId);
+        Assert.Equal(assignment.Id, link.FormAssignmentId);
     }
 
     [Fact]
@@ -69,6 +71,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Empty(await db.FormDefinitions.ToListAsync());
         Assert.Empty(await db.FormVersions.ToListAsync());
         Assert.Empty(await db.FormAssignments.ToListAsync());
+        Assert.Empty(await db.FormLinks.ToListAsync());
     }
 
     [Fact]
@@ -81,6 +84,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(2, await db.FormDefinitions.CountAsync());
         Assert.Equal(2, await db.FormVersions.CountAsync());
         Assert.Equal(2, await db.FormAssignments.CountAsync());
+        Assert.Equal(2, await db.FormLinks.CountAsync());
     }
 
     [Fact]

@@ -25,6 +25,10 @@ services:
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=Dabbler.Tracker_Dev;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
       # Web sends this key on every call; the Api refuses a call without it.
       DabblerSecurity__InternalApiKey: "${INTERNAL_API_KEY:-dev-internal-key-dabbler.tracker}"
+      # Form links go to the infra stack's Mailpit.
+      DabblerSecurity__Email__SmtpHost: mail
+      DabblerSecurity__Email__SmtpPort: "1025"
+      DabblerSecurity__Email__SmtpEnableSsl: "false"
     ports:
       - "5020:8080"
     healthcheck:

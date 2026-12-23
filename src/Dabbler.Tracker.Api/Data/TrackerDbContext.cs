@@ -29,6 +29,8 @@ public class TrackerDbContext(
 
     public DbSet<FormAssignment> FormAssignments => Set<FormAssignment>();
 
+    public DbSet<FormLink> FormLinks => Set<FormLink>();
+
     // The query filters read these two again for each query.
 
     /// <summary>The organization the signed-in user is working in, if any.</summary>
@@ -96,6 +98,17 @@ public class TrackerDbContext(
             assignment.HasIndex(a => a.OrganizationId);
             assignment.HasQueryFilter(a =>
                 SeesAllOrganizations || a.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormLink>(link =>
+        {
+            KeepHistory(link, "FormLinks");
+            link.Property(l => l.TokenHash).HasMaxLength(32);
+            link.HasOne<FormAssignment>().WithMany().HasForeignKey(l => l.FormAssignmentId);
+            link.HasIndex(l => l.TokenHash).IsUnique();
+            link.HasIndex(l => l.OrganizationId);
+            link.HasQueryFilter(l =>
+                SeesAllOrganizations || l.OrganizationId == ActiveOrganizationId);
         });
     }
 

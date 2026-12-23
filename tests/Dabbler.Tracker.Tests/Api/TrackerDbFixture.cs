@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
@@ -13,7 +15,8 @@ namespace Dabbler.Tracker.Tests.Api;
 
 /// <summary>
 /// Tracker's database in SQLite, in memory, with two organizations that
-/// each have one project with one member and one form assigned to them.
+/// each have one project with one member and one form assigned to them, with
+/// its link.
 /// </summary>
 public sealed class TrackerDbFixture : IDisposable
 {
@@ -118,6 +121,18 @@ public sealed class TrackerDbFixture : IDisposable
             AssignedAtUtc = DateTime.UtcNow
         };
         db.Add(assignment);
+        db.SaveChanges();
+
+        db.Add(new FormLink
+        {
+            OrganizationId = project.OrganizationId,
+            ProjectId = project.Id,
+            FormAssignmentId = assignment.Id,
+            UserId = userId,
+            TokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(name)),
+            IssuedAtUtc = DateTime.UtcNow,
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(14)
+        });
         db.SaveChanges();
         return assignment;
     }

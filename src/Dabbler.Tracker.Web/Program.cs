@@ -68,14 +68,17 @@ builder.Services.AddDabblerSecurityBlazor();
 builder.Services.AddHttpClient();
 
 // The Api: every call carries the internal key, and UserIdentityHandler
-// forwards the signed-in user.
+// forwards the signed-in user, and FormLinkSessionHandler the one assignment
+// their session is limited to, if a form link opened it.
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<FormLinkSessionHandler>();
 builder.Services.AddHttpClient("TrackerApi", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["TrackerApi:BaseUrl"]
         ?? throw new InvalidOperationException("TrackerApi:BaseUrl is required."));
     client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
-}).AddHttpMessageHandler<UserIdentityHandler>();
+}).AddHttpMessageHandler<UserIdentityHandler>()
+  .AddHttpMessageHandler<FormLinkSessionHandler>();
 builder.Services.AddScoped<TrackerApiClient>();
 
 var app = builder.Build();
@@ -168,6 +171,9 @@ app.MapGet("/auth/logout", async (HttpContext http) =>
     await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.Redirect("/login");
 });
+
+// Where the form-link page goes once the 6-digit code is right.
+app.MapGet("/form-link/complete", FormLinkSession.CompleteAsync);
 
 app.MapStaticAssets();
 app.MapRazorComponents<Dabbler.Tracker.Web.Components.App>()
