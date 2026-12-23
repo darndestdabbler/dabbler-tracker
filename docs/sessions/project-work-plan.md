@@ -18,7 +18,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 4 | Remove the template's samples; sign-in end to end | no | 2026-12-22 |
 | 5 | Port signing and form-definition validation into Domain | no | 2026-12-22 |
 | 6 | Sign strings the way JSON.stringify writes them | no | 2026-12-23 |
-| 7 | The pinned renderer, its host page and the bridge | — | not declared |
+| 7 | The pinned renderer, its host page and the bridge | no | 2026-12-23 |
 | 8 | The business DbContext, tenant scoping and the first migration | — | not declared |
 | 9 | Projects and members | — | not declared |
 | 10 | Form definitions, versions and assignments | — | not declared |
@@ -86,3 +86,9 @@ Port form-portal's signing and form-definition validation into Dabbler.Tracker.D
 **Releasable: no.**
 
 Change CanonicalJson in Dabbler.Tracker.Domain so strings and property names carry only the escapes JSON.stringify writes (\", \\, \b, \t, \n, \f, \r, and lowercase \u00xx for the other control characters) and every other character, emoji included, is written as itself, so form-portal's offline verifier page rebuilds the same bytes. System.Text.Json's writer always escapes characters outside the BMP and cannot write a raw property name, so the canonical text is built with a StringBuilder and a small string-writing method in its place. Number text, key order, the duplicate-key refusal and the public methods stay as they are. CanonicalJsonTests.cs is updated to match.
+
+### Session 7 — The pinned renderer, its host page and the bridge
+
+**Releasable: no.**
+
+Pin the html-json-form-app renderer and port form-portal's renderer host and postMessage bridge (protocol version 1) into Web. The person chose the first pin: a new tag, renderer-v1.1.0, on html-json-form-app's current master (192d19e), because its only existing tag lacks the draft-restore fix and the December security and accessibility work. scripts/refresh-renderer.ps1 copies that tag's renderer/index.html, byte for byte, into src/Dabbler.Tracker.Web/wwwroot/renderer/, and is run once. The bridge is ported as a JavaScript module and tested in Playwright against the pinned renderer itself, with files served from disk by request interception, so those tests need a browser but no running app. The host is ported as a Blazor component, RendererHost, that takes the form definition and an optional draft as parameters and hands saved and submitted data to its parent through callbacks, tested with bUnit. It gets no route yet: the Api has no form to serve until session 10 and nowhere to save one until session 12, which wires it.

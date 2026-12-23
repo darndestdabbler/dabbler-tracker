@@ -148,6 +148,15 @@ Replace these settings in `src/Dabbler.Tracker.Web/appsettings.json` before any 
 | Security dashboard | `/admin/security` (Dabbler.Security.Blazor) |
 | Starter API host | `src/Dabbler.Tracker.Api/Program.cs` |
 | Shared contracts library | `src/Dabbler.Tracker.Shared/` |
+| Pinned form renderer | `src/Dabbler.Tracker.Web/wwwroot/renderer/index.html` |
+
+## The pinned renderer
+
+The form renderer is a copy of `renderer/index.html` from a tagged [html-json-form-app](https://github.com/darndestdabbler/html-json-form-app) release. Never edit the copy. To move to another release, clone html-json-form-app beside this repository, change the default of `-Tag` in `scripts/refresh-renderer.ps1`, and run:
+
+```bash
+pwsh scripts/refresh-renderer.ps1
+```
 
 ## Running tests
 
@@ -175,5 +184,7 @@ pwsh tests/Dabbler.Tracker.EndToEnd/bin/Debug/net10.0/playwright.ps1 install chr
 # 4. The tests
 dotnet test tests/Dabbler.Tracker.EndToEnd/
 ```
+
+`RendererBridgeTests` needs only step 3: it runs the bridge against the pinned renderer with files from disk, with no app or Mailpit running. To run it alone, add `--filter RendererBridgeTests`.
 
 `TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

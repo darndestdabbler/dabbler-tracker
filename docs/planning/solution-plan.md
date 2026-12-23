@@ -126,7 +126,8 @@ item histories are a candidate later.
 The renderer is a **pinned copy**, refreshed by a script from a tagged
 html-json-form-app release, not a live sibling reference. The
 `postMessage` contract (`renderer-coupling.md` in form-portal, protocol
-version 1) carries over unchanged.
+version 1) carries over unchanged. The first pin is `renderer-v1.1.0`,
+which the person chose in session 7.
 
 ---
 
@@ -670,8 +671,6 @@ later session to raise, and nothing here decides them.
 - **Accessibility target for Tracker's own pages.** The renderer is
   tested to WCAG 2.1 AA, but the plan does not set a level for the
   Tracker pages.
-- **Renderer pin:** which tagged html-json-form-app release gets pinned
-  first.
 - **Release numbering** for Tracker, and whether it publishes to a feed
   at all.
 - **The MVP's real items:** which project, requirement and bug serve as

@@ -12,7 +12,10 @@ using Microsoft.Extensions.Caching.Memory;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    // RendererHost receives a whole saved form in one message; the default
+    // limit of 32 KB would drop the circuit on a larger one.
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = 1024 * 1024);
 builder.Services.AddCascadingAuthenticationState();
 
 // ── Dabbler.Security ─────────────────────────────────────────────────────────
