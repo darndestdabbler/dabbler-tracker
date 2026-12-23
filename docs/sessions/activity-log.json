@@ -125,6 +125,13 @@
       "dateTime": "2026-12-23T10:58:33.644000-05:00",
       "task": "Add form links: the way a respondent reaches one assigned form without a full sign-in. In the Api, a FormLink row holds the hash of a random 256-bit token and names one assignment, its user and its project; it is valid for a configurable 7 to 14 days and reusable within them. FormLinkService issues a link and mails it to the assignee, redeems one (rechecking expiry, the assignment, project membership and that the user is active), and sends a person their own link when they ask from someone else's; issuing and redeeming are rate-limited with Dabbler.Security's store. The token travels in the URL's fragment, which browsers never send, so no server log or referrer holds it, and the page removes it from the address bar at once. A PM or BA sends an assignment's link; nobody is ever shown its token. In Web, the /form-link page does nothing until the person clicks, which makes the POST that redeems the link and mails a 6-digit code through Dabbler.Security's IMagicLinkService; the right code grants a session with no roles and one assignment's id. Web's pages refuse that session but for the assignment's own page, and the Api refuses it everything but that assignment. The assignment page shows which form is asked for; filling it in is wired in session 13, as the plan says.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 13,
+      "dateTime": "2026-12-23T11:30:27.090000-05:00",
+      "task": "Let the person an assignment asks fill its form in: save a draft, come back to it, and submit it once. Domain gains FormResponse, one per assignment, with the answers as character data and the searchable metadata in columns; submitting signs one canonical JSON object holding the answers and that metadata with the signature service ported in session 5, and nothing changes the response afterwards. The Api maps it with a migration. The table keeps no temporal history, unlike the others, because the purge job must really delete an abandoned draft and a submitted response never changes. form-portal's purge job is ported as a daily background job that deletes drafts not saved for a configurable number of days (180 by default). The Api gets save-draft and submit actions for the assignee, refusing a stale or already submitted copy with 409, and the assignment read returns the form definition and the saved answers. Web's assignment page shows the renderer host page wired to those actions, and a receipt once the form is submitted. Server-side validation of the answers and the assignment block are session 14's.",
+      "releasable": false
     }
   ]
 }

@@ -31,6 +31,8 @@ public class TrackerDbContext(
 
     public DbSet<FormLink> FormLinks => Set<FormLink>();
 
+    public DbSet<FormResponse> FormResponses => Set<FormResponse>();
+
     // The query filters read these two again for each query.
 
     /// <summary>The organization the signed-in user is working in, if any.</summary>
@@ -109,6 +111,24 @@ public class TrackerDbContext(
             link.HasIndex(l => l.OrganizationId);
             link.HasQueryFilter(l =>
                 SeesAllOrganizations || l.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: it would keep the drafts that DraftPurgeJob deletes, and
+        // a submitted response never changes.
+        modelBuilder.Entity<FormResponse>(response =>
+        {
+            response.Property(r => r.UserEmail).HasMaxLength(320);
+            response.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            response.Property(r => r.Signature).HasMaxLength(100);
+            response.Property(r => r.KeyId).HasMaxLength(20);
+            // Every save changes it, so a draft saved from a stale copy cannot
+            // replace a newer one, or a submitted response.
+            response.Property(r => r.SavedAtUtc).IsConcurrencyToken();
+            response.HasOne<FormAssignment>().WithMany().HasForeignKey(r => r.FormAssignmentId);
+            response.HasIndex(r => r.FormAssignmentId).IsUnique();
+            response.HasIndex(r => r.OrganizationId);
+            response.HasQueryFilter(r =>
+                SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
         });
     }
 

@@ -16,7 +16,7 @@ namespace Dabbler.Tracker.Tests.Api;
 /// <summary>
 /// Tracker's database in SQLite, in memory, with two organizations that
 /// each have one project with one member and one form assigned to them, with
-/// its link.
+/// its link and a draft of their answers.
 /// </summary>
 public sealed class TrackerDbFixture : IDisposable
 {
@@ -133,6 +133,10 @@ public sealed class TrackerDbFixture : IDisposable
             IssuedAtUtc = DateTime.UtcNow,
             ExpiresAtUtc = DateTime.UtcNow.AddDays(14)
         });
+
+        var response = FormResponse.Start(assignment, version, form, "member@example.test");
+        response.SaveDraft(definition.RootElement, DateTime.UtcNow);
+        db.Add(response);
         db.SaveChanges();
         return assignment;
     }

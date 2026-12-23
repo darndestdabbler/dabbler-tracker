@@ -9,7 +9,10 @@ public static class ApiRoutes
     /// </summary>
     public const string Projects = "api/projects";
 
-    /// <summary>One assignment, for the person it asks, is at /{assignmentId}.</summary>
+    /// <summary>
+    /// One assignment, for the person it asks, is at /{assignmentId}; they
+    /// answer it at /{assignmentId}/response/save-draft and /submit.
+    /// </summary>
     public const string FormAssignments = "api/form-assignments";
 
     /// <summary>/redeem and /request-own, which need no signed-in user.</summary>

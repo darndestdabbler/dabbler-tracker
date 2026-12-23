@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Tracker.Domain.Projects;
 using Microsoft.EntityFrameworkCore;
@@ -43,12 +44,14 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         var version = Assert.Single(await db.FormVersions.ToListAsync());
         var assignment = Assert.Single(await db.FormAssignments.ToListAsync());
         var link = Assert.Single(await db.FormLinks.ToListAsync());
+        var response = Assert.Single(await db.FormResponses.ToListAsync());
 
         Assert.Equal(expectedName, form.Name);
         Assert.Equal(form.Id, version.FormDefinitionId);
         Assert.Equal(version.Id, assignment.FormVersionId);
         Assert.Equal(expectedUserId, assignment.UserId);
         Assert.Equal(assignment.Id, link.FormAssignmentId);
+        Assert.Equal(assignment.Id, response.FormAssignmentId);
     }
 
     [Fact]
@@ -72,6 +75,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Empty(await db.FormVersions.ToListAsync());
         Assert.Empty(await db.FormAssignments.ToListAsync());
         Assert.Empty(await db.FormLinks.ToListAsync());
+        Assert.Empty(await db.FormResponses.ToListAsync());
     }
 
     [Fact]
@@ -85,6 +89,23 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(2, await db.FormVersions.CountAsync());
         Assert.Equal(2, await db.FormAssignments.CountAsync());
         Assert.Equal(2, await db.FormLinks.CountAsync());
+        Assert.Equal(2, await db.FormResponses.CountAsync());
+    }
+
+    [Fact]
+    public async Task FormResponses_SavedFromAStaleCopy_AreRefused()
+    {
+        using var answers = JsonDocument.Parse("{}");
+        using var first = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        var response = await first.FormResponses.SingleAsync();
+        var stale = await second.FormResponses.SingleAsync();
+
+        response.SaveDraft(answers.RootElement, response.SavedAtUtc.AddMinutes(1));
+        await first.SaveChangesAsync();
+        stale.SaveDraft(answers.RootElement, stale.SavedAtUtc.AddMinutes(2));
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
     }
 
     [Fact]

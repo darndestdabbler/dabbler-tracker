@@ -84,7 +84,10 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
         };
     }
 
-    /// <summary>The caller's own assignment, while they are on its project.</summary>
+    /// <summary>
+    /// The caller's own assignment, while they are on its project, with the
+    /// form it asks for and what they have saved or submitted.
+    /// </summary>
     [HttpGet("/" + ApiRoutes.FormAssignments + "/{assignmentId:int}")]
     public async Task<ActionResult<AssignedFormDto>> Get(int assignmentId, CancellationToken ct)
     {
@@ -94,9 +97,18 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
             join version in db.FormVersions on assignment.FormVersionId equals version.Id
             join form in db.FormDefinitions on version.FormDefinitionId equals form.Id
             join project in db.Projects on form.ProjectId equals project.Id
+            join answer in db.FormResponses on assignment.Id equals answer.FormAssignmentId into answers
+            from response in answers.DefaultIfEmpty()
             where assignment.Id == assignmentId && assignment.UserId == userId
                 && db.ProjectMembers.Any(m => m.ProjectId == project.Id && m.UserId == userId)
-            select new AssignedFormDto(assignment.Id, form.Name, project.Name)).SingleOrDefaultAsync(ct);
+            select new AssignedFormDto(
+                assignment.Id,
+                form.Name,
+                project.Name,
+                version.DefinitionJson,
+                response == null ? null : response.DataJson,
+                response == null ? null : new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc)))
+            .SingleOrDefaultAsync(ct);
         return assigned is null ? NotFound() : assigned;
     }
 }

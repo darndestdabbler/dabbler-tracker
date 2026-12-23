@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects, members, forms and form links) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, forms, form links and form responses) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -180,6 +180,8 @@ And these in `src/Dabbler.Tracker.Api/appsettings.json`:
 | `DabblerSecurity.Email` | Configure `SmtpHost`, `FromAddress`, etc.: the Api mails form links itself |
 | `FormLinks.WebBaseUrl` | The address people open Web at; form links point to it |
 | `FormLinks.ValidDays` | How long a form link can be used, from 7 to 14 days (default 14) |
+| `Drafts.RetentionDays` | How many days after its last save an unsubmitted draft is deleted (default 180) |
+| `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms there on first use; without it, their signatures can no longer be verified |
 
 ## What's included
 

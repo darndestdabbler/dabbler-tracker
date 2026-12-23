@@ -6,6 +6,7 @@ using Dabbler.Security.Middleware;
 using Dabbler.Tracker.Api;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,18 @@ builder.Services.AddOptions<FormLinkOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IFormLinkMailer, FormLinkMailer>();
 builder.Services.AddScoped<FormLinkService>();
+
+builder.Services.AddOptions<SigningOptions>()
+    .BindConfiguration(SigningOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<ISignatureService, SignatureService>();
+
+builder.Services.AddOptions<DraftOptions>()
+    .BindConfiguration("Drafts")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHostedService<DraftPurgeJob>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();

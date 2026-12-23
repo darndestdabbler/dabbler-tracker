@@ -36,6 +36,8 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
     private readonly SqliteConnection _business = new("DataSource=:memory:");
     private readonly SqliteConnection _security = new("DataSource=:memory:");
 
+    private readonly string _keyDirectory = Directory.CreateTempSubdirectory("tracker-signing-").FullName;
+
     public TrackerApiFactory()
     {
         _business.Open();
@@ -139,7 +141,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
     });
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureTestServices(services =>
+        builder.UseSetting("Signing:KeyDirectory", _keyDirectory).ConfigureTestServices(services =>
         {
             var options = new DbContextOptionsBuilder<TrackerDbContext>().UseSqlite(_business).Options;
             services.AddScoped(provider =>
@@ -153,6 +155,10 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         base.Dispose(disposing);
         _business.Dispose();
         _security.Dispose();
+        if (disposing && Directory.Exists(_keyDirectory))
+        {
+            Directory.Delete(_keyDirectory, recursive: true);
+        }
     }
 
     private DabblerSecurityDbContext CreateSecurityContext() => new SqliteSecurityDbContext(

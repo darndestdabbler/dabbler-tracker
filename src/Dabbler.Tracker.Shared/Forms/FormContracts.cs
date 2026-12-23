@@ -25,5 +25,24 @@ public record RedeemFormLinkRequest([Required] string Token);
 /// <summary>Email is the asker's own; Token is that of the link they hold.</summary>
 public record RequestOwnFormLinkRequest([Required] string Token, [Required] string Email);
 
-/// <summary>An assignment as the person it asks sees it.</summary>
-public record AssignedFormDto(int AssignmentId, string FormName, string ProjectName);
+/// <summary>
+/// An assignment as the person it asks sees it. DefinitionJson is the blank
+/// form; AnswersJson is that form as they last saved it. AnswersJson and
+/// Response are null until they save or submit.
+/// </summary>
+public record AssignedFormDto(
+    int AssignmentId,
+    string FormName,
+    string ProjectName,
+    string DefinitionJson,
+    string? AnswersJson,
+    FormResponseDto? Response);
+
+/// <summary>When the answers were last saved, and, once they are final, submitted.</summary>
+public record FormResponseDto(DateTime SavedAtUtc, DateTime? SubmittedAtUtc);
+
+/// <summary>
+/// Data is the filled-in form. LastSavedAtUtc is the SavedAtUtc of the answers
+/// it was made from, or null for a form that was blank.
+/// </summary>
+public record SaveFormResponseRequest(JsonElement Data, DateTime? LastSavedAtUtc);

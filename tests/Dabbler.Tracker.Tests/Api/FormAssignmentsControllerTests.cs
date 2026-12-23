@@ -156,8 +156,32 @@ public sealed class FormAssignmentsControllerTests : IDisposable
         using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
 
         Assert.Equal(
-            new AssignedFormDto(assignment.Id, "Feedback", "Project A"),
+            new AssignedFormDto(
+                assignment.Id,
+                "Feedback",
+                "Project A",
+                """{"formTitle":"Feedback","sections":[{"name":"a"}]}""",
+                AnswersJson: null,
+                Response: null),
             await client.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}"));
+    }
+
+    [Theory]
+    [InlineData("save-draft")]
+    [InlineData("submit")]
+    public async Task Get_ShowsTheAssigneeWhatTheyStored(string action)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
+        using var answers = JsonDocument.Parse("""{"a":1}""");
+        var response = await client.PostAsJsonAsync(
+            $"api/form-assignments/{assignment.Id}/response/{action}",
+            new SaveFormResponseRequest(answers.RootElement, LastSavedAtUtc: null));
+
+        var assigned = await client.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}");
+
+        Assert.Equal("""{"a":1}""", assigned!.AnswersJson);
+        Assert.Equal(await response.Content.ReadFromJsonAsync<FormResponseDto>(), assigned.Response);
     }
 
     [Theory]
