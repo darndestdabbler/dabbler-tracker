@@ -1,4 +1,4 @@
-using System.Text.Encodings.Web;
+using System.Text;
 using System.Text.Json;
 
 namespace Dabbler.Tracker.Domain.Signing;
@@ -13,24 +13,16 @@ namespace Dabbler.Tracker.Domain.Signing;
 ///         JavaScript compares strings.</item>
 ///   <item>Arrays preserve input order.</item>
 ///   <item>No whitespace between tokens.</item>
-///   <item>Strings use <see cref="JavaScriptEncoder.UnsafeRelaxedJsonEscaping"/>,
-///         which leaves HTML characters and most non-ASCII text as they are.
-///         It is not the same as <c>JSON.stringify</c>: characters outside the
-///         BMP, such as emoji, are written as an escaped surrogate pair in
-///         uppercase hex, and a JavaScript verifier has to do the same.</item>
+///   <item>Strings and property names are written as <c>JSON.stringify</c>
+///         writes them: <c>\"</c>, <c>\\</c>, <c>\b</c>, <c>\t</c>, <c>\n</c>,
+///         <c>\f</c>, <c>\r</c>, lowercase <c>\u00xx</c> for the other control
+///         characters, and every other character as itself.</item>
 ///   <item>Numbers keep their original JSON text: <c>1.0</c> and <c>1</c>
 ///         give different bytes.</item>
 /// </list>
 /// </summary>
 public static class CanonicalJson
 {
-    private static readonly JsonWriterOptions WriterOptions = new()
-    {
-        Indented = false,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        SkipValidation = false,
-    };
-
     public static byte[] Canonicalize(JsonElement element)
     {
         // Duplicate-key check before serialization: System.Text.Json
@@ -42,12 +34,9 @@ public static class CanonicalJson
         // so the caller can report it with a clear message.
         EnsureNoDuplicateKeys(element, path: "$");
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, WriterOptions))
-        {
-            Write(writer, element);
-        }
-        return stream.ToArray();
+        var output = new StringBuilder();
+        Write(output, element);
+        return Encoding.UTF8.GetBytes(output.ToString());
     }
 
     public static byte[] Canonicalize(string json)
@@ -101,46 +90,75 @@ public static class CanonicalJson
         }
     }
 
-    private static void Write(Utf8JsonWriter writer, JsonElement element)
+    private static void Write(StringBuilder output, JsonElement element)
     {
+        var separator = "";
         switch (element.ValueKind)
         {
             case JsonValueKind.Object:
-                writer.WriteStartObject();
+                output.Append('{');
                 foreach (var property in element.EnumerateObject()
                              .OrderBy(p => p.Name, StringComparer.Ordinal))
                 {
-                    writer.WritePropertyName(property.Name);
-                    Write(writer, property.Value);
+                    output.Append(separator);
+                    WriteString(output, property.Name);
+                    output.Append(':');
+                    Write(output, property.Value);
+                    separator = ",";
                 }
-                writer.WriteEndObject();
+                output.Append('}');
                 break;
             case JsonValueKind.Array:
-                writer.WriteStartArray();
+                output.Append('[');
                 foreach (var item in element.EnumerateArray())
                 {
-                    Write(writer, item);
+                    output.Append(separator);
+                    Write(output, item);
+                    separator = ",";
                 }
-                writer.WriteEndArray();
+                output.Append(']');
                 break;
             case JsonValueKind.String:
-                writer.WriteStringValue(element.GetString());
+                WriteString(output, element.GetString()!);
                 break;
             case JsonValueKind.Number:
-                writer.WriteRawValue(element.GetRawText(), skipInputValidation: false);
+                output.Append(element.GetRawText());
                 break;
             case JsonValueKind.True:
-                writer.WriteBooleanValue(true);
+                output.Append("true");
                 break;
             case JsonValueKind.False:
-                writer.WriteBooleanValue(false);
+                output.Append("false");
                 break;
             case JsonValueKind.Null:
-                writer.WriteNullValue();
+                output.Append("null");
                 break;
             default:
                 throw new InvalidOperationException(
                     $"CanonicalJson cannot serialize JsonValueKind.{element.ValueKind}.");
         }
+    }
+
+    // Utf8JsonWriter is not used because it escapes characters outside the
+    // BMP whatever encoder it is given.
+    private static void WriteString(StringBuilder output, string value)
+    {
+        output.Append('"');
+        foreach (var c in value)
+        {
+            _ = c switch
+            {
+                '"' => output.Append("\\\""),
+                '\\' => output.Append("\\\\"),
+                '\b' => output.Append("\\b"),
+                '\t' => output.Append("\\t"),
+                '\n' => output.Append("\\n"),
+                '\f' => output.Append("\\f"),
+                '\r' => output.Append("\\r"),
+                < ' ' => output.Append("\\u").Append(((int)c).ToString("x4")),
+                _ => output.Append(c),
+            };
+        }
+        output.Append('"');
     }
 }

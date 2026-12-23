@@ -52,6 +52,13 @@
       "dateTime": "2026-12-22T18:31:41.084000-05:00",
       "task": "Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 6,
+      "dateTime": "2026-12-23T01:52:56.337000-05:00",
+      "task": "Change CanonicalJson in Dabbler.Tracker.Domain so strings and property names carry only the escapes JSON.stringify writes (\\\", \\\\, \\b, \\t, \\n, \\f, \\r, and lowercase \\u00xx for the other control characters) and every other character, emoji included, is written as itself, so form-portal's offline verifier page rebuilds the same bytes. System.Text.Json's writer always escapes characters outside the BMP and cannot write a raw property name, so the canonical text is built with a StringBuilder and a small string-writing method in its place. Number text, key order, the duplicate-key refusal and the public methods stay as they are. CanonicalJsonTests.cs is updated to match.",
+      "releasable": false
     }
   ]
 }

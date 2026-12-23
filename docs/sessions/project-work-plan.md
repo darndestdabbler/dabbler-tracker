@@ -17,33 +17,34 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 3 | Skeleton — the solution, its projects and the test suite | no | 2026-12-22 |
 | 4 | Remove the template's samples; sign-in end to end | no | 2026-12-22 |
 | 5 | Port signing and form-definition validation into Domain | no | 2026-12-22 |
-| 6 | The pinned renderer, its host page and the bridge | — | not declared |
-| 7 | The business DbContext, tenant scoping and the first migration | — | not declared |
-| 8 | Projects and members | — | not declared |
-| 9 | Form definitions, versions and assignments | — | not declared |
-| 10 | Form links with POST redemption and the 6-digit code | — | not declared |
-| 11 | Drafts, signed submission and the purge job | — | not declared |
-| 12 | Server-side validation with Jint, and the assignment block | — | not declared |
-| 13 | Work items and revisions | — | not declared |
-| 14 | The pipeline and its history | — | not declared |
-| 15 | The board and the list | — | not declared |
-| 16 | Intake and attachments | — | not declared |
-| 17 | Comments, item links and PII deletion | — | not declared |
-| 18 | Refinement rounds | — | not declared |
-| 19 | AI form drafting | — | not declared |
-| 20 | Review and send | — | not declared |
-| 21 | Proposed revisions and approval | — | not declared |
-| 22 | Spec packs and development runs | — | not declared |
-| 23 | Deployments and their gates | — | not declared |
-| 24 | Testing forms | — | not declared |
-| 25 | Sign-off and the MVP loop | — | not declared |
-| 26 | The hand-over script | — | not declared |
-| 27 | Packaging | — | not declared |
-| 28 | Release 0.1.0 (release: 0.1.0) | — | not declared |
-| 29 | Project API tokens | — | not declared |
-| 30 | The dabbler endpoints | — | not declared |
-| 31 | Mid-session clarification and notifications | — | not declared |
-| 32 | Release 0.2.0 (release: 0.2.0) | — | not declared |
+| 6 | Sign strings the way JSON.stringify writes them | no | 2026-12-23 |
+| 7 | The pinned renderer, its host page and the bridge | — | not declared |
+| 8 | The business DbContext, tenant scoping and the first migration | — | not declared |
+| 9 | Projects and members | — | not declared |
+| 10 | Form definitions, versions and assignments | — | not declared |
+| 11 | Form links with POST redemption and the 6-digit code | — | not declared |
+| 12 | Drafts, signed submission and the purge job | — | not declared |
+| 13 | Server-side validation with Jint, and the assignment block | — | not declared |
+| 14 | Work items and revisions | — | not declared |
+| 15 | The pipeline and its history | — | not declared |
+| 16 | The board and the list | — | not declared |
+| 17 | Intake and attachments | — | not declared |
+| 18 | Comments, item links and PII deletion | — | not declared |
+| 19 | Refinement rounds | — | not declared |
+| 20 | AI form drafting | — | not declared |
+| 21 | Review and send | — | not declared |
+| 22 | Proposed revisions and approval | — | not declared |
+| 23 | Spec packs and development runs | — | not declared |
+| 24 | Deployments and their gates | — | not declared |
+| 25 | Testing forms | — | not declared |
+| 26 | Sign-off and the MVP loop | — | not declared |
+| 27 | The hand-over script | — | not declared |
+| 28 | Packaging | — | not declared |
+| 29 | Release 0.1.0 (release: 0.1.0) | — | not declared |
+| 30 | Project API tokens | — | not declared |
+| 31 | The dabbler endpoints | — | not declared |
+| 32 | Mid-session clarification and notifications | — | not declared |
+| 33 | Release 0.2.0 (release: 0.2.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -79,3 +80,9 @@ Clear the high-severity Microsoft.Extensions.Validation 10.0.15 that Dabbler.Tra
 **Releasable: no.**
 
 Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.
+
+### Session 6 — Sign strings the way JSON.stringify writes them
+
+**Releasable: no.**
+
+Change CanonicalJson in Dabbler.Tracker.Domain so strings and property names carry only the escapes JSON.stringify writes (\", \\, \b, \t, \n, \f, \r, and lowercase \u00xx for the other control characters) and every other character, emoji included, is written as itself, so form-portal's offline verifier page rebuilds the same bytes. System.Text.Json's writer always escapes characters outside the BMP and cannot write a raw property name, so the canonical text is built with a StringBuilder and a small string-writing method in its place. Number text, key order, the duplicate-key refusal and the public methods stay as they are. CanonicalJsonTests.cs is updated to match.
