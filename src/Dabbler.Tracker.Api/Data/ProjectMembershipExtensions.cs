@@ -28,8 +28,24 @@ public static class ProjectMembershipExtensions
     /// 404 for someone who is not on the project, so that its existence does
     /// not leak, and 403 for a member without the role.
     /// </summary>
-    public static async Task<ActionResult?> RefuseUnlessPmAsync(
-        this ControllerBase controller, TrackerDbContext db, int projectId, CancellationToken ct)
+    public static Task<ActionResult?> RefuseUnlessPmAsync(
+        this ControllerBase controller, TrackerDbContext db, int projectId, CancellationToken ct) =>
+        controller.RefuseUnlessAsync(
+            db, projectId, [ProjectRole.PM], "Only a PM of the project can do this.", ct);
+
+    /// <summary>As <see cref="RefuseUnlessPmAsync"/>, for what a BA may do too.</summary>
+    public static Task<ActionResult?> RefuseUnlessPmOrBaAsync(
+        this ControllerBase controller, TrackerDbContext db, int projectId, CancellationToken ct) =>
+        controller.RefuseUnlessAsync(
+            db, projectId, [ProjectRole.PM, ProjectRole.BA], "Only a PM or BA of the project can do this.", ct);
+
+    private static async Task<ActionResult?> RefuseUnlessAsync(
+        this ControllerBase controller,
+        TrackerDbContext db,
+        int projectId,
+        ProjectRole[] allowed,
+        string refusal,
+        CancellationToken ct)
     {
         var membership = await db.FindMembershipAsync(projectId, controller.User, ct);
         if (membership is null)
@@ -37,8 +53,8 @@ public static class ProjectMembershipExtensions
             return controller.NotFound();
         }
 
-        return membership.Roles.Contains(ProjectRole.PM)
+        return membership.Roles.Intersect(allowed).Any()
             ? null
-            : controller.Problem("Only a PM of the project can do this.", statusCode: StatusCodes.Status403Forbidden);
+            : controller.Problem(refusal, statusCode: StatusCodes.Status403Forbidden);
     }
 }

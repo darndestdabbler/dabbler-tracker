@@ -22,6 +22,177 @@ namespace Dabbler.Tracker.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("AssignedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BaseRevisionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FormVersionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FormVersionId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("FormAssignments", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("FormAssignments", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("FormDefinitions", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("FormDefinitions", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FormDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PublishedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("FormDefinitionId", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("FormVersions", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("FormVersions", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.Projects.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -119,6 +290,33 @@ namespace Dabbler.Tracker.Api.Migrations
                                     .HasPeriodEnd("SysEnd")
                                     .HasColumnName("SysEnd");
                             }));
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormAssignment", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Forms.FormVersion", null)
+                        .WithMany()
+                        .HasForeignKey("FormVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormDefinition", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormVersion", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Forms.FormDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("FormDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.Projects.ProjectMember", b =>

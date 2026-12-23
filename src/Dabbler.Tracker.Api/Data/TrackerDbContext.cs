@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,6 +22,12 @@ public class TrackerDbContext(
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+
+    public DbSet<FormDefinition> FormDefinitions => Set<FormDefinition>();
+
+    public DbSet<FormVersion> FormVersions => Set<FormVersion>();
+
+    public DbSet<FormAssignment> FormAssignments => Set<FormAssignment>();
 
     // The query filters read these two again for each query.
 
@@ -59,6 +66,36 @@ public class TrackerDbContext(
             member.HasIndex(m => m.OrganizationId);
             member.HasQueryFilter(m =>
                 SeesAllOrganizations || m.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormDefinition>(form =>
+        {
+            KeepHistory(form, "FormDefinitions");
+            form.Property(f => f.Name).HasMaxLength(200);
+            form.HasOne<Project>().WithMany().HasForeignKey(f => f.ProjectId);
+            form.HasIndex(f => f.OrganizationId);
+            form.HasQueryFilter(f =>
+                SeesAllOrganizations || f.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormVersion>(version =>
+        {
+            KeepHistory(version, "FormVersions");
+            version.Property(v => v.Purpose).HasConversion<string>().HasMaxLength(20);
+            version.HasOne<FormDefinition>().WithMany().HasForeignKey(v => v.FormDefinitionId);
+            version.HasIndex(v => new { v.FormDefinitionId, v.VersionNumber }).IsUnique();
+            version.HasIndex(v => v.OrganizationId);
+            version.HasQueryFilter(v =>
+                SeesAllOrganizations || v.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormAssignment>(assignment =>
+        {
+            KeepHistory(assignment, "FormAssignments");
+            assignment.HasOne<FormVersion>().WithMany().HasForeignKey(a => a.FormVersionId);
+            assignment.HasIndex(a => a.OrganizationId);
+            assignment.HasQueryFilter(a =>
+                SeesAllOrganizations || a.OrganizationId == ActiveOrganizationId);
         });
     }
 

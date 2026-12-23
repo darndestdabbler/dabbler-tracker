@@ -111,6 +111,13 @@
       "what": "step 'web-projects-page': its files",
       "reason": "Both pages show role names as people read them (End user, not EndUser), so the label is one small helper.",
       "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 11,
+      "dateTime": "2026-12-23T10:43:58.752000-05:00",
+      "task": "Add form definitions, their published versions and their assignments, in Domain, the database and the Api. A FormDefinition is a form's identity, owned by a project. A FormVersion comes into being only by being published: Domain refuses a definition that fails session 5's validation, numbers count up per form, and no property can be changed afterwards. A FormAssignment asks one person to fill in one version, with nullable columns for the work item and base revision it may be about; the Api does not take those two until session 15 adds work items to check them against. All three carry the project's organization, are limited to the caller's active organization by the same query filter as projects, and come with one migration. The Api gets three actions, for a PM or BA of the project: create a form, publish a version and assign a version to a member of the project. They follow the existing refusals: 404 for a project, form or version that is another organization's, another project's or not the caller's, 403 for a member without the role, and 400 with the reasons for an invalid definition or a person who is not on the project. No Web page and no read endpoint is added, because the plan names none here.",
+      "releasable": false
     }
   ]
 }

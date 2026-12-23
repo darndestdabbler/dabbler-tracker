@@ -31,6 +31,24 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(expectedUserId, member.UserId);
     }
 
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "Form A", 10)]
+    [InlineData(TrackerDbFixture.OrganizationB, "Form B", 20)]
+    public async Task Forms_InOneOrganization_LeaveOutTheOthers(
+        int organizationId, string expectedName, int expectedUserId)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var form = Assert.Single(await db.FormDefinitions.ToListAsync());
+        var version = Assert.Single(await db.FormVersions.ToListAsync());
+        var assignment = Assert.Single(await db.FormAssignments.ToListAsync());
+
+        Assert.Equal(expectedName, form.Name);
+        Assert.Equal(form.Id, version.FormDefinitionId);
+        Assert.Equal(version.Id, assignment.FormVersionId);
+        Assert.Equal(expectedUserId, assignment.UserId);
+    }
+
     [Fact]
     public async Task Find_WithAnotherOrganizationsId_ReturnsNull()
     {
@@ -38,6 +56,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
 
         Assert.Null(await db.Projects.FindAsync(fixture.ProjectB.Id));
         Assert.Null(await db.ProjectMembers.FindAsync(fixture.MemberB.Id));
+        Assert.Null(await db.FormAssignments.FindAsync(fixture.AssignmentB.Id));
     }
 
     [Fact]
@@ -47,6 +66,9 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
 
         Assert.Empty(await db.Projects.ToListAsync());
         Assert.Empty(await db.ProjectMembers.ToListAsync());
+        Assert.Empty(await db.FormDefinitions.ToListAsync());
+        Assert.Empty(await db.FormVersions.ToListAsync());
+        Assert.Empty(await db.FormAssignments.ToListAsync());
     }
 
     [Fact]
@@ -56,6 +78,9 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
 
         Assert.Equal(2, await db.Projects.CountAsync());
         Assert.Equal(2, await db.ProjectMembers.CountAsync());
+        Assert.Equal(2, await db.FormDefinitions.CountAsync());
+        Assert.Equal(2, await db.FormVersions.CountAsync());
+        Assert.Equal(2, await db.FormAssignments.CountAsync());
     }
 
     [Fact]

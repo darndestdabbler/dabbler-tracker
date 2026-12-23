@@ -22,7 +22,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 8 | The business DbContext, tenant scoping and the first migration | no | 2026-12-23 |
 | 9 | The compose stack runs under Podman | no | 2026-12-23 |
 | 10 | Projects and members | no | 2026-12-23 |
-| 11 | Form definitions, versions and assignments | — | not declared |
+| 11 | Form definitions, versions and assignments | no | 2026-12-23 |
 | 12 | Form links with POST redemption and the 6-digit code | — | not declared |
 | 13 | Drafts, signed submission and the purge job | — | not declared |
 | 14 | Server-side validation with Jint, and the assignment block | — | not declared |
@@ -120,3 +120,9 @@ Add projects and their members, end to end. The Api gets actions to list, create
 
 - 2026-12-23 — step 'api-projects': its files: ProjectsController reads the active organization that TrackerDbContext already works out, so that property becomes public. (claude-code (anthropic, claude-opus-5-6))
 - 2026-12-23 — step 'web-projects-page': its files: Both pages show role names as people read them (End user, not EndUser), so the label is one small helper. (claude-code (anthropic, claude-opus-5-6))
+
+### Session 11 — Form definitions, versions and assignments
+
+**Releasable: no.**
+
+Add form definitions, their published versions and their assignments, in Domain, the database and the Api. A FormDefinition is a form's identity, owned by a project. A FormVersion comes into being only by being published: Domain refuses a definition that fails session 5's validation, numbers count up per form, and no property can be changed afterwards. A FormAssignment asks one person to fill in one version, with nullable columns for the work item and base revision it may be about; the Api does not take those two until session 15 adds work items to check them against. All three carry the project's organization, are limited to the caller's active organization by the same query filter as projects, and come with one migration. The Api gets three actions, for a PM or BA of the project: create a form, publish a version and assign a version to a member of the project. They follow the existing refusals: 404 for a project, form or version that is another organization's, another project's or not the caller's, 403 for a member without the role, and 400 with the reasons for an invalid definition or a person who is not on the project. No Web page and no read endpoint is added, because the plan names none here.

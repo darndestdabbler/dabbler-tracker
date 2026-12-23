@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects and members) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members and forms) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef

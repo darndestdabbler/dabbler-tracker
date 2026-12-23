@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
@@ -11,7 +13,7 @@ namespace Dabbler.Tracker.Tests.Api;
 
 /// <summary>
 /// Tracker's database in SQLite, in memory, with two organizations that
-/// each have one project with one member.
+/// each have one project with one member and one form assigned to them.
 /// </summary>
 public sealed class TrackerDbFixture : IDisposable
 {
@@ -49,6 +51,9 @@ public sealed class TrackerDbFixture : IDisposable
         };
         db.AddRange(MemberA, MemberB);
         db.SaveChanges();
+
+        AssignmentA = AddAssignedForm(db, ProjectA, "Form A", MemberA.UserId);
+        AssignmentB = AddAssignedForm(db, ProjectB, "Form B", MemberB.UserId);
     }
 
     public Project ProjectA { get; }
@@ -58,6 +63,10 @@ public sealed class TrackerDbFixture : IDisposable
     public ProjectMember MemberA { get; }
 
     public ProjectMember MemberB { get; }
+
+    public FormAssignment AssignmentA { get; }
+
+    public FormAssignment AssignmentB { get; }
 
     /// <summary>
     /// A context for a user whose active organization and roles are these,
@@ -82,6 +91,36 @@ public sealed class TrackerDbFixture : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+
+    private static FormAssignment AddAssignedForm(TrackerDbContext db, Project project, string name, int userId)
+    {
+        var form = new FormDefinition
+        {
+            OrganizationId = project.OrganizationId,
+            ProjectId = project.Id,
+            Name = name
+        };
+        db.Add(form);
+        db.SaveChanges();
+
+        using var definition = JsonDocument.Parse("""{"formTitle":"Sample","sections":[{"name":"a"}]}""");
+        var version = FormVersion.Publish(
+            form, 1, FormPurpose.Verify, definition.RootElement, userId, DateTime.UtcNow, out _)!;
+        db.Add(version);
+        db.SaveChanges();
+
+        var assignment = new FormAssignment
+        {
+            OrganizationId = project.OrganizationId,
+            FormVersionId = version.Id,
+            UserId = userId,
+            AssignedByUserId = userId,
+            AssignedAtUtc = DateTime.UtcNow
+        };
+        db.Add(assignment);
+        db.SaveChanges();
+        return assignment;
+    }
 
     // HttpContextAccessor shares one context per async flow, so two
     // TrackerDbContexts in one test would see the same user.
