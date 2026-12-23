@@ -1,0 +1,78 @@
+# Application services (web + api).
+# Requires docker/docker-compose.infra.yml to be up first (db + mail + Dabbler.Tracker-dev network).
+#
+# Build + run:   podman compose -f docker/docker-compose.app.yml up --build -d --wait
+# Rebuild one:   podman compose -f docker/docker-compose.app.yml build web
+# Tear down:     podman compose -f docker/docker-compose.app.yml down
+#
+# explicit image: tags mean rebuilds REPLACE the tagged image instead of orphaning
+# dangling <none> layers. Keep image: names in sync with any CI push targets.
+#
+# Playwright is intentionally NOT a compose service. Run tests from the host
+# (dotnet test) against http://localhost:5010.
+
+name: dabbler.tracker-app
+
+services:
+  api:
+    image: dabbler.tracker-api:local
+    build:
+      context: ..
+      dockerfile: src/Dabbler.Tracker.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=Dabbler.Tracker_Dev;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      # Web sends this key on every call; the Api refuses a call without it.
+      DabblerSecurity__InternalApiKey: "${INTERNAL_API_KEY:-dev-internal-key-dabbler.tracker}"
+    ports:
+      - "5020:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/_health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - Dabbler.Tracker-dev
+
+  web:
+    image: dabbler.tracker-web:local
+    build:
+      context: ..
+      dockerfile: src/Dabbler.Tracker.Web/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      # The same port inside the container as outside: the login page posts to
+      # its own browser address, http://localhost:5010, from inside the container.
+      ASPNETCORE_URLS: http://+:5010
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=Dabbler.Tracker_Dev;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      DabblerSecurity__InternalApiKey: "${INTERNAL_API_KEY:-dev-internal-key-dabbler.tracker}"
+      TrackerApi__BaseUrl: http://api:8080
+      # Sign-in mail goes to the infra stack's Mailpit.
+      DabblerSecurity__Email__SenderType: Smtp
+      DabblerSecurity__Email__SmtpHost: mail
+      DabblerSecurity__Email__SmtpPort: "1025"
+      DabblerSecurity__Email__SmtpEnableSsl: "false"
+      # The browser tests wait for the ready marker this adds to the page.
+      Testing__ActionTracking__Enabled: "true"
+    ports:
+      - "5010:5010"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5010/_health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - Dabbler.Tracker-dev
+
+networks:
+  # Created by docker-compose.infra.yml. external: true means this file won't
+  # create it — it expects infra-first startup.
+  Dabbler.Tracker-dev:
+    name: Dabbler.Tracker-dev
+    external: true
