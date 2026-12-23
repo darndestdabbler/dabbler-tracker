@@ -209,7 +209,7 @@ starting, where new software is built, with the skeleton session.
    as itself. Today .NET's encoder escapes emoji and some other
    characters, and writes its hex in uppercase, so form-portal's offline
    verifier page would rebuild different bytes and report a valid
-   signature as invalid. Do it before session 12 signs the first real
+   signature as invalid. Do it before session 13 signs the first real
    submission: changing it later invalidates existing signatures over
    such text. Number text and key order stay as they are.
 3. Update `CanonicalJsonTests.cs`: the emoji case now expects the emoji
@@ -240,7 +240,27 @@ starting, where new software is built, with the skeleton session.
    `TrackerDbContextTests.cs` proving a query in one organization never
    returns the other's projects or members.
 
-### Session 9: Projects and members
+### Session 9: The compose stack runs under Podman
+
+1. Register.
+2. Fix the images and the app stack. The Api's `Dockerfile` copies
+   `nuget.config`, and the project files and source of every project the
+   Api references (Shared, Domain, Drafting): today it copies only Shared
+   and the Api, so the build fails. Web's `Dockerfile` copies Shared too.
+   In `docker/docker-compose.app.yml`, Web listens on 5010 inside its
+   container as well as outside, because the login page posts to its own
+   browser address; `Services__WebSelfBaseUrl`, which nothing reads, goes;
+   and `Testing__ActionTracking__Enabled` is `true`, which the browser
+   tests need. Checks: `podman build` of each image. Before reporting,
+   bring the whole stack up with `podman compose` and pass the browser
+   tests against it.
+3. Change the compose files' comments and the README's container commands
+   to `podman`, with `--wait` on `up`, and `127.0.0.1,1433` in place of
+   `localhost,1433` for reaching the stack's SQL Server from the host,
+   which times out under Podman on Windows. Say in the README that the
+   Api's migration is applied to the stack's database.
+
+### Session 10: Projects and members
 
 1. Register.
 2. Add the Api's project and member actions (create, rename, archive a
@@ -253,7 +273,7 @@ starting, where new software is built, with the skeleton session.
 3. Add the Web pages for projects and members, with bUnit tests as
    `ProjectsPageTests.cs`.
 
-### Session 10: Form definitions, versions and assignments
+### Session 11: Form definitions, versions and assignments
 
 1. Register.
 2. Add `FormDefinition`, `FormVersion` (`Purpose` = Intake, Clarify or
@@ -266,7 +286,7 @@ starting, where new software is built, with the skeleton session.
    it, with tests in `FormsControllerTests.cs` and
    `FormAssignmentsControllerTests.cs`.
 
-### Session 11: Form links with POST redemption and the 6-digit code
+### Session 12: Form links with POST redemption and the 6-digit code
 
 1. Register.
 2. Add form links in Api: random tokens stored only as hashes, scoped to
@@ -281,7 +301,7 @@ starting, where new software is built, with the skeleton session.
    `FormLinkRedemptionTests.cs`, including a forwarded link refused
    without the code.
 
-### Session 12: Drafts, signed submission and the purge job
+### Session 13: Drafts, signed submission and the purge job
 
 1. Register.
 2. Add `FormResponse` to Domain and map it: `DataJson` stored as
@@ -294,12 +314,12 @@ starting, where new software is built, with the skeleton session.
    and makes it read-only) and wire the renderer host page to them.
    Tests in `FormResponsesControllerTests.cs`.
 
-*Before session 13, html-json-form-app runs its own two sessions (§9 of
+*Before session 14, html-json-form-app runs its own two sessions (§9 of
 the solution plan: the optional `assignment` block and the DOM-free
 validation core) and tags a release. Those sessions are that
 repository's, not this one's.*
 
-### Session 13: Server-side validation with Jint, and the assignment block
+### Session 14: Server-side validation with Jint, and the assignment block
 
 1. Register.
 2. Refresh the pinned renderer to the html-json-form-app release with
@@ -316,7 +336,7 @@ repository's, not this one's.*
    information and never as authority. Tests in
    `AssignmentStampTests.cs`.
 
-### Session 14: Work items and revisions
+### Session 15: Work items and revisions
 
 1. Register.
 2. Add `WorkItem` (Requirement, Issue or Task; number per project, such
@@ -339,7 +359,7 @@ repository's, not this one's.*
    tests in `MarkdownRendererTests.cs`. Every later page that shows a
    specification or a comment renders it with this component.
 
-### Session 15: The pipeline and its history
+### Session 16: The pipeline and its history
 
 1. Register.
 2. Add the pipeline to Domain: Backlog → Clarify → Develop → Verify →
@@ -357,7 +377,7 @@ repository's, not this one's.*
    later sessions adding theirs), who did it, when, and the reason. Tests
    in `WorkItemTransitionsTests.cs`.
 
-### Session 16: The board and the list
+### Session 17: The board and the list
 
 1. Register.
 2. Add the Api's item queries with `Dabbler.Api.Querying`: "My
@@ -370,7 +390,7 @@ repository's, not this one's.*
    specification rendered as Markdown, its tags and its history. bUnit
    tests in `BoardPageTests.cs` and `ItemPageTests.cs`.
 
-### Session 17: Intake and attachments
+### Session 18: Intake and attachments
 
 1. Register.
 2. Add `Attachment` (metadata in the database with SHA-256, MIME type and
@@ -383,7 +403,7 @@ repository's, not this one's.*
    a screenshot, attach an intake form's JSON. bUnit tests in
    `IntakePageTests.cs`.
 
-### Session 18: Comments, item links and PII deletion
+### Session 19: Comments, item links and PII deletion
 
 1. Register.
 2. Add `Comment` and `ItemLink` (duplicates, relates-to, blocks) with
@@ -404,7 +424,7 @@ repository's, not this one's.*
 4. Port form-portal's PII deletion as a dedicated Api action. Tests in
    `PiiDeletionTests.cs`.
 
-### Session 19: Refinement rounds
+### Session 20: Refinement rounds
 
 1. Register.
 2. Add `RefinementRound` to Domain (`Kind`, base revision, assignments
@@ -415,7 +435,7 @@ repository's, not this one's.*
    and the item page's rounds panel. Tests in
    `RefinementRoundsControllerTests.cs`.
 
-### Session 20: AI form drafting
+### Session 21: AI form drafting
 
 1. Register.
 2. Implement `IFormDrafter` in Drafting over the Claude API, with the
@@ -429,7 +449,7 @@ repository's, not this one's.*
    to submit its own draft with no key in the app. Tests in
    `DraftingControllerTests.cs`, with a fake `IFormDrafter`.
 
-### Session 21: Review and send
+### Session 22: Review and send
 
 1. Register.
 2. Add the Web page where a PM or BA reviews and edits a draft form,
@@ -438,7 +458,7 @@ repository's, not this one's.*
    `FormAssignment` per recipient pinned to the base revision, and email
    each a form link. Tests in `SendRoundTests.cs`.
 
-### Session 22: Proposed revisions and approval
+### Session 23: Proposed revisions and approval
 
 1. Register.
 2. Implement `IRevisionSynthesizer` in Drafting: the base revision plus
@@ -451,7 +471,7 @@ repository's, not this one's.*
    Develop gate. Tests in `ApproveRevisionTests.cs` and
    `ProposedRevisionPageTests.cs`.
 
-### Session 23: Spec packs and development runs
+### Session 24: Spec packs and development runs
 
 1. Register.
 2. Add the spec pack export (JSON plus Markdown, pinned to a revision,
@@ -462,7 +482,7 @@ repository's, not this one's.*
    manual import action and a migration. Tests in
    `DevelopmentRunsControllerTests.cs`.
 
-### Session 24: Deployments and their gates
+### Session 25: Deployments and their gates
 
 1. Register.
 2. Add `Deployment` (environment, URL, build version, commit SHA,
@@ -471,7 +491,7 @@ repository's, not this one's.*
 3. Add the Develop → Verify and Deploy → Done gates to the pipeline.
    Tests added to `PipelineTests.cs`.
 
-### Session 25: Testing forms
+### Session 26: Testing forms
 
 1. Register.
 2. Draft a testing form from the revision's acceptance criteria and the
@@ -482,7 +502,7 @@ repository's, not this one's.*
    never inherits an earlier sign-off. Tests in
    `TestingAssignmentsTests.cs`.
 
-### Session 26: Sign-off and the MVP loop
+### Session 27: Sign-off and the MVP loop
 
 1. Register.
 2. Add sign-off handling: a Fail sends the item back to Develop or
@@ -492,7 +512,7 @@ repository's, not this one's.*
    `MvpLoopTests.cs`: one requirement from intake to Done, with one failed
    testing round that goes back to Develop.
 
-### Session 27: The hand-over script
+### Session 28: The hand-over script
 
 1. Register.
 2. Write `scripts/handover.ps1`, which takes an output folder and a
@@ -501,7 +521,7 @@ repository's, not this one's.*
    migrations script --idempotent` for the database. Its check runs it
    into a scratch folder and confirms the three outputs.
 
-### Session 28: Packaging
+### Session 29: Packaging
 
 1. Register.
 2. Ask the person for the feed (*Not said*: a folder on disk takes no
@@ -513,12 +533,12 @@ repository's, not this one's.*
 The release versions are proposals for the person to approve with this
 plan. 0.1.0 is the first release, at the MVP (increments 0 to 4), and
 stays below 1.0 until the MVP proof in §12 of the solution plan has run
-on real items. 0.2.0 (session 33) is a minor release: increment 5 adds
+on real items. 0.2.0 (session 34) is a minor release: increment 5 adds
 features and breaks nothing.
 
-### Session 29: Release 0.1.0 (release: 0.1.0)
+### Session 30: Release 0.1.0 (release: 0.1.0)
 
-### Session 30: Project API tokens
+### Session 31: Project API tokens
 
 1. Register.
 2. Add project-scoped API tokens in Api: issued and revoked by a PM,
@@ -528,7 +548,7 @@ features and breaks nothing.
 3. Add the Web page to issue and revoke them, with bUnit tests in
    `ApiTokensPageTests.cs`.
 
-### Session 31: The dabbler endpoints
+### Session 32: The dabbler endpoints
 
 1. Register.
 2. Add the endpoints dabbler uses with a project token: pull a spec pack,
@@ -536,7 +556,7 @@ features and breaks nothing.
    against an outdated revision with 409. Tests in
    `DabblerEndpointsTests.cs`.
 
-### Session 32: Mid-session clarification and notifications
+### Session 33: Mid-session clarification and notifications
 
 1. Register.
 2. Add the action a dabbler session uses to raise a clarification
@@ -547,7 +567,7 @@ features and breaks nothing.
 
 Not planned until the person settles it: CI, because the CI service is
 not said; a session is inserted once it is named. Archiving form-portal
-(Q5) happens in that repository, after session 18 has ported the last
+(Q5) happens in that repository, after session 19 has ported the last
 of its code.
 
-### Session 33: Release 0.2.0 (release: 0.2.0)
+### Session 34: Release 0.2.0 (release: 0.2.0)
