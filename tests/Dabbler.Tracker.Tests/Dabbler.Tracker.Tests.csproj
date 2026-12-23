@@ -31,6 +31,9 @@
     <!-- Hosts the Api in memory for its tests -->
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
 
+    <!-- Stands in for SQL Server in the TrackerDbContext tests -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+
     <!-- Overrides the vulnerable 10.0.15 (NU1903, GHSA-rqwp-67g9-2w53) that
          bunit and Dabbler.Platform.Stubs bring in through
          Microsoft.AspNetCore.Components.Web. Remove once those packages

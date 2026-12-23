@@ -108,6 +108,23 @@ On first run, the app seeds **admin@local.test** in the security database. To si
 3. Click **Send sign-in link**
 4. Open Mailpit at <http://localhost:8025>, find the email, and click the link
 
+## Business database migrations
+
+Tracker's own tables (projects and members) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+
+```bash
+# Once per clone: install the pinned dotnet-ef
+dotnet tool restore
+
+# Create or update the tables in the Api's DefaultConnection
+dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbContext
+
+# After changing an entity or its mapping: write the next migration
+dotnet ef migrations add <Name> --project src/Dabbler.Tracker.Api --context TrackerDbContext
+```
+
+`--context` is needed because the Api also registers Dabbler.Security's context. To update another database, such as the compose stack's on `localhost,1433`, add `--connection "<connection string>"` to `database update`.
+
 ## NuGet packages & versions
 
 The `Dabbler.*` platform packages restore from **nuget.org** (anonymous read — no auth token in this repo or its CI). Each `Dabbler.*` reference is **pinned to the exact version of the `Dabbler.Templates` package that scaffolded this app** in the `.csproj` files — never a floating range — so restore is reproducible.

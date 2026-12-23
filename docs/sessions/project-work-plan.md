@@ -19,7 +19,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 5 | Port signing and form-definition validation into Domain | no | 2026-12-22 |
 | 6 | Sign strings the way JSON.stringify writes them | no | 2026-12-23 |
 | 7 | The pinned renderer, its host page and the bridge | no | 2026-12-23 |
-| 8 | The business DbContext, tenant scoping and the first migration | — | not declared |
+| 8 | The business DbContext, tenant scoping and the first migration | no | 2026-12-23 |
 | 9 | Projects and members | — | not declared |
 | 10 | Form definitions, versions and assignments | — | not declared |
 | 11 | Form links with POST redemption and the 6-digit code | — | not declared |
@@ -92,3 +92,13 @@ Change CanonicalJson in Dabbler.Tracker.Domain so strings and property names car
 **Releasable: no.**
 
 Pin the html-json-form-app renderer and port form-portal's renderer host and postMessage bridge (protocol version 1) into Web. The person chose the first pin: a new tag, renderer-v1.1.0, on html-json-form-app's current master (192d19e), because its only existing tag lacks the draft-restore fix and the December security and accessibility work. scripts/refresh-renderer.ps1 copies that tag's renderer/index.html, byte for byte, into src/Dabbler.Tracker.Web/wwwroot/renderer/, and is run once. The bridge is ported as a JavaScript module and tested in Playwright against the pinned renderer itself, with files served from disk by request interception, so those tests need a browser but no running app. The host is ported as a Blazor component, RendererHost, that takes the form definition and an optional draft as parameters and hands saved and submitted data to its parent through callbacks, tested with bUnit. It gets no route yet: the Api has no form to serve until session 10 and nowhere to save one until session 12, which wires it.
+
+### Session 8 — The business DbContext, tenant scoping and the first migration
+
+**Releasable: no.**
+
+Give the Api its business DbContext. Add Project and ProjectMember (user, project, roles) and the ProjectRole enum to Domain; add TrackerDbContext in Api on SQL Server, with OrganizationId on every business row, the platform's SysStart/SysEnd temporal columns, and a query filter that limits each query to the signed-in user's active organization, using Dabbler.Security's OrganizationScopeFilter for the roles that see every organization (the package supplies that rule and the claims, not an EF filter). Prove the scoping on SQLite with two seeded organizations, then add dotnet-ef as a local tool, create the first migration and say in the README how to apply it.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'first-migration': its files and checks: The migration files carry their real generation time, and dotnet-ef needs --context because Dabbler.Security registers a second DbContext in the Api. (claude-code (anthropic, claude-opus-5-6))

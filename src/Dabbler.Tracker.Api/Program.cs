@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Middleware;
 using Dabbler.Tracker.Api;
+using Dabbler.Tracker.Api.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +22,8 @@ builder.Services.AddDabblerSecurity(options =>
 // enforces no restrictions yet, and an absent file reads as an empty one.
 builder.Services.UseJsonFileStore(
     Path.Combine(builder.Environment.ContentRootPath, "security-config.json"));
+
+builder.Services.AddDbContext<TrackerDbContext>(options => options.UseSqlServer(connectionString));
 
 var app = builder.Build();
 
