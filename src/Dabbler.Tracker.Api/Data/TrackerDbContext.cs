@@ -23,7 +23,9 @@ public class TrackerDbContext(
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
     // The query filters read these two again for each query.
-    private int? ActiveOrganizationId =>
+
+    /// <summary>The organization the signed-in user is working in, if any.</summary>
+    public int? ActiveOrganizationId =>
         int.TryParse(
             User?.FindFirstValue(UserSessionContextConstants.ActiveOrganizationIdClaimType),
             out var id)

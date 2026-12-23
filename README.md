@@ -57,7 +57,7 @@ Once up:
 
 The compose files set `ASPNETCORE_ENVIRONMENT=Docker`, which activates `appsettings.Docker.json` inside the containers. That file overrides the connection string to point at the `db` container — no manual `appsettings.json` edits needed.
 
-Web runs `Database.MigrateAsync()` at startup, which creates the security tables, and seeds `admin@local.test`. Tracker's own tables come from the Api's migration, which you apply to the stack's database yourself: see [Business database migrations](#business-database-migrations).
+Web runs `Database.MigrateAsync()` at startup, which creates the security tables, and seeds `admin@local.test` and one organization with the admin in it. Tracker's own tables come from the Api's migration, which you apply to the stack's database yourself: see [Business database migrations](#business-database-migrations).
 
 To sign in, navigate to <http://localhost:5010/login>, request a sign-in link for `admin@local.test`, then open the Mailpit UI to retrieve the link.
 
@@ -105,7 +105,7 @@ Browse to <http://localhost:8025> to see delivered magic-link emails.
 
 #### 3. Seeded admin user
 
-On first run, the app seeds **admin@local.test** in the security database. To sign in:
+On first run, the app seeds **admin@local.test** in the security database, and one organization, "Internal Operations", with the admin in it. Projects belong to an organization, and a project's PM can add anyone who is in the same one. To sign in:
 
 1. Navigate to `/login`
 2. Enter `admin@local.test`

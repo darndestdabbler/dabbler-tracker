@@ -39,6 +39,7 @@ builder.Services.AddDabblerSecurity(options =>
     options.RegisterPages(pages =>
     {
         pages.Add("/", "Home", "Landing page");
+        pages.Add("/projects", "Projects", "Projects and their members");
         pages.Add("/admin/security", "Security Dashboard", "Runtime security configuration");
     });
 });
@@ -75,6 +76,7 @@ builder.Services.AddHttpClient("TrackerApi", client =>
         ?? throw new InvalidOperationException("TrackerApi:BaseUrl is required."));
     client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
 }).AddHttpMessageHandler<UserIdentityHandler>();
+builder.Services.AddScoped<TrackerApiClient>();
 
 var app = builder.Build();
 

@@ -9,4 +9,7 @@ public class Project
     public int OrganizationId { get; set; }
 
     public required string Name { get; set; }
+
+    /// <summary>Finished: kept for its history, and listed after the others.</summary>
+    public bool IsArchived { get; set; }
 }

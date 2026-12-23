@@ -21,7 +21,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 7 | The pinned renderer, its host page and the bridge | no | 2026-12-23 |
 | 8 | The business DbContext, tenant scoping and the first migration | no | 2026-12-23 |
 | 9 | The compose stack runs under Podman | no | 2026-12-23 |
-| 10 | Projects and members | — | not declared |
+| 10 | Projects and members | no | 2026-12-23 |
 | 11 | Form definitions, versions and assignments | — | not declared |
 | 12 | Form links with POST redemption and the 6-digit code | — | not declared |
 | 13 | Drafts, signed submission and the purge job | — | not declared |
@@ -109,3 +109,14 @@ Give the Api its business DbContext. Add Project and ProjectMember (user, projec
 **Releasable: no.**
 
 Make the compose stack build and run under Podman. The Api image copies nuget.config and every project the Api references (Shared, Domain, Drafting), and the Web image copies Shared. In the app compose file, Web listens on 5010 inside its container as well as outside, because the login page posts to its own browser address; the unread Services__WebSelfBaseUrl goes; and action tracking is on, which the browser tests need. The whole stack is brought up with podman compose and the browser tests pass against it. Then the compose files' comments and the README's container commands change to podman, with --wait on up and 127.0.0.1,1433 for reaching the stack's SQL Server from the host, and the README says that the Api's migration is applied to the stack's database.
+
+### Session 10 — Projects and members
+
+**Releasable: no.**
+
+Add projects and their members, end to end. The Api gets actions to list, create, rename and archive a project, and to list, add, change the roles of and remove a member. A project's organization is the creator's active organization, a member's is the project's; whoever creates a project becomes its first PM. Every action checks the organization, then project membership, then role: 404 for a project in another organization or one the caller is not a member of, 403 for a member who is not a PM, and 409 for a change that would leave a project with no PM. The controllers follow the shape of the dabbler-crud-service scaffold (routes, ApiController, DTOs from Shared) without its generic update, delete and grid query, which do not fit actions that are named and role-checked. Web gets a projects page and a page for one project with its members, over a small typed client that turns an Api refusal into a message. Because a project needs an organization and the seeded admin has none, Web's startup seed also creates the default organization.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'api-projects': its files: ProjectsController reads the active organization that TrackerDbContext already works out, so that property becomes public. (claude-code (anthropic, claude-opus-5-6))
+- 2026-12-23 — step 'web-projects-page': its files: Both pages show role names as people read them (End user, not EndUser), so the label is one small helper. (claude-code (anthropic, claude-opus-5-6))

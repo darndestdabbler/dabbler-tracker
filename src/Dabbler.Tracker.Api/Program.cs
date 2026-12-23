@@ -25,6 +25,9 @@ builder.Services.UseJsonFileStore(
 
 builder.Services.AddDbContext<TrackerDbContext>(options => options.UseSqlServer(connectionString));
 
+builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
 
 app.UseHttpsRedirection();
@@ -49,8 +52,10 @@ app.Use(async (context, next) =>
 app.MapGet("/_health", () => Results.Ok(new { status = "healthy" }));
 
 app.MapGet("/api/me", (ClaimsPrincipal user) => new CurrentUser(
-    int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
+    user.UserId(),
     user.FindFirstValue(ClaimTypes.Email)!));
+
+app.MapControllers();
 
 app.Run();
 
