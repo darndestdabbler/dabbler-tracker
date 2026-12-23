@@ -202,9 +202,9 @@
     {
       "number": 10,
       "title": "Projects and members",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-23T06:21:05.524000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-23T10:33:53.691000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
