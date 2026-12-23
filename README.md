@@ -15,19 +15,19 @@ Generated from the **dabbler-app** template — a multi-project starter with a B
 
 Choose the startup path that fits your workflow:
 
-- **Docker Compose** (recommended) — fully containerised SQL Server, Mailpit, Web and Api. One-time setup, then two `docker compose` commands.
+- **Podman Compose** (recommended) — fully containerised SQL Server, Mailpit, Web and Api. One-time setup, then two `podman compose` commands.
 - **`dotnet run`** — connect to a local SQL Server (LocalDB or named instance) and run Mailpit separately.
 
 ---
 
-### Docker Compose path
+### Podman Compose path
 
 The template ships a `docker/` folder with a split compose stack — infrastructure (SQL Server + Mailpit) runs persistently; the app stack rebuilds on demand.
 
 #### Prerequisites
 
-- Docker Desktop (or Docker Engine + Compose plugin)
-- Internet access on first build — the `Dabbler.*` platform packages restore from **nuget.org** (anonymous; no auth token). They are pinned to an exact preview version in the `.csproj` files, and the Docker build restores them inside the image. No local `packages/` feed or `pack-output/` copy step is required.
+- Podman, with its machine running (`podman machine start`) on Windows and macOS, and Docker Compose v2 (`docker-compose`), which `podman compose` runs; Docker itself need not be running
+- Internet access on first build — the `Dabbler.*` platform packages restore from **nuget.org** (anonymous; no auth token). They are pinned to an exact preview version in the `.csproj` files, and the image build restores them inside the image. No local `packages/` feed or `pack-output/` copy step is required.
 
 #### Start
 
@@ -37,11 +37,13 @@ cp docker/.env.example docker/.env
 #   Edit docker/.env and replace the placeholder SA password with a strong value.
 
 # 2. Start the persistent infrastructure (SQL Server + Mailpit)
-docker compose -f docker/docker-compose.infra.yml up -d
+podman compose -f docker/docker-compose.infra.yml up -d --wait
 
 # 3. Build and start the app services (restores Dabbler.* from nuget.org)
-docker compose -f docker/docker-compose.app.yml up --build -d
+podman compose -f docker/docker-compose.app.yml up --build -d --wait
 ```
+
+`--wait` returns once the services are healthy, so the app stack finds SQL Server ready.
 
 Once up:
 
@@ -55,22 +57,24 @@ Once up:
 
 The compose files set `ASPNETCORE_ENVIRONMENT=Docker`, which activates `appsettings.Docker.json` inside the containers. That file overrides the connection string to point at the `db` container — no manual `appsettings.json` edits needed.
 
-The app runs `Database.MigrateAsync()` at startup and seeds `admin@local.test`. To sign in, navigate to <http://localhost:5010/login>, request a sign-in link for `admin@local.test`, then open the Mailpit UI to retrieve the link.
+Web runs `Database.MigrateAsync()` at startup, which creates the security tables, and seeds `admin@local.test`. Tracker's own tables come from the Api's migration, which you apply to the stack's database yourself: see [Business database migrations](#business-database-migrations).
+
+To sign in, navigate to <http://localhost:5010/login>, request a sign-in link for `admin@local.test`, then open the Mailpit UI to retrieve the link.
 
 #### Rebuild after code changes
 
 ```bash
-docker compose -f docker/docker-compose.app.yml up --build -d
+podman compose -f docker/docker-compose.app.yml up --build -d --wait
 ```
 
 #### Tear down
 
 ```bash
 # Stop the app stack (keep infra up for the next run)
-docker compose -f docker/docker-compose.app.yml down
+podman compose -f docker/docker-compose.app.yml down
 
 # Stop everything including SQL Server and Mailpit
-docker compose -f docker/docker-compose.infra.yml down
+podman compose -f docker/docker-compose.infra.yml down
 ```
 
 ---
@@ -94,7 +98,7 @@ The app runs `Database.MigrateAsync()` at startup to create the security schema 
 Start Mailpit (or MailHog) before running the app:
 
 ```bash
-docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit
+podman run -d -p 1025:1025 -p 8025:8025 docker.io/axllent/mailpit
 ```
 
 Browse to <http://localhost:8025> to see delivered magic-link emails.
@@ -123,7 +127,17 @@ dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbC
 dotnet ef migrations add <Name> --project src/Dabbler.Tracker.Api --context TrackerDbContext
 ```
 
-`--context` is needed because the Api also registers Dabbler.Security's context. To update another database, such as the compose stack's on `localhost,1433`, add `--connection "<connection string>"` to `database update`.
+`--context` is needed because the Api also registers Dabbler.Security's context.
+
+### The compose stack's database
+
+The Api's migration is applied to the stack's database as well, from the host. With the stack up, pass its connection string, with the SA password from `docker/.env`:
+
+```bash
+dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbContext --connection "Server=127.0.0.1,1433;Database=Dabbler.Tracker_Dev;User Id=sa;Password=<SA password>;TrustServerCertificate=True"
+```
+
+Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Windows. Repeat the command after adding a migration, or after removing the `Dabbler.Tracker-sqlserver-data` volume.
 
 ## NuGet packages & versions
 
@@ -185,11 +199,11 @@ Tests use `Dabbler.Platform.Stubs` for DI stub providers — no running app need
 
 ### Browser tests
 
-`tests/Dabbler.Tracker.EndToEnd/` holds the Playwright tests. They drive the running app and read sign-in codes from Mailpit's HTTP API, so start both first:
+`tests/Dabbler.Tracker.EndToEnd/` holds the Playwright tests. They drive the running app and read sign-in codes from Mailpit's HTTP API, so start both first. With the whole compose stack up, both are running: skip to step 3.
 
 ```bash
 # 1. Mailpit, from the compose infra stack
-docker compose -f docker/docker-compose.infra.yml up -d mail
+podman compose -f docker/docker-compose.infra.yml up -d --wait mail
 
 # 2. The Api and Web (Development, on ports 5020 and 5010), each in its own terminal
 dotnet run --project src/Dabbler.Tracker.Api --launch-profile http

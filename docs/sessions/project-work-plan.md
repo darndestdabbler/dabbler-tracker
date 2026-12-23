@@ -20,31 +20,32 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 6 | Sign strings the way JSON.stringify writes them | no | 2026-12-23 |
 | 7 | The pinned renderer, its host page and the bridge | no | 2026-12-23 |
 | 8 | The business DbContext, tenant scoping and the first migration | no | 2026-12-23 |
-| 9 | Projects and members | — | not declared |
-| 10 | Form definitions, versions and assignments | — | not declared |
-| 11 | Form links with POST redemption and the 6-digit code | — | not declared |
-| 12 | Drafts, signed submission and the purge job | — | not declared |
-| 13 | Server-side validation with Jint, and the assignment block | — | not declared |
-| 14 | Work items and revisions | — | not declared |
-| 15 | The pipeline and its history | — | not declared |
-| 16 | The board and the list | — | not declared |
-| 17 | Intake and attachments | — | not declared |
-| 18 | Comments, item links and PII deletion | — | not declared |
-| 19 | Refinement rounds | — | not declared |
-| 20 | AI form drafting | — | not declared |
-| 21 | Review and send | — | not declared |
-| 22 | Proposed revisions and approval | — | not declared |
-| 23 | Spec packs and development runs | — | not declared |
-| 24 | Deployments and their gates | — | not declared |
-| 25 | Testing forms | — | not declared |
-| 26 | Sign-off and the MVP loop | — | not declared |
-| 27 | The hand-over script | — | not declared |
-| 28 | Packaging | — | not declared |
-| 29 | Release 0.1.0 (release: 0.1.0) | — | not declared |
-| 30 | Project API tokens | — | not declared |
-| 31 | The dabbler endpoints | — | not declared |
-| 32 | Mid-session clarification and notifications | — | not declared |
-| 33 | Release 0.2.0 (release: 0.2.0) | — | not declared |
+| 9 | The compose stack runs under Podman | no | 2026-12-23 |
+| 10 | Projects and members | — | not declared |
+| 11 | Form definitions, versions and assignments | — | not declared |
+| 12 | Form links with POST redemption and the 6-digit code | — | not declared |
+| 13 | Drafts, signed submission and the purge job | — | not declared |
+| 14 | Server-side validation with Jint, and the assignment block | — | not declared |
+| 15 | Work items and revisions | — | not declared |
+| 16 | The pipeline and its history | — | not declared |
+| 17 | The board and the list | — | not declared |
+| 18 | Intake and attachments | — | not declared |
+| 19 | Comments, item links and PII deletion | — | not declared |
+| 20 | Refinement rounds | — | not declared |
+| 21 | AI form drafting | — | not declared |
+| 22 | Review and send | — | not declared |
+| 23 | Proposed revisions and approval | — | not declared |
+| 24 | Spec packs and development runs | — | not declared |
+| 25 | Deployments and their gates | — | not declared |
+| 26 | Testing forms | — | not declared |
+| 27 | Sign-off and the MVP loop | — | not declared |
+| 28 | The hand-over script | — | not declared |
+| 29 | Packaging | — | not declared |
+| 30 | Release 0.1.0 (release: 0.1.0) | — | not declared |
+| 31 | Project API tokens | — | not declared |
+| 32 | The dabbler endpoints | — | not declared |
+| 33 | Mid-session clarification and notifications | — | not declared |
+| 34 | Release 0.2.0 (release: 0.2.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -102,3 +103,9 @@ Give the Api its business DbContext. Add Project and ProjectMember (user, projec
 **Amended after acceptance:**
 
 - 2026-12-23 — step 'first-migration': its files and checks: The migration files carry their real generation time, and dotnet-ef needs --context because Dabbler.Security registers a second DbContext in the Api. (claude-code (anthropic, claude-opus-5-6))
+
+### Session 9 — The compose stack runs under Podman
+
+**Releasable: no.**
+
+Make the compose stack build and run under Podman. The Api image copies nuget.config and every project the Api references (Shared, Domain, Drafting), and the Web image copies Shared. In the app compose file, Web listens on 5010 inside its container as well as outside, because the login page posts to its own browser address; the unread Services__WebSelfBaseUrl goes; and action tracking is on, which the browser tests need. The whole stack is brought up with podman compose and the browser tests pass against it. Then the compose files' comments and the README's container commands change to podman, with --wait on up and 127.0.0.1,1433 for reaching the stack's SQL Server from the host, and the README says that the Api's migration is applied to the stack's database.

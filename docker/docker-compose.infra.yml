@@ -1,9 +1,9 @@
 # Always-running dev dependencies.
-# Start once and leave up:   docker compose -f docker/docker-compose.infra.yml up -d
-# Stop (rarely needed):       docker compose -f docker/docker-compose.infra.yml down
+# Start once and leave up:   podman compose -f docker/docker-compose.infra.yml up -d --wait
+# Stop (rarely needed):      podman compose -f docker/docker-compose.infra.yml down
 #
 # Requires docker/.env — copy docker/.env.example to docker/.env and fill in values.
-# Docker Compose resolves .env from the compose file's directory (docker/), so no
+# Compose resolves .env from the compose file's directory (docker/), so no
 # explicit --env-file flag is needed when running from the solution root.
 
 name: dabbler.tracker-infra

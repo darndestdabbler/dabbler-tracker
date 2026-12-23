@@ -6,8 +6,9 @@ WORKDIR /src
 # sources). No local packages/ feed is copied — the packages restore from the feed.
 COPY nuget.config .
 
-# Copy csproj first for layer-cache-friendly restore.
-COPY src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj src/Dabbler.Tracker.Web/
+# Copy csproj files first for layer-cache-friendly restore.
+COPY src/Dabbler.Tracker.Shared/Dabbler.Tracker.Shared.csproj src/Dabbler.Tracker.Shared/
+COPY src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj       src/Dabbler.Tracker.Web/
 RUN dotnet restore src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj
 
 # Copy source and publish.
@@ -16,7 +17,8 @@ RUN dotnet restore src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj
 # discovery pass that registers /_framework/blazor.web.js in the
 # endpoints manifest. The redundant restore is a no-op for package
 # resolution but is required to trigger source-aware static-asset targets.
-COPY src/Dabbler.Tracker.Web/ src/Dabbler.Tracker.Web/
+COPY src/Dabbler.Tracker.Shared/ src/Dabbler.Tracker.Shared/
+COPY src/Dabbler.Tracker.Web/    src/Dabbler.Tracker.Web/
 RUN dotnet publish src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
