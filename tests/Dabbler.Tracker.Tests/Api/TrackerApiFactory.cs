@@ -1,0 +1,218 @@
+using System.Text.Json;
+using Dabbler.Security.Data;
+using Dabbler.Security.Entities;
+using Dabbler.Tracker.Api;
+using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Forms;
+using Dabbler.Tracker.Domain.Projects;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Dabbler.Tracker.Tests.Api;
+
+/// <summary>
+/// The Api hosted in memory, with its business and security databases in
+/// SQLite. Organization A has a project with a PM and a developer, and one
+/// person who is on no project; organization B has a project with its own PM.
+/// </summary>
+public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
+{
+    public const int OrganizationA = 1;
+    public const int OrganizationB = 2;
+
+    public const int Pm = 10;
+    public const int Developer = 11;
+    public const int NotOnTheProject = 12;
+    public const int PmInB = 20;
+    public const int WithoutOrganization = 30;
+
+    // Each in-memory database lasts as long as its connection is open.
+    private readonly SqliteConnection _business = new("DataSource=:memory:");
+    private readonly SqliteConnection _security = new("DataSource=:memory:");
+
+    public TrackerApiFactory()
+    {
+        _business.Open();
+        _security.Open();
+
+        using var security = CreateSecurityContext();
+        security.Database.EnsureCreated();
+        security.AddRange(
+            new AppOrganization { Id = OrganizationA, Key = "a", Name = "Organization A" },
+            new AppOrganization { Id = OrganizationB, Key = "b", Name = "Organization B" },
+            User(Pm, "pm", OrganizationA),
+            User(Developer, "developer", OrganizationA),
+            User(NotOnTheProject, "other", OrganizationA),
+            User(PmInB, "pm-in-b", OrganizationB),
+            User(WithoutOrganization, "nowhere", organizationId: null));
+        security.SaveChanges();
+
+        ProjectA = new Project { OrganizationId = OrganizationA, Name = "Project A" };
+        ProjectB = new Project { OrganizationId = OrganizationB, Name = "Project B" };
+        Business(db =>
+        {
+            db.Database.EnsureCreated();
+            db.AddRange(ProjectA, ProjectB);
+            db.SaveChanges();
+            db.AddRange(
+                Member(ProjectA, Pm, ProjectRole.PM),
+                Member(ProjectA, Developer, ProjectRole.Developer),
+                Member(ProjectB, PmInB, ProjectRole.PM));
+            return db.SaveChanges();
+        });
+    }
+
+    public Project ProjectA { get; }
+
+    public Project ProjectB { get; }
+
+    /// <summary>The form links the Api mailed.</summary>
+    public SentFormLinks Mailer { get; } = new();
+
+    /// <summary>A client whose requests carry what Web sends for this user.</summary>
+    public HttpClient CreateClientFor(int userId)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add(
+            "X-Internal-Api-Key",
+            Services.GetRequiredService<IConfiguration>()["DabblerSecurity:InternalApiKey"]);
+        client.DefaultRequestHeaders.Add("X-App-User-Id", userId.ToString());
+        return client;
+    }
+
+    /// <summary>
+    /// Reads or writes the business database with no user. Its queries need
+    /// IgnoreQueryFilters.
+    /// </summary>
+    public T Business<T>(Func<TrackerDbContext, T> use)
+    {
+        using var scope = Services.CreateScope();
+        return use(scope.ServiceProvider.GetRequiredService<TrackerDbContext>());
+    }
+
+    /// <summary>As <see cref="Business"/>, for Dabbler.Security's database.</summary>
+    public T Security<T>(Func<DabblerSecurityDbContext, T> use)
+    {
+        using var security = CreateSecurityContext();
+        return use(security);
+    }
+
+    /// <summary>Asks someone to fill in a form version, or a new form of the project.</summary>
+    public FormAssignment AssignForm(Project project, int userId, int? versionId = null) => Business(db =>
+    {
+        if (versionId is null)
+        {
+            var form = new FormDefinition
+            {
+                OrganizationId = project.OrganizationId,
+                ProjectId = project.Id,
+                Name = "Feedback"
+            };
+            db.Add(form);
+            db.SaveChanges();
+
+            using var definition = JsonDocument.Parse("""{"formTitle":"Feedback","sections":[{"name":"a"}]}""");
+            var version = FormVersion.Publish(
+                form, 1, FormPurpose.Clarify, definition.RootElement, Pm, DateTime.UtcNow, out _)!;
+            db.Add(version);
+            db.SaveChanges();
+            versionId = version.Id;
+        }
+
+        var assignment = new FormAssignment
+        {
+            OrganizationId = project.OrganizationId,
+            FormVersionId = versionId.Value,
+            UserId = userId,
+            AssignedByUserId = Pm,
+            AssignedAtUtc = DateTime.UtcNow
+        };
+        db.Add(assignment);
+        db.SaveChanges();
+        return assignment;
+    });
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.ConfigureTestServices(services =>
+        {
+            var options = new DbContextOptionsBuilder<TrackerDbContext>().UseSqlite(_business).Options;
+            services.AddScoped(provider =>
+                ActivatorUtilities.CreateInstance<TrackerDbContext>(provider, options));
+            services.AddScoped(_ => CreateSecurityContext());
+            services.AddSingleton<IFormLinkMailer>(Mailer);
+        });
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        _business.Dispose();
+        _security.Dispose();
+    }
+
+    private DabblerSecurityDbContext CreateSecurityContext() => new SqliteSecurityDbContext(
+        new DbContextOptionsBuilder<DabblerSecurityDbContext>().UseSqlite(_security).Options);
+
+    private static AppUser User(int id, string name, int? organizationId) => new()
+    {
+        Id = id,
+        Email = $"{name}@example.test",
+        DisplayName = name,
+        IsProvisioned = true,
+        IsActive = true,
+        OrganizationMemberships = organizationId is { } organization
+            ? [new AppUserOrganizationMembership { OrganizationId = organization, IsActive = true, IsDefault = true }]
+            : []
+    };
+
+    private static ProjectMember Member(Project project, int userId, ProjectRole role) => new()
+    {
+        OrganizationId = project.OrganizationId,
+        ProjectId = project.Id,
+        UserId = userId,
+        Roles = [role]
+    };
+
+    /// <summary>Keeps each form link in place of mailing it.</summary>
+    public sealed class SentFormLinks : IFormLinkMailer
+    {
+        public List<(string Email, string Url)> Sent { get; } = [];
+
+        public string LastToken => new Uri(Sent[^1].Url).Fragment[1..];
+
+        public Task SendAsync(
+            string email, string formName, string url, DateTime expiresAtUtc, CancellationToken ct)
+        {
+            Sent.Add((email, url));
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Dabbler.Security's model without its temporal period columns, which
+    /// SQL Server fills in and SQLite would find missing.
+    /// </summary>
+    private sealed class SqliteSecurityDbContext(DbContextOptions<DabblerSecurityDbContext> options)
+        : DabblerSecurityDbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            foreach (var entity in modelBuilder.Model.GetEntityTypes().Where(e => e.IsTemporal()))
+            {
+                var period = new[] { entity.GetPeriodStartPropertyName()!, entity.GetPeriodEndPropertyName()! };
+                entity.SetIsTemporal(false);
+                foreach (var name in period)
+                {
+                    entity.RemoveProperty(name);
+                }
+            }
+        }
+    }
+}
