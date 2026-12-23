@@ -1,0 +1,120 @@
+using System.Security.Claims;
+using Dabbler.Security.Authorization;
+using Dabbler.Security.Services;
+using Dabbler.Tracker.Domain.Forms;
+using Dabbler.Tracker.Domain.Projects;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Dabbler.Tracker.Api.Data;
+
+/// <summary>
+/// Tracker's business data. Every query is limited to the signed-in user's
+/// active organization, unless one of their roles may see all of them; with
+/// no user or no active organization, it returns nothing.
+/// </summary>
+public class TrackerDbContext(
+    DbContextOptions<TrackerDbContext> options,
+    IHttpContextAccessor httpContextAccessor,
+    OrganizationScopeFilter organizationScope,
+    IBakedInRoleProvider bakedInRoles) : DbContext(options)
+{
+    public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+
+    public DbSet<FormDefinition> FormDefinitions => Set<FormDefinition>();
+
+    public DbSet<FormVersion> FormVersions => Set<FormVersion>();
+
+    public DbSet<FormAssignment> FormAssignments => Set<FormAssignment>();
+
+    // The query filters read these two again for each query.
+
+    /// <summary>The organization the signed-in user is working in, if any.</summary>
+    public int? ActiveOrganizationId =>
+        int.TryParse(
+            User?.FindFirstValue(UserSessionContextConstants.ActiveOrganizationIdClaimType),
+            out var id)
+            ? id
+            : null;
+
+    private bool SeesAllOrganizations =>
+        User is { } user && organizationScope.CanBypassOrganizationScope(
+            user.FindAll(ClaimTypes.Role).Select(role => role.Value), bakedInRoles);
+
+    private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Project>(project =>
+        {
+            KeepHistory(project, "Projects");
+            project.Property(p => p.Name).HasMaxLength(200);
+            project.HasIndex(p => p.OrganizationId);
+            project.HasQueryFilter(p =>
+                SeesAllOrganizations || p.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<ProjectMember>(member =>
+        {
+            KeepHistory(member, "ProjectMembers");
+            member.PrimitiveCollection(m => m.Roles)
+                .ElementType(role => role.HasConversion<string>());
+            member.HasOne<Project>().WithMany().HasForeignKey(m => m.ProjectId);
+            member.HasIndex(m => new { m.ProjectId, m.UserId }).IsUnique();
+            member.HasIndex(m => m.OrganizationId);
+            member.HasQueryFilter(m =>
+                SeesAllOrganizations || m.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormDefinition>(form =>
+        {
+            KeepHistory(form, "FormDefinitions");
+            form.Property(f => f.Name).HasMaxLength(200);
+            form.HasOne<Project>().WithMany().HasForeignKey(f => f.ProjectId);
+            form.HasIndex(f => f.OrganizationId);
+            form.HasQueryFilter(f =>
+                SeesAllOrganizations || f.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormVersion>(version =>
+        {
+            KeepHistory(version, "FormVersions");
+            version.Property(v => v.Purpose).HasConversion<string>().HasMaxLength(20);
+            version.HasOne<FormDefinition>().WithMany().HasForeignKey(v => v.FormDefinitionId);
+            version.HasIndex(v => new { v.FormDefinitionId, v.VersionNumber }).IsUnique();
+            version.HasIndex(v => v.OrganizationId);
+            version.HasQueryFilter(v =>
+                SeesAllOrganizations || v.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormAssignment>(assignment =>
+        {
+            KeepHistory(assignment, "FormAssignments");
+            assignment.HasOne<FormVersion>().WithMany().HasForeignKey(a => a.FormVersionId);
+            assignment.HasIndex(a => a.OrganizationId);
+            assignment.HasQueryFilter(a =>
+                SeesAllOrganizations || a.OrganizationId == ActiveOrganizationId);
+        });
+    }
+
+    /// <summary>
+    /// Makes the table temporal, with the platform's SysStart and SysEnd
+    /// columns. SQLite, which the tests use, has no temporal tables.
+    /// </summary>
+    private void KeepHistory<T>(EntityTypeBuilder<T> entity, string table) where T : class
+    {
+        if (!Database.IsSqlServer())
+        {
+            return;
+        }
+
+        entity.ToTable(table, t => t.IsTemporal(period =>
+        {
+            period.HasPeriodStart("SysStart");
+            period.HasPeriodEnd("SysEnd");
+            period.UseHistoryTable(table, "history");
+        }));
+    }
+}
