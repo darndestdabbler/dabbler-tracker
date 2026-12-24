@@ -38,6 +38,8 @@ public class TrackerDbContext(
 
     public DbSet<WorkItemRevision> WorkItemRevisions => Set<WorkItemRevision>();
 
+    public DbSet<WorkItemEvent> WorkItemEvents => Set<WorkItemEvent>();
+
     // The query filters read these two again for each query.
 
     /// <summary>The organization the signed-in user is working in, if any.</summary>
@@ -141,6 +143,10 @@ public class TrackerDbContext(
             KeepHistory(item, "WorkItems");
             item.Property(i => i.Type).HasConversion<string>().HasMaxLength(20);
             item.Property(i => i.Title).HasMaxLength(200);
+            item.Property(i => i.Stage).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.Resolution).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.BlockedReason).HasMaxLength(WorkItemEvent.MaxReasonLength);
+            item.Property(i => i.DeferredReason).HasMaxLength(WorkItemEvent.MaxReasonLength);
             // The item counts its own changes: SQLite has no rowversion column.
             item.Property(i => i.RowVersion).IsConcurrencyToken();
             item.Ignore(i => i.CurrentRevision);
@@ -148,6 +154,7 @@ public class TrackerDbContext(
             item.HasOne<WorkItem>().WithMany().HasForeignKey(i => i.ParentItemId)
                 .OnDelete(DeleteBehavior.Restrict);
             item.HasMany(i => i.Revisions).WithOne().HasForeignKey(r => r.WorkItemId);
+            item.HasMany(i => i.Events).WithOne().HasForeignKey(e => e.WorkItemId);
             item.HasIndex(i => new { i.ProjectId, i.Number }).IsUnique();
             item.HasIndex(i => i.OrganizationId);
             item.HasQueryFilter(i =>
@@ -162,6 +169,18 @@ public class TrackerDbContext(
             revision.HasIndex(r => r.OrganizationId);
             revision.HasQueryFilter(r =>
                 SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: it is one, and an event never changes.
+        modelBuilder.Entity<WorkItemEvent>(happened =>
+        {
+            happened.Property(e => e.Kind).HasConversion<string>().HasMaxLength(20);
+            happened.Property(e => e.Reason).HasMaxLength(WorkItemEvent.MaxReasonLength);
+            happened.Property(e => e.FromStage).HasConversion<string>().HasMaxLength(20);
+            happened.Property(e => e.ToStage).HasConversion<string>().HasMaxLength(20);
+            happened.HasIndex(e => e.OrganizationId);
+            happened.HasQueryFilter(e =>
+                SeesAllOrganizations || e.OrganizationId == ActiveOrganizationId);
         });
     }
 

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -5,19 +6,29 @@ using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SharedWorkItemEventKind = Dabbler.Tracker.Shared.WorkItems.WorkItemEventKind;
+using SharedWorkItemResolution = Dabbler.Tracker.Shared.WorkItems.WorkItemResolution;
+using SharedWorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using SharedWorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
+using WorkItemResolution = Dabbler.Tracker.Domain.WorkItems.WorkItemResolution;
+using WorkItemStage = Dabbler.Tracker.Domain.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Domain.WorkItems.WorkItemType;
 
 namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// The requirements, issues and tasks of one project. Every member sees and
-/// creates them; a PM, a BA or the person who reported an item changes it.
+/// creates them; a PM, a BA or the person who reported an item edits it, and
+/// the pipeline says who moves it.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items")]
 public class WorkItemsController(TrackerDbContext db) : ControllerBase
 {
+    private static readonly ProjectRole[] PmOrBa = [ProjectRole.PM, ProjectRole.BA];
+
+    private static readonly ProjectRole[] PmBaOrDeveloper = [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
+
     /// <summary>The project's items, type by type, each in its order of priority.</summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<WorkItemSummaryDto>>> List(int projectId, CancellationToken ct)
@@ -44,6 +55,30 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         }
 
         return await ToDtoAsync(item, ct);
+    }
+
+    /// <summary>What happened to the item, first to last.</summary>
+    [HttpGet("{number:int}/events")]
+    public async Task<ActionResult<IReadOnlyList<WorkItemEventDto>>> ListEvents(
+        int projectId, int number, CancellationToken ct)
+    {
+        if (await db.FindMembershipAsync(projectId, User, ct) is null
+            || await db.WorkItems.AsNoTracking().Include(i => i.Events)
+                .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        return item.Events
+            .OrderBy(e => e.Id)
+            .Select(e => new WorkItemEventDto(
+                Enum.Parse<SharedWorkItemEventKind>(e.Kind.ToString()),
+                e.UserId,
+                e.AtUtc,
+                e.Reason,
+                ToShared(e.FromStage),
+                ToShared(e.ToStage)))
+            .ToList();
     }
 
     /// <summary>Creates an item with its first revision, last in the order of priority.</summary>
@@ -84,7 +119,7 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             out var error);
         if (item is null)
         {
-            return Refused(error!);
+            return Invalid(error!);
         }
 
         db.Add(item);
@@ -114,21 +149,94 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            item => item.Edit(
+            (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.Edit(
                 ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
-                User.UserId(),
-                DateTime.UtcNow),
+                member.UserId,
+                DateTime.UtcNow)),
             ct);
 
     /// <summary>Replaces the item's tags, which are not part of a revision.</summary>
     [HttpPut("{number:int}/tags")]
     public Task<ActionResult<WorkItemDto>> SetTags(
         int projectId, int number, SetWorkItemTagsRequest request, CancellationToken ct) =>
-        ChangeAsync(projectId, number, request.RowVersion, item => item.SetTags(request.Tags), ct);
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.SetTags(request.Tags)),
+            ct);
 
-    /// <summary>Makes the change, which returns the reason when it refuses.</summary>
+    /// <summary>Moves the item to another stage of the pipeline.</summary>
+    [HttpPost("{number:int}/transition")]
+    public Task<ActionResult<WorkItemDto>> Transition(
+        int projectId, int number, TransitionWorkItemRequest request, CancellationToken ct)
+    {
+        var to = Enum.Parse<WorkItemStage>(request.To!.Value.ToString());
+        WorkItemResolution? resolution = request.Resolution is { } value
+            ? Enum.Parse<WorkItemResolution>(value.ToString())
+            : null;
+        return ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
+                ?? NotNow(item.Transition(to, resolution, request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+    }
+
+    /// <summary>Marks the item as stuck, in the stage it is in.</summary>
+    [HttpPost("{number:int}/block")]
+    public Task<ActionResult<WorkItemDto>> Block(
+        int projectId, int number, FlagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmBaOrDeveloper)
+                ?? NotNow(item.Block(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    [HttpPost("{number:int}/unblock")]
+    public Task<ActionResult<WorkItemDto>> Unblock(
+        int projectId, int number, UnflagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmBaOrDeveloper)
+                ?? NotNow(item.Unblock(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Parks the item: it keeps its stage until it is resumed.</summary>
+    [HttpPost("{number:int}/defer")]
+    public Task<ActionResult<WorkItemDto>> Defer(
+        int projectId, int number, FlagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa)
+                ?? NotNow(item.Defer(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    [HttpPost("{number:int}/resume")]
+    public Task<ActionResult<WorkItemDto>> Resume(
+        int projectId, int number, UnflagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa)
+                ?? NotNow(item.Resume(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
     private async Task<ActionResult<WorkItemDto>> ChangeAsync(
-        int projectId, int number, int rowVersion, Func<WorkItem, string?> change, CancellationToken ct)
+        int projectId,
+        int number,
+        int rowVersion,
+        Func<WorkItem, ProjectMember, ActionResult?> change,
+        CancellationToken ct)
     {
         var membership = await db.FindMembershipAsync(projectId, User, ct);
         if (membership is null || await FindAsync(projectId, number, ct) is not { } item)
@@ -136,23 +244,14 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             return NotFound();
         }
 
-        if (item.ReporterUserId != membership.UserId
-            && !membership.Roles.Contains(ProjectRole.PM)
-            && !membership.Roles.Contains(ProjectRole.BA))
-        {
-            return Problem(
-                "Only a PM or BA of the project, or the person who reported the item, can do this.",
-                statusCode: StatusCodes.Status403Forbidden);
-        }
-
         if (item.RowVersion != rowVersion)
         {
             return ChangedElsewhere();
         }
 
-        if (change(item) is { } error)
+        if (change(item, membership) is { } refusal)
         {
-            return Refused(error);
+            return refusal;
         }
 
         try
@@ -173,8 +272,33 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         db.WorkItems.Include(i => i.Revisions)
             .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
 
-    private ActionResult Refused(string error)
+    private ObjectResult? RefuseUnlessEditor(WorkItem item, ProjectMember member) =>
+        item.ReporterUserId == member.UserId || member.Roles.Intersect(PmOrBa).Any()
+            ? null
+            : Problem(
+                "Only a PM or BA of the project, or the person who reported the item, can do this.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+    private ObjectResult? RefuseUnless(ProjectMember member, IReadOnlyList<ProjectRole> allowed) =>
+        member.Roles.Intersect(allowed).Any()
+            ? null
+            : Problem(
+                $"Only a member of the project with one of these roles can do this: {string.Join(", ", allowed)}.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+    /// <summary>A 409 with the reason that the item, as it is now, refuses the change; null without one.</summary>
+    private ObjectResult? NotNow(string? error) =>
+        error is null ? null : Problem(error, statusCode: StatusCodes.Status409Conflict);
+
+    /// <summary>A 400 with what is wrong in the request; null when nothing is.</summary>
+    [return: NotNullIfNotNull(nameof(error))]
+    private ActionResult? Invalid(string? error)
     {
+        if (error is null)
+        {
+            return null;
+        }
+
         ModelState.AddModelError("", error);
         return ValidationProblem();
     }
@@ -198,6 +322,10 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             item.Key,
             ToShared(item.Type),
             item.Title,
+            ToShared(item.Stage)!.Value,
+            item.Resolution is { } resolution ? Enum.Parse<SharedWorkItemResolution>(resolution.ToString()) : null,
+            item.BlockedReason,
+            item.DeferredReason,
             item.PriorityRank,
             item.Tags,
             parentNumber,
@@ -214,4 +342,7 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
 
     private static SharedWorkItemType ToShared(WorkItemType type) =>
         Enum.Parse<SharedWorkItemType>(type.ToString());
+
+    private static SharedWorkItemStage? ToShared(WorkItemStage? stage) =>
+        stage is null ? null : Enum.Parse<SharedWorkItemStage>(stage.Value.ToString());
 }

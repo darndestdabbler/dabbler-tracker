@@ -11,6 +11,7 @@ public class WorkItem
     public const int MaxTagLength = 50;
 
     private readonly List<WorkItemRevision> _revisions = [];
+    private readonly List<WorkItemEvent> _events = [];
 
     private WorkItem()
     {
@@ -50,6 +51,23 @@ public class WorkItem
 
     public int CurrentRevisionNumber { get; private set; }
 
+    /// <summary>
+    /// The revision that a PM or BA approved. Null when there is none, or
+    /// when going back to Clarify made the approval stale.
+    /// </summary>
+    public int? ApprovedRevisionNumber { get; private set; }
+
+    public WorkItemStage Stage { get; private set; }
+
+    /// <summary>Why the item was closed; null unless it is.</summary>
+    public WorkItemResolution? Resolution { get; private set; }
+
+    /// <summary>What the item is stuck on; null when it is not blocked.</summary>
+    public string? BlockedReason { get; private set; }
+
+    /// <summary>Why the item is parked; null when it is not deferred.</summary>
+    public string? DeferredReason { get; private set; }
+
     /// <summary>Goes up with every change, so that a change made from an old copy is noticed.</summary>
     public int RowVersion { get; private set; }
 
@@ -57,6 +75,9 @@ public class WorkItem
     public IReadOnlyList<WorkItemRevision> Revisions => _revisions.AsReadOnly();
 
     public WorkItemRevision CurrentRevision => _revisions.Single(r => r.RevisionNumber == CurrentRevisionNumber);
+
+    /// <summary>The item's history, when the item was loaded with it.</summary>
+    public IReadOnlyList<WorkItemEvent> Events => _events.AsReadOnly();
 
     private string Prefix => Type switch
     {
@@ -94,7 +115,13 @@ public class WorkItem
             ParentItemId = parent?.Id
         };
         error = item.AddRevision(previous: null, content, reporterUserId, createdAtUtc);
-        return error is null ? item : null;
+        if (error is not null)
+        {
+            return null;
+        }
+
+        item.AddEvent(WorkItemEventKind.Created, reporterUserId, createdAtUtc);
+        return item;
     }
 
     /// <summary>
@@ -121,6 +148,121 @@ public class WorkItem
         RowVersion++;
         return null;
     }
+
+    /// <summary>Approves what the item asks for now. A later edit is not approved by it.</summary>
+    public void ApproveCurrentRevision()
+    {
+        ApprovedRevisionNumber = CurrentRevisionNumber;
+        RowVersion++;
+    }
+
+    /// <summary>
+    /// Moves the item to another stage, which needs its revisions loaded.
+    /// Returns why not, or null when it did.
+    /// </summary>
+    public string? Transition(
+        WorkItemStage to, WorkItemResolution? resolution, string? reason, int userId, DateTime atUtc)
+    {
+        if (Pipeline.ReasonToRefuse(this, to, resolution, reason) is { } error)
+        {
+            return error;
+        }
+
+        var from = Stage;
+        Stage = to;
+        Resolution = resolution;
+        if (to == WorkItemStage.Clarify)
+        {
+            ApprovedRevisionNumber = null;
+        }
+
+        AddEvent(WorkItemEventKind.Transitioned, userId, atUtc, reason, from, to);
+        RowVersion++;
+        return null;
+    }
+
+    /// <summary>Marks the item as stuck, in the stage it is in. Returns why not, or null when it did.</summary>
+    public string? Block(string reason, int userId, DateTime atUtc)
+    {
+        if (ReasonToRefuseFlag(BlockedReason, "blocked", reason) is { } error)
+        {
+            return error;
+        }
+
+        BlockedReason = reason.Trim();
+        AddEvent(WorkItemEventKind.Blocked, userId, atUtc, reason);
+        RowVersion++;
+        return null;
+    }
+
+    /// <summary>Returns why not, or null when it did.</summary>
+    public string? Unblock(string? reason, int userId, DateTime atUtc)
+    {
+        if (BlockedReason is null)
+        {
+            return "The item is not blocked.";
+        }
+
+        BlockedReason = null;
+        AddEvent(WorkItemEventKind.Unblocked, userId, atUtc, reason);
+        RowVersion++;
+        return null;
+    }
+
+    /// <summary>
+    /// Parks the item: it keeps its stage until it is resumed. Returns why
+    /// not, or null when it did.
+    /// </summary>
+    public string? Defer(string reason, int userId, DateTime atUtc)
+    {
+        if (ReasonToRefuseFlag(DeferredReason, "deferred", reason) is { } error)
+        {
+            return error;
+        }
+
+        DeferredReason = reason.Trim();
+        AddEvent(WorkItemEventKind.Deferred, userId, atUtc, reason);
+        RowVersion++;
+        return null;
+    }
+
+    /// <summary>Returns why not, or null when it did.</summary>
+    public string? Resume(string? reason, int userId, DateTime atUtc)
+    {
+        if (DeferredReason is null)
+        {
+            return "The item is not deferred.";
+        }
+
+        DeferredReason = null;
+        AddEvent(WorkItemEventKind.Resumed, userId, atUtc, reason);
+        RowVersion++;
+        return null;
+    }
+
+    private string? ReasonToRefuseFlag(string? current, string flag, string reason) =>
+        current is not null ? $"The item is already {flag}."
+        : Pipeline.IsFinal(Stage) ? $"An item that is {Stage} cannot be {flag}."
+        : string.IsNullOrWhiteSpace(reason) ? $"An item is {flag} with a reason."
+        : null;
+
+    private void AddEvent(
+        WorkItemEventKind kind,
+        int userId,
+        DateTime atUtc,
+        string? reason = null,
+        WorkItemStage? from = null,
+        WorkItemStage? to = null) =>
+        _events.Add(new WorkItemEvent
+        {
+            OrganizationId = OrganizationId,
+            Kind = kind,
+            UserId = userId,
+            AtUtc = atUtc,
+            Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+            FromStage = from,
+            ToStage = to
+        });
 
     private static string? ReasonToRefuseParent(Project project, WorkItemType type, WorkItem? parent) =>
         type != WorkItemType.Task

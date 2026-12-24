@@ -64,9 +64,11 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
 
         var item = Assert.Single(await db.WorkItems.ToListAsync());
         var revision = Assert.Single(await db.WorkItemRevisions.ToListAsync());
+        var created = Assert.Single(await db.WorkItemEvents.ToListAsync());
 
         Assert.Equal(expected, item.Title);
         Assert.Equal(item.Id, revision.WorkItemId);
+        Assert.Equal((item.Id, WorkItemEventKind.Created), (created.WorkItemId, created.Kind));
         Assert.Equal("Works", Assert.Single(revision.AcceptanceCriteria).Text);
     }
 
@@ -94,6 +96,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Empty(await db.FormResponses.ToListAsync());
         Assert.Empty(await db.WorkItems.ToListAsync());
         Assert.Empty(await db.WorkItemRevisions.ToListAsync());
+        Assert.Empty(await db.WorkItemEvents.ToListAsync());
     }
 
     [Fact]
@@ -110,6 +113,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(2, await db.FormResponses.CountAsync());
         Assert.Equal(2, await db.WorkItems.CountAsync());
         Assert.Equal(2, await db.WorkItemRevisions.CountAsync());
+        Assert.Equal(2, await db.WorkItemEvents.CountAsync());
     }
 
     [Fact]

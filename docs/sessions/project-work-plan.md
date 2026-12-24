@@ -27,7 +27,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 13 | Drafts, signed submission and the purge job | no | 2026-12-23 |
 | 14 | Server-side validation with Jint, and the assignment block | no | 2026-12-24 |
 | 15 | Work items and revisions | no | 2026-12-24 |
-| 16 | The pipeline and its history | — | not declared |
+| 16 | The pipeline and its history | no | 2026-12-24 |
 | 17 | The board and the list | — | not declared |
 | 18 | Intake and attachments | — | not declared |
 | 19 | Comments, item links and PII deletion | — | not declared |
@@ -150,3 +150,9 @@ Refuse an invalid submission on the server with the renderer's own rules, and st
 **Releasable: no.**
 
 Add work items and their revisions, and the Markdown rendering that will show them. A WorkItem is a Requirement, an Issue or a Task with a number in its project (REQ-12, ISS-40), a priority rank counted separately for requirements and for issues, tags normalized to lower case, and a RowVersion that every change moves on. What it asks for is in WorkItemRevision, which nothing changes once saved: an edit saves the item's next revision, and an acceptance criterion that is kept keeps its id. Every member of a project can create and read items; a PM, a BA or the person who reported the item can edit it and set its tags, and a change made from a stale RowVersion is a 409. Nothing can approve an item yet, so every item is still a draft. Stages, history, queries and pages come in later sessions. Web gets MarkdownService, MarkdownRenderer and MarkdownViewerDialog from issue-tracking-with-ai: raw HTML is escaped, a link that could run a script is left without its address, and long text is cut short behind a View full dialog.
+
+### Session 16 — The pipeline and its history
+
+**Releasable: no.**
+
+Add the pipeline that work items move through, and the history of what happened to them. A requirement or an issue goes Backlog, Clarify, Develop, Verify, Deploy, Done, or is Closed as rejected, won't do, a duplicate or cannot reproduce; a task goes Backlog, Develop, Done only. Done and Closed have no move out. Verify may go back to Develop, and Develop or Verify back to Clarify, always with a reason; going back to Clarify marks the item's approval stale. The fast track takes an item from Backlog straight to Develop, with a reason, when its current revision is approved and has an acceptance criterion; no Api action approves a revision until session 23, so until then only Domain can show it. A PM or BA takes a requirement or issue out of Backlog and closes one; a Developer may make the other moves too. The gates that need rounds, runs, deployments or sign-offs come with those sessions. Blocked and Deferred are flags with a reason: a blocked item may still move, a deferred one keeps its stage until a PM or BA resumes it. WorkItemEvent is the append-only history: its kind, who, when, the reason, and the stages of a move. The Api gets the transition, defer and resume actions, the block and unblock actions that the two blocked kinds of event need, and a read of an item's history; a refusal by the pipeline is a 409 with its reason. Web pages come in session 17.

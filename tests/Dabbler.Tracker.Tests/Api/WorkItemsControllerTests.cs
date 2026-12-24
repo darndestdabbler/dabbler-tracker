@@ -7,6 +7,7 @@ using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ProjectRole = Dabbler.Tracker.Domain.Projects.ProjectRole;
+using WorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
 
 namespace Dabbler.Tracker.Tests.Api;
@@ -31,6 +32,8 @@ public sealed class WorkItemsControllerTests : IDisposable
         var created = (await response.Content.ReadFromJsonAsync<WorkItemDto>())!;
         Assert.Equal(("ISS-1", "Export fails", 1), (created.Key, created.Title, created.PriorityRank));
         Assert.Equal(TrackerApiFactory.Developer, created.ReporterUserId);
+        Assert.Equal((WorkItemStage.Backlog, null), (created.Stage, created.Resolution));
+        Assert.Equal((null, null), (created.BlockedReason, created.DeferredReason));
         Assert.Equal((1, "Why", "# How"), (
             created.CurrentRevision.RevisionNumber,
             created.CurrentRevision.Summary,

@@ -432,8 +432,19 @@ namespace Dabbler.Tracker.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ApprovedRevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BlockedReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("CurrentRevisionNumber")
                         .HasColumnType("int");
+
+                    b.Property<string>("DeferredReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("Number")
                         .HasColumnType("int");
@@ -453,9 +464,18 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int>("ReporterUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("RowVersion")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime>("SysEnd")
                         .ValueGeneratedOnAddOrUpdate()
@@ -502,6 +522,52 @@ namespace Dabbler.Tracker.Api.Migrations
                                     .HasPeriodEnd("SysEnd")
                                     .HasColumnName("SysEnd");
                             }));
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItemEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FromStage")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ToStage")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("WorkItemId");
+
+                    b.ToTable("WorkItemEvents");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", b =>
@@ -613,6 +679,15 @@ namespace Dabbler.Tracker.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItemEvent", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany("Events")
+                        .HasForeignKey("WorkItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", b =>
                 {
                     b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
@@ -650,6 +725,8 @@ namespace Dabbler.Tracker.Api.Migrations
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
                 {
+                    b.Navigation("Events");
+
                     b.Navigation("Revisions");
                 });
 #pragma warning restore 612, 618
