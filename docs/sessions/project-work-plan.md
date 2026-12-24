@@ -34,7 +34,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 20 | Refinement rounds | no | 2026-12-24 |
 | 21 | AI form drafting | no | 2026-12-24 |
 | 22 | Review and send | no | 2026-12-24 |
-| 23 | Proposed revisions and approval | — | not declared |
+| 23 | Proposed revisions and approval | no | 2026-12-24 |
 | 24 | Spec packs and development runs | — | not declared |
 | 25 | Deployments and their gates | — | not declared |
 | 26 | Testing forms | — | not declared |
@@ -202,3 +202,9 @@ Let a PM or BA review the draft form of a Clarify round and send it. A new Web p
 
 - 2026-12-24 — step 'send-action': its files: The fake mailer in TrackerApiFactory needs a way to fail, to test a link that is not mailed (claude-code (anthropic, claude-opus-5-6))
 - 2026-12-24 — step 'review-page': its files: Trying the page showed that the renderer does not show the form's title, so the sent form takes it as its name, which the mail and the recipient's page show (claude-code (anthropic, claude-opus-5-6))
+
+### Session 23 — Proposed revisions and approval
+
+**Releasable: no.**
+
+Turn the answers of a Clarify round into a proposed revision that a PM or BA approves. Drafting gets IRevisionSynthesizer: Claude reads the item's current revision and the submitted answers, and returns changes to numbered lines and criteria, each naming the answers behind it; code applies them, so a change without an answer or outside the text is refused. When the item changed while people were answering, the proposal is built on the newer revision and Claude also sees the one that was asked about. The proposal is kept on the round as a list of unchanged and changed parts, which is also the diff that a new Web page shows, with the answers beside each change. On it a PM or BA approves the proposal, edits it first, or records that no change is needed; the Api saves the new revision, approves it, adds that to the item's history and closes the round, all in one save. A proposal made before the item's latest revision has to be made again. The Clarify to Develop gate then holds an item until every form of its open rounds is submitted, with every suggested answer confirmed, and its current revision is approved and has an acceptance criterion.

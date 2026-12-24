@@ -99,7 +99,59 @@ html, body {
     outline: 2px solid var(--mud-palette-primary);
 }
 
-/* The intake page, and the page to review a draft form */
+/* A proposed revision: what stays, and each change with its answers */
+.diff-text {
+    display: block;
+    overflow-wrap: anywhere;
+    padding: 2px 8px 2px 28px;
+    position: relative;
+    text-decoration: none;
+    white-space: pre-wrap;
+}
+
+.diff-change {
+    margin: 4px 0;
+}
+
+    .diff-change .diff-text::before {
+        font-weight: 700;
+        left: 10px;
+        position: absolute;
+    }
+
+    .diff-change del {
+        background: #fdecea;
+        color: #611a15;
+    }
+
+        .diff-change del::before {
+            content: "\2212";
+        }
+
+    .diff-change ins {
+        background: #e6f4ea;
+        color: #1e4620;
+    }
+
+        .diff-change ins::before {
+            content: "+";
+        }
+
+.diff-answers {
+    font-size: 0.875rem;
+    margin: 4px 0 12px;
+    overflow-wrap: anywhere;
+    padding-left: 48px;
+    white-space: pre-wrap;
+}
+
+.criterion-row {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+}
+
+/* The intake page, and the pages to review a draft form and a proposed revision */
 .intake,
 .review {
     max-width: 800px;

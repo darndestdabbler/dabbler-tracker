@@ -46,11 +46,12 @@ public static class Pipeline
             : [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
 
     /// <summary>
-    /// Why the item cannot make this move, or null when it can. The fast
-    /// track needs the item's revisions loaded.
+    /// Why the item cannot make this move, or null when it can. A move to
+    /// Develop needs the item's revisions loaded. <paramref name="awaitsAnswers"/>
+    /// says that a form of one of its undecided Clarify rounds is not submitted yet.
     /// </summary>
     public static string? ReasonToRefuse(
-        WorkItem item, WorkItemStage to, WorkItemResolution? resolution, string? reason)
+        WorkItem item, WorkItemStage to, WorkItemResolution? resolution, string? reason, bool awaitsAnswers = false)
     {
         var move = (From: item.Stage, To: to);
         if (item.DeferredReason is not null)
@@ -78,7 +79,9 @@ public static class Pipeline
             return $"Going back from {move.From} to {move.To} needs a reason.";
         }
 
-        return move == FastTrack ? ReasonToRefuseFastTrack(item, reason) : null;
+        return move == FastTrack ? ReasonToRefuseFastTrack(item, reason)
+            : move == (WorkItemStage.Clarify, WorkItemStage.Develop) ? ReasonToStayInClarify(item, awaitsAnswers)
+            : null;
     }
 
     private static bool Exists(WorkItemType type, (WorkItemStage From, WorkItemStage To) move) =>
@@ -88,6 +91,27 @@ public static class Pipeline
                 || BackwardMoves.Contains(move)
                 || move == FastTrack
                 || (move.To == WorkItemStage.Closed && !IsFinal(move.From));
+
+    private static string? ReasonToStayInClarify(WorkItem item, bool awaitsAnswers)
+    {
+        var reasons = new List<string>();
+        if (awaitsAnswers)
+        {
+            reasons.Add("Someone has not answered a clarification round that is still open.");
+        }
+
+        if (item.ApprovedRevisionNumber != item.CurrentRevisionNumber)
+        {
+            reasons.Add("The current revision is not approved.");
+        }
+
+        if (item.CurrentRevision.AcceptanceCriteria.Count == 0)
+        {
+            reasons.Add("The current revision has no acceptance criteria.");
+        }
+
+        return reasons.Count == 0 ? null : string.Join(' ', reasons);
+    }
 
     private static string? ReasonToRefuseFastTrack(WorkItem item, string? reason) =>
         item.ApprovedRevisionNumber != item.CurrentRevisionNumber

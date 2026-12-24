@@ -634,6 +634,9 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Proposal")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("ProposedRevisionId")
                         .HasColumnType("int");
 
@@ -989,7 +992,7 @@ namespace Dabbler.Tracker.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", null)
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", "ProposedRevision")
                         .WithMany()
                         .HasForeignKey("ProposedRevisionId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -999,6 +1002,8 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasForeignKey("WorkItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ProposedRevision");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>

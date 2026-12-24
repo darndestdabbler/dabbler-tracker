@@ -306,15 +306,36 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void ARoundThatWasSent_LinksToItsProposal_UntilItEndsWithoutOne()
+    {
+        List<RoundRecipientDto> sent = [new("Bob", Morning, null)];
+        _rounds.Add(OpenRound(1) with { Recipients = sent, Outcome = RefinementOutcome.AcceptedWithEdits });
+        _rounds.Add(OpenRound(2) with { Recipients = sent, Outcome = RefinementOutcome.NoChangeNeeded });
+        _rounds.Add(OpenRound(3) with { Recipients = sent });
+        _rounds.Add(OpenRound(4));
+
+        var page = RenderPage(Requirement);
+
+        Assert.Equal(
+            [
+                ("/projects/7/items/12/rounds/1/proposal", "See what was proposed"),
+                ("/projects/7/items/12/rounds/3/proposal", "Propose a revision and decide")
+            ],
+            page.FindAll("[data-testid=proposal]").Select(link => (link.GetAttribute("href"), link.TextContent.Trim())));
+    }
+
+    [Fact]
     public void ADeveloper_SeesTheRounds_ButCannotOpenOne()
     {
         _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.Developer]));
         _rounds.Add(OpenRound(1));
+        _rounds.Add(OpenRound(2) with { Recipients = [new("Bob", Morning, Morning)] });
 
         var page = RenderPage(Requirement);
 
-        Assert.Single(page.FindAll("[data-testid=rounds] > li"));
-        Assert.Empty(page.FindAll("[data-testid=request-clarification], [data-testid=review]"));
+        Assert.Equal(2, page.FindAll("[data-testid=rounds] > li").Count);
+        Assert.Empty(page.FindAll(
+            "[data-testid=request-clarification], [data-testid=review], [data-testid=proposal]"));
     }
 
     [Fact]

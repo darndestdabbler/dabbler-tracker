@@ -83,6 +83,9 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
     /// <summary>Drafts in place of the Claude API.</summary>
     public FakeFormDrafter Drafter { get; } = new();
 
+    /// <summary>Proposes revisions in place of the Claude API.</summary>
+    public FakeRevisionSynthesizer Synthesizer { get; } = new();
+
     /// <summary>The stored bytes of attachments, as paths such as "1/0f8f...".</summary>
     public List<string> StoredFiles() => Directory
         .GetFiles(_attachmentDirectory, "*", SearchOption.AllDirectories)
@@ -180,6 +183,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
             services.AddScoped(_ => CreateSecurityContext());
             services.AddSingleton<IFormLinkMailer>(Mailer);
             services.AddSingleton<IFormDrafter>(Drafter);
+            services.AddSingleton<IRevisionSynthesizer>(Synthesizer);
         });
 
     protected override void Dispose(bool disposing)
@@ -257,6 +261,22 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
             Requests.Add(request);
             Meanwhile();
             return Task.FromResult(Draft);
+        }
+    }
+
+    /// <summary>Answers with a set synthesis, and keeps what it was asked.</summary>
+    public sealed class FakeRevisionSynthesizer : IRevisionSynthesizer
+    {
+        public List<RevisionRequest> Requests { get; } = [];
+
+        /// <summary>Makes the answer. It can also do what happens in the meantime.</summary>
+        public Func<RevisionRequest, RevisionSynthesis> Synthesize { get; set; } =
+            _ => new(null, "No synthesis was set.");
+
+        public Task<RevisionSynthesis> SynthesizeAsync(RevisionRequest request, CancellationToken ct)
+        {
+            Requests.Add(request);
+            return Task.FromResult(Synthesize(request));
         }
     }
 

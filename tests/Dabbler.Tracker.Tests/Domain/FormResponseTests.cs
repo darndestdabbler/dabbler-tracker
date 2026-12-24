@@ -155,6 +155,21 @@ public sealed class FormResponseTests : IDisposable
     }
 
     [Fact]
+    public void Submit_WhileASuggestedAnswerIsNotConfirmed_LeavesTheDraftAsItWas()
+    {
+        const string flagged = """{"sections":[{"fields":[{"value":"CSV","requiresHumanReview":true}]}]}""";
+        var response = Start();
+        Assert.Null(response.SaveDraft(Json(flagged), Saved));
+
+        Assert.Equal(
+            "Some suggested answers still need to be confirmed.",
+            response.Submit(Json(flagged), Submitted, _signatures));
+        Assert.Equal(FormResponseStatus.Draft, response.Status);
+
+        Assert.Null(response.Submit(Json(flagged.Replace("true", "false")), Submitted, _signatures));
+    }
+
+    [Fact]
     public void AResponse_HasNoPublicSetter()
     {
         Assert.Empty(typeof(FormResponse).GetConstructors());

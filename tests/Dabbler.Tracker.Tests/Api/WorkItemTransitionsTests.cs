@@ -22,10 +22,16 @@ public sealed class WorkItemTransitionsTests : IDisposable
         using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
         using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
         var before = DateTime.UtcNow;
-        var item = await CreateAsync(developer);
+        var item = await CreateAsync(developer, criteria: "Exports");
 
         item = await ReadAsync(await MoveAsync(pm, item, WorkItemStage.Clarify, "Asked for often"));
         Assert.Equal(WorkItemStage.Clarify, item.Stage);
+        _api.Business(db =>
+        {
+            db.WorkItems.IgnoreQueryFilters().Single().ApproveCurrentRevision(TrackerApiFactory.Pm, DateTime.UtcNow);
+            return db.SaveChanges();
+        });
+        item = (await pm.GetFromJsonAsync<WorkItemDto>(Url(item)))!;
         item = await ReadAsync(await MoveAsync(developer, item, WorkItemStage.Develop));
         item = await ReadAsync(await MoveAsync(developer, item, WorkItemStage.Clarify, "A gap"));
 
@@ -36,13 +42,14 @@ public sealed class WorkItemTransitionsTests : IDisposable
                 (TimelineEntryKind.Created, TrackerApiFactory.Developer, null, null, null),
                 (TimelineEntryKind.Transitioned, TrackerApiFactory.Pm, "Asked for often",
                     WorkItemStage.Backlog, WorkItemStage.Clarify),
+                (TimelineEntryKind.Approved, TrackerApiFactory.Pm, "Revision 1", null, null),
                 (TimelineEntryKind.Transitioned, TrackerApiFactory.Developer, null,
                     WorkItemStage.Clarify, WorkItemStage.Develop),
                 (TimelineEntryKind.Transitioned, TrackerApiFactory.Developer, "A gap",
                     WorkItemStage.Develop, WorkItemStage.Clarify)
             ],
             events.Select(e => (e.Kind, e.UserId, e.Reason, e.FromStage, e.ToStage)));
-        Assert.Equal(["developer", "pm", "developer", "developer"], events.Select(e => e.UserName));
+        Assert.Equal(["developer", "pm", "pm", "developer", "developer"], events.Select(e => e.UserName));
         Assert.All(events, e => Assert.InRange(e.AtUtc, before, DateTime.UtcNow));
     }
 
@@ -99,7 +106,7 @@ public sealed class WorkItemTransitionsTests : IDisposable
         var item = await CreateAsync(client, criteria: "Exports");
         _api.Business(db =>
         {
-            db.WorkItems.IgnoreQueryFilters().Single().ApproveCurrentRevision();
+            db.WorkItems.IgnoreQueryFilters().Single().ApproveCurrentRevision(TrackerApiFactory.Pm, DateTime.UtcNow);
             return db.SaveChanges();
         });
         item = (await client.GetFromJsonAsync<WorkItemDto>(Url(item)))!;

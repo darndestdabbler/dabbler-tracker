@@ -135,10 +135,13 @@ public sealed class WorkItemTests
     {
         var item = Requirement();
 
-        item.ApproveCurrentRevision();
+        item.ApproveCurrentRevision(11, Now);
         item.Edit(new WorkItemContent("Export to CSV", "", "", []), 11, Now);
 
         Assert.Equal((1, 2), (item.ApprovedRevisionNumber, item.CurrentRevisionNumber));
+        var approved = item.Events[^1];
+        Assert.Equal((WorkItemEventKind.Approved, "Revision 1"), (approved.Kind, approved.Reason));
+        Assert.Equal((11, Now), (approved.UserId, approved.AtUtc));
         Assert.Equal(3, item.RowVersion);
     }
 
@@ -172,13 +175,15 @@ public sealed class WorkItemTests
     public void Transition_BackToClarify_MakesTheApprovalStale_AndBackToDevelopDoesNot()
     {
         var item = Requirement();
+        item.Edit(new WorkItemContent("Export", "", "", [(null, "It is a file")]), 11, Now);
         item.Transition(WorkItemStage.Clarify, null, null, 11, Now);
-        item.ApproveCurrentRevision();
-        item.Transition(WorkItemStage.Develop, null, null, 11, Now);
+        item.ApproveCurrentRevision(11, Now);
+        Assert.NotNull(item.Transition(WorkItemStage.Develop, null, null, 11, Now, awaitsAnswers: true));
+        Assert.Null(item.Transition(WorkItemStage.Develop, null, null, 11, Now));
         item.Transition(WorkItemStage.Verify, null, null, 11, Now);
 
         Assert.Null(item.Transition(WorkItemStage.Develop, null, "It fails", 11, Now));
-        Assert.Equal(1, item.ApprovedRevisionNumber);
+        Assert.Equal(2, item.ApprovedRevisionNumber);
 
         Assert.Null(item.Transition(WorkItemStage.Clarify, null, "A gap", 11, Now));
         Assert.Null(item.ApprovedRevisionNumber);

@@ -140,8 +140,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// Saves a draft item's next revision. Nothing approves an item yet, so
-    /// every item is a draft.
+    /// Saves the item's next revision. It is a draft: an earlier approval does
+    /// not cover it.
     /// </summary>
     [HttpPut("{number:int}")]
     public Task<ActionResult<WorkItemDto>> Edit(
@@ -169,19 +169,21 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
 
     /// <summary>Moves the item to another stage of the pipeline.</summary>
     [HttpPost("{number:int}/transition")]
-    public Task<ActionResult<WorkItemDto>> Transition(
+    public async Task<ActionResult<WorkItemDto>> Transition(
         int projectId, int number, TransitionWorkItemRequest request, CancellationToken ct)
     {
         var to = Enum.Parse<WorkItemStage>(request.To!.Value.ToString());
         WorkItemResolution? resolution = request.Resolution is { } value
             ? Enum.Parse<WorkItemResolution>(value.ToString())
             : null;
-        return ChangeAsync(
+        var awaitsAnswers = await AwaitsAnswersAsync(projectId, number, ct);
+        return await ChangeAsync(
             projectId,
             number,
             request.RowVersion,
             (item, member) => RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
-                ?? NotNow(item.Transition(to, resolution, request.Reason, member.UserId, DateTime.UtcNow)),
+                ?? NotNow(item.Transition(
+                    to, resolution, request.Reason, member.UserId, DateTime.UtcNow, awaitsAnswers)),
             ct);
     }
 
@@ -267,6 +269,16 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
 
         return new GridCompositeFilter { Filters = filters };
     }
+
+    /// <summary>Whether a form of one of the item's undecided Clarify rounds is not submitted yet.</summary>
+    private Task<bool> AwaitsAnswersAsync(int projectId, int number, CancellationToken ct) => (
+        from item in db.WorkItems
+        join round in db.RefinementRounds on item.Id equals round.WorkItemId
+        join assignment in db.FormAssignments on round.Id equals assignment.RefinementRoundId
+        where item.ProjectId == projectId && item.Number == number
+            && round.Kind == RefinementKind.Clarify && round.Outcome == null
+            && !db.FormResponses.Any(r => r.FormAssignmentId == assignment.Id && r.SubmittedAtUtc != null)
+        select assignment).AnyAsync(ct);
 
     /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
     private async Task<ActionResult<WorkItemDto>> ChangeAsync(

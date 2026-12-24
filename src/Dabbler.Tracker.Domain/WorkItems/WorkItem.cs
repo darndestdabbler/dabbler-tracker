@@ -153,20 +153,27 @@ public class WorkItem
     }
 
     /// <summary>Approves what the item asks for now. A later edit is not approved by it.</summary>
-    public void ApproveCurrentRevision()
+    public void ApproveCurrentRevision(int userId, DateTime atUtc)
     {
         ApprovedRevisionNumber = CurrentRevisionNumber;
+        AddEvent(WorkItemEventKind.Approved, userId, atUtc, $"Revision {CurrentRevisionNumber}");
         RowVersion++;
     }
 
     /// <summary>
     /// Moves the item to another stage, which needs its revisions loaded.
-    /// Returns why not, or null when it did.
+    /// Returns why not, or null when it did. For <paramref name="awaitsAnswers"/>
+    /// see <see cref="Pipeline.ReasonToRefuse"/>.
     /// </summary>
     public string? Transition(
-        WorkItemStage to, WorkItemResolution? resolution, string? reason, int userId, DateTime atUtc)
+        WorkItemStage to,
+        WorkItemResolution? resolution,
+        string? reason,
+        int userId,
+        DateTime atUtc,
+        bool awaitsAnswers = false)
     {
-        if (Pipeline.ReasonToRefuse(this, to, resolution, reason) is { } error)
+        if (Pipeline.ReasonToRefuse(this, to, resolution, reason, awaitsAnswers) is { } error)
         {
             return error;
         }

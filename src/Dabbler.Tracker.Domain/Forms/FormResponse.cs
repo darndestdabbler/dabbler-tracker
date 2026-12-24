@@ -99,6 +99,11 @@ public class FormResponse
         byte[] signedBytes;
         try
         {
+            if (HasUnconfirmedAnswer(data))
+            {
+                return "Some suggested answers still need to be confirmed.";
+            }
+
             signedBytes = SignedBytes(data, submittedAtUtc);
         }
         catch (Exception ex) when (ex is InvalidOperationException or JsonException)
@@ -133,6 +138,19 @@ public class FormResponse
         Status == FormResponseStatus.Submitted ? "This form was already submitted."
         : data.ValueKind != JsonValueKind.Object ? "The answers must be a JSON object."
         : null;
+
+    /// <summary>
+    /// Whether a field still has the flag that the renderer takes away when the
+    /// person confirms the answer suggested in it.
+    /// </summary>
+    private static bool HasUnconfirmedAnswer(JsonElement data) => data.ValueKind switch
+    {
+        JsonValueKind.Object => data.EnumerateObject().Any(property =>
+            (property.NameEquals("requiresHumanReview") && property.Value.ValueKind == JsonValueKind.True)
+                || HasUnconfirmedAnswer(property.Value)),
+        JsonValueKind.Array => data.EnumerateArray().Any(HasUnconfirmedAnswer),
+        _ => false
+    };
 
     /// <summary>
     /// What the signature covers. Changing a name or a format here makes every

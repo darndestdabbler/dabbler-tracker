@@ -45,6 +45,12 @@
                                 <MudLink Href="@($"/projects/{ProjectId}/items/{Number}/rounds/{round.RoundNumber}/draft")"
                                          data-testid="review">Review and send the form</MudLink>
                             }
+                            else if (_members.Count > 0
+                                && round.Outcome is null or RefinementOutcome.Accepted or RefinementOutcome.AcceptedWithEdits)
+                            {
+                                <MudLink Href="@($"/projects/{ProjectId}/items/{Number}/rounds/{round.RoundNumber}/proposal")"
+                                         data-testid="proposal">@(round.Outcome is null ? "Propose a revision and decide" : "See what was proposed")</MudLink>
+                            }
                             @if (round.DecidedAtUtc is { } decidedAt)
                             {
                                 <div class="item-title" data-testid="decided">

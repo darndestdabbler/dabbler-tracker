@@ -150,9 +150,19 @@ The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}
 - **`POST`** drafts the form with Claude Opus 5.6 through the Claude API. The Api reads the key from the `ANTHROPIC_API_KEY` environment variable only, so never put it in a file. Without it, the action answers 502 and says that drafting is not set up; everything else works.
 - **`PUT`** with `{"definition": <the .form.json>}` takes a draft that an outside agent wrote, and needs no Claude key.
 
+### Proposed revisions and approval
+
+Once someone has answered a round, a PM or BA opens it from the item page. Claude works out what the submitted answers change in the specification and the acceptance criteria, and the page shows each change with the answers behind it. The person approves the proposal, edits it first, or records that no change is needed. Only that decision changes the item: it approves the revision and closes the round. When the item was edited while people were answering, the answers are kept and the revision is proposed again, on the newer one.
+
+An item goes from Clarify to Develop only when every form of its undecided rounds is submitted, and its current revision is approved and has at least one acceptance criterion. An edit after the approval needs a new approval.
+
+The actions are at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}`: `GET` and `POST` on `/proposal`, and `POST` on `/approve` and `/no-change-needed`. `POST /proposal` needs the same key as drafting; `/no-change-needed` does not.
+
+### The key, and what is sent
+
 For the compose stack, set the variable in the shell that runs `podman compose`; for `dotnet run`, in the shell that runs the Api.
 
-What is sent to Anthropic is the item's title, type, summary, specification and acceptance criteria, the roles of the people to ask, the reasons, outcomes and submitted answers of earlier rounds, and the files of the item and of those answers. Names and addresses of the people asked are not added, but whatever people typed is sent as it is. At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name. Claude Opus 5.6 needs an Anthropic organization that allows 30-day data retention.
+What is sent to Anthropic is the item's title, type, summary, specification and acceptance criteria, the roles of the people to ask, the reasons, outcomes and submitted answers of earlier rounds, and the files of the item and of those answers. For a proposed revision it is the item's current text, the text that was asked about when that is another, the reason for the round, and its questions and submitted answers with the roles of those who gave them, without files. Names and addresses of the people asked are not added, but whatever people typed is sent as it is. At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name. Claude Opus 5.6 needs an Anthropic organization that allows 30-day data retention.
 
 ## Deleting a person's data
 

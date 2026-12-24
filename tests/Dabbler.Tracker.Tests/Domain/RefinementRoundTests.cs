@@ -61,20 +61,104 @@ public sealed class RefinementRoundTests
         Assert.Equal("New scope", with!.Reason);
     }
 
+    [Fact]
+    public void Approve_MakesTheProposalTheItemsApprovedRevision_AndClosesTheRound()
+    {
+        var (item, round) = Proposed();
+        var later = Now.AddDays(1);
+
+        Assert.Null(round.ReasonToRefuseApproval(item));
+        Assert.Null(round.Approve(item, round.Proposal!.ApplyTo(item), 12, later));
+
+        Assert.Equal((2, 2), (item.CurrentRevisionNumber, item.ApprovedRevisionNumber));
+        Assert.Equal("As a CSV file", item.CurrentRevision.SpecificationMarkdown);
+        Assert.Equal("It opens in Excel", Assert.Single(item.CurrentRevision.AcceptanceCriteria).Text);
+        Assert.Equal((12, later), (item.CurrentRevision.CreatedByUserId, item.CurrentRevision.CreatedAtUtc));
+        Assert.Same(item.CurrentRevision, round.ProposedRevision);
+        Assert.Equal(
+            (RefinementOutcome.Accepted, 12, later), (round.Outcome, round.DecidedByUserId, round.DecidedAtUtc));
+        Assert.Equal(WorkItemEventKind.Approved, item.Events[^1].Kind);
+    }
+
+    [Theory]
+    [InlineData("As a CSV file", "It opens", RefinementOutcome.AcceptedWithEdits)]
+    [InlineData("As a PDF", "It opens in Excel", RefinementOutcome.AcceptedWithEdits)]
+    [InlineData("As a CSV file", "It opens in Excel", RefinementOutcome.Accepted)]
+    public void Approve_TellsAnEditFromTheProposalAsItIs(
+        string specification, string criterion, RefinementOutcome expected)
+    {
+        var (item, round) = Proposed();
+
+        Assert.Null(round.Approve(item, new("Export", "", specification, [(null, criterion)]), 10, Now));
+
+        Assert.Equal(expected, round.Outcome);
+        Assert.Equal(specification, item.CurrentRevision.SpecificationMarkdown);
+    }
+
+    [Fact]
+    public void Approve_IsRefused_WithoutAProposal_AndWhenTheItemChangedSince()
+    {
+        var item = Item(WorkItemStage.Clarify);
+        var round = RefinementRound.RequestClarification(item, 1, [11], null, 10, Now, out _)!;
+        var content = new WorkItemContent("Export", "", "New", []);
+        Assert.Equal("There is no proposed revision to approve.", round.Approve(item, content, 10, Now));
+
+        Assert.Null(round.Propose(item, Proposal()));
+        item.Edit(new("Export", "", "Edited", []), 10, Now);
+        Assert.Equal(
+            "The item changed since this was proposed. Have it proposed again, on revision 2.",
+            round.Approve(item, content, 10, Now));
+
+        Assert.Equal((2, null), (item.CurrentRevisionNumber, item.ApprovedRevisionNumber));
+        Assert.Null(round.Outcome);
+    }
+
+    [Fact]
+    public void Approve_WithACriterionTheItemDoesNotHave_IsRefused_AndLeavesTheRoundOpen()
+    {
+        var (item, round) = Proposed();
+
+        Assert.Contains("an id that", round.Approve(item, new("Export", "", "", [(Guid.NewGuid(), "x")]), 10, Now));
+
+        Assert.Equal((1, null), (item.CurrentRevisionNumber, item.ApprovedRevisionNumber));
+        Assert.Null(round.Outcome);
+    }
+
+    [Fact]
+    public void ApproveWithoutChange_ApprovesTheCurrentRevision_AndClosesTheRound()
+    {
+        var (item, round) = Proposed();
+
+        Assert.Null(round.ApproveWithoutChange(item, 12, Now));
+
+        Assert.Equal((1, 1), (item.CurrentRevisionNumber, item.ApprovedRevisionNumber));
+        Assert.Equal((RefinementOutcome.NoChangeNeeded, 12), (round.Outcome, round.DecidedByUserId));
+        Assert.Null(round.ProposedRevision);
+    }
+
+    [Fact]
+    public void ARoundOfAnItemThatLeftClarify_TakesNoProposal_AndIsNotApproved()
+    {
+        const string refused = "A round is decided only while the item is in Clarify.";
+        var (item, round) = Proposed();
+        item.Transition(WorkItemStage.Closed, WorkItemResolution.WontDo, null, 10, Now);
+
+        Assert.Equal(refused, round.Propose(item, Proposal()));
+        Assert.Equal(refused, round.Approve(item, round.Proposal!.ApplyTo(item), 10, Now));
+        Assert.Equal(refused, round.ApproveWithoutChange(item, 10, Now));
+        Assert.Null(round.Outcome);
+    }
+
     [Theory]
     [InlineData(RefinementOutcome.Accepted)]
     [InlineData(RefinementOutcome.AcceptedWithEdits)]
-    public void Decide_AcceptsOnlyAProposedRevision(RefinementOutcome outcome)
+    public void Decide_DoesNotAcceptWhatWasNotApproved(RefinementOutcome outcome)
     {
-        var round = Open();
+        var (_, round) = Proposed();
 
-        Assert.Equal("There is no proposed revision to accept.", round.Decide(outcome, 10, Now));
+        Assert.Equal("There is no proposed revision to approve.", round.Decide(outcome, 10, Now));
+
         Assert.Null(round.Outcome);
-
-        Assert.Null(round.Propose(5));
-        Assert.Null(round.Decide(outcome, 10, Now));
-        Assert.Equal((5, outcome), (round.ProposedRevisionId, round.Outcome));
-        Assert.Equal((10, Now), (round.DecidedByUserId, round.DecidedAtUtc));
     }
 
     [Theory]
@@ -92,13 +176,18 @@ public sealed class RefinementRoundTests
     [Fact]
     public void ADecidedRound_StaysAsItIs()
     {
-        var round = Open();
+        const string refused = "This round was already decided.";
+        var (item, round) = Proposed();
+        var proposal = round.Proposal!;
         round.Decide(RefinementOutcome.NoChangeNeeded, 10, Now);
 
-        Assert.Equal("This round was already decided.", round.Propose(5));
-        Assert.Equal("This round was already decided.", round.Decide(RefinementOutcome.Abandoned, 11, Now));
+        Assert.Equal(refused, round.Propose(item, Proposal()));
+        Assert.Equal(refused, round.Approve(item, proposal.ApplyTo(item), 11, Now));
+        Assert.Equal(refused, round.ApproveWithoutChange(item, 11, Now));
+        Assert.Equal(refused, round.Decide(RefinementOutcome.Abandoned, 11, Now));
 
-        Assert.Null(round.ProposedRevisionId);
+        Assert.Same(proposal, round.Proposal);
+        Assert.Equal((1, null), (item.CurrentRevisionNumber, item.ApprovedRevisionNumber));
         Assert.Equal((RefinementOutcome.NoChangeNeeded, 10), (round.Outcome, round.DecidedByUserId));
     }
 
@@ -184,6 +273,18 @@ public sealed class RefinementRoundTests
             }
         }
     });
+
+    private static RevisionProposal Proposal() => new(
+        1, null, [new("", "As a CSV file", [new(5, "q1")])], [new(null, "It opens in Excel", [new(5, "q2")])]);
+
+    /// <summary>An item in Clarify, and its round with a proposal.</summary>
+    private static (WorkItem Item, RefinementRound Round) Proposed()
+    {
+        var item = Item(WorkItemStage.Clarify);
+        var round = RefinementRound.RequestClarification(item, 1, [11], null, 10, Now, out _)!;
+        Assert.Null(round.Propose(item, Proposal()));
+        return (item, round);
+    }
 
     private static RefinementRound Open() =>
         RefinementRound.RequestClarification(Item(WorkItemStage.Clarify), 1, [11], null, 10, Now, out _)!;

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
 using Dabbler.Tracker.Domain.Attachments;
@@ -231,11 +232,14 @@ public class TrackerDbContext(
             round.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
             // Drafting takes a while: a draft saved meanwhile is not overwritten.
             round.Property(r => r.DraftDefinitionJson).IsConcurrencyToken();
+            round.Property(r => r.Proposal).HasConversion(
+                proposal => JsonSerializer.Serialize(proposal, JsonSerializerOptions.Web),
+                json => JsonSerializer.Deserialize<RevisionProposal>(json, JsonSerializerOptions.Web));
             round.HasOne<WorkItem>().WithMany().HasForeignKey(r => r.WorkItemId);
             // SQL Server allows only one cascading path between two tables.
             round.HasOne<WorkItemRevision>().WithMany().HasForeignKey(r => r.BaseRevisionId)
                 .OnDelete(DeleteBehavior.Restrict);
-            round.HasOne<WorkItemRevision>().WithMany().HasForeignKey(r => r.ProposedRevisionId)
+            round.HasOne(r => r.ProposedRevision).WithMany().HasForeignKey(r => r.ProposedRevisionId)
                 .OnDelete(DeleteBehavior.Restrict);
             round.HasMany(r => r.Assignments).WithOne().HasForeignKey(a => a.RefinementRoundId);
             round.HasIndex(r => new { r.WorkItemId, r.Kind, r.RoundNumber }).IsUnique();

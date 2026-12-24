@@ -227,6 +227,13 @@
       "what": "step 'review-page': its files",
       "reason": "Trying the page showed that the renderer does not show the form's title, so the sent form takes it as its name, which the mail and the recipient's page show",
       "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 23,
+      "dateTime": "2026-12-24T13:09:40.051000-05:00",
+      "task": "Turn the answers of a Clarify round into a proposed revision that a PM or BA approves. Drafting gets IRevisionSynthesizer: Claude reads the item's current revision and the submitted answers, and returns changes to numbered lines and criteria, each naming the answers behind it; code applies them, so a change without an answer or outside the text is refused. When the item changed while people were answering, the proposal is built on the newer revision and Claude also sees the one that was asked about. The proposal is kept on the round as a list of unchanged and changed parts, which is also the diff that a new Web page shows, with the answers beside each change. On it a PM or BA approves the proposal, edits it first, or records that no change is needed; the Api saves the new revision, approves it, adds that to the item's history and closes the round, all in one save. A proposal made before the item's latest revision has to be made again. The Clarify to Develop gate then holds an item until every form of its open rounds is submitted, with every suggested answer confirmed, and its current revision is approved and has an acceptance criterion.",
+      "releasable": false
     }
   ]
 }

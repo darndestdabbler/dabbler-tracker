@@ -42,5 +42,8 @@ public enum WorkItemEventKind
     Blocked,
     Unblocked,
     Deferred,
-    Resumed
+    Resumed,
+
+    /// <summary>A PM or BA approved a revision, which the reason names.</summary>
+    Approved
 }

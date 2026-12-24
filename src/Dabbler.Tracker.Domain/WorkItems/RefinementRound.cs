@@ -61,8 +61,14 @@ public class RefinementRound
     /// </summary>
     public IReadOnlyList<FormAssignment> Assignments => _assignments.AsReadOnly();
 
-    /// <summary>The revision proposed from the answers; null until there is one.</summary>
+    /// <summary>What was last proposed from the answers; null until there is something.</summary>
+    public RevisionProposal? Proposal { get; private set; }
+
+    /// <summary>The item's revision that the approved proposal became; null until one is approved.</summary>
     public int? ProposedRevisionId { get; private set; }
+
+    /// <summary>As <see cref="ProposedRevisionId"/>, when the round was loaded with it.</summary>
+    public WorkItemRevision? ProposedRevision { get; private set; }
 
     /// <summary>What was decided; null while the round is open.</summary>
     public RefinementOutcome? Outcome { get; private set; }
@@ -180,19 +186,74 @@ public class RefinementRound
         return null;
     }
 
+    /// <summary>Why nothing is proposed or decided in the round now; null when it can be.</summary>
+    public string? ReasonToRefuseDecision(WorkItem item) =>
+        Outcome is not null ? AlreadyDecided
+        : item.Stage != WorkItemStage.Clarify ? "A round is decided only while the item is in Clarify."
+        : null;
+
     /// <summary>
-    /// Records the item's revision that the answers led to, in place of an
-    /// earlier proposal. Returns why not, or null when it did.
+    /// Keeps the proposal, in place of an earlier one. Returns why not, or null
+    /// when it did.
     /// </summary>
-    public string? Propose(int revisionId)
+    public string? Propose(WorkItem item, RevisionProposal proposal)
     {
-        if (Outcome is not null)
+        if (ReasonToRefuseDecision(item) is { } reason)
         {
-            return AlreadyDecided;
+            return reason;
         }
 
-        ProposedRevisionId = revisionId;
+        Proposal = proposal;
         return null;
+    }
+
+    /// <summary>Why the round's proposal cannot be approved now; null when it can.</summary>
+    public string? ReasonToRefuseApproval(WorkItem item) =>
+        ReasonToRefuseDecision(item)
+        ?? (Proposal is null ? NothingProposed
+            : Proposal.RevisionNumber != item.CurrentRevisionNumber
+                ? $"The item changed since this was proposed. Have it proposed again, on revision {item.CurrentRevisionNumber}."
+            : null);
+
+    /// <summary>
+    /// Makes the content the item's next revision, approves it and closes the
+    /// round. The content is the proposal's, or what a person made of it. Needs
+    /// the item's revisions loaded. Returns why not, or null when it did.
+    /// </summary>
+    public string? Approve(WorkItem item, WorkItemContent content, int userId, DateTime atUtc)
+    {
+        if (ReasonToRefuseApproval(item) is { } reason)
+        {
+            return reason;
+        }
+
+        var proposed = Proposal!.ApplyTo(item);
+        var isAsProposed = content.SpecificationMarkdown.ReplaceLineEndings("\n") == proposed.SpecificationMarkdown
+            && content.AcceptanceCriteria.SequenceEqual(proposed.AcceptanceCriteria);
+        if (item.Edit(content, userId, atUtc) is { } error)
+        {
+            return error;
+        }
+
+        ProposedRevision = item.CurrentRevision;
+        item.ApproveCurrentRevision(userId, atUtc);
+        return Decide(
+            isAsProposed ? RefinementOutcome.Accepted : RefinementOutcome.AcceptedWithEdits, userId, atUtc);
+    }
+
+    /// <summary>
+    /// Approves what the item asks for already, and closes the round. Returns
+    /// why not, or null when it did.
+    /// </summary>
+    public string? ApproveWithoutChange(WorkItem item, int userId, DateTime atUtc)
+    {
+        if (ReasonToRefuseDecision(item) is { } reason)
+        {
+            return reason;
+        }
+
+        item.ApproveCurrentRevision(userId, atUtc);
+        return Decide(RefinementOutcome.NoChangeNeeded, userId, atUtc);
     }
 
     /// <summary>Closes the round. Returns why not, or null when it did.</summary>
@@ -203,9 +264,9 @@ public class RefinementRound
             return AlreadyDecided;
         }
 
-        if (outcome is RefinementOutcome.Accepted or RefinementOutcome.AcceptedWithEdits && ProposedRevisionId is null)
+        if (outcome is RefinementOutcome.Accepted or RefinementOutcome.AcceptedWithEdits && ProposedRevision is null)
         {
-            return "There is no proposed revision to accept.";
+            return NothingProposed;
         }
 
         Outcome = outcome;
@@ -215,6 +276,7 @@ public class RefinementRound
     }
 
     private const string AlreadyDecided = "This round was already decided.";
+    private const string NothingProposed = "There is no proposed revision to approve.";
 }
 
 public enum RefinementKind

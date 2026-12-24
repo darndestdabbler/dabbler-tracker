@@ -50,17 +50,41 @@ public sealed class PipelineTests
             "Only an item whose current revision has approved acceptance criteria can skip Clarify.";
         var item = Item(WorkItemType.Issue, "Exports");
         var withoutCriteria = Item(WorkItemType.Issue);
-        withoutCriteria.ApproveCurrentRevision();
+        withoutCriteria.ApproveCurrentRevision(10, Now);
 
         Assert.Equal(notApproved, Pipeline.ReasonToRefuse(item, Develop, null, "Clear bug"));
         Assert.Equal(notApproved, Pipeline.ReasonToRefuse(withoutCriteria, Develop, null, "Clear bug"));
 
-        item.ApproveCurrentRevision();
+        item.ApproveCurrentRevision(10, Now);
         Assert.Equal("Skipping Clarify needs a reason.", Pipeline.ReasonToRefuse(item, Develop, null, null));
         Assert.Null(Pipeline.ReasonToRefuse(item, Develop, null, "Clear bug"));
 
         item.Edit(new WorkItemContent("Export", "", "", [(null, "Another")]), 10, Now);
         Assert.Equal(notApproved, Pipeline.ReasonToRefuse(item, Develop, null, "Clear bug"));
+    }
+
+    [Fact]
+    public void ClarifyToDevelop_NeedsEveryAnswer_AndAnApprovedCurrentRevision_WithACriterion()
+    {
+        const string noAnswer = "Someone has not answered a clarification round that is still open.";
+        const string notApproved = "The current revision is not approved.";
+        const string noCriteria = "The current revision has no acceptance criteria.";
+        var item = Item(WorkItemType.Issue);
+        item.Transition(Clarify, null, null, 10, Now);
+
+        Assert.Equal(
+            $"{noAnswer} {notApproved} {noCriteria}",
+            Pipeline.ReasonToRefuse(item, Develop, null, null, awaitsAnswers: true));
+        item.ApproveCurrentRevision(10, Now);
+        Assert.Equal(noCriteria, Pipeline.ReasonToRefuse(item, Develop, null, null));
+        item.Edit(new WorkItemContent("Export", "", "", [(null, "Exports")]), 10, Now);
+        Assert.Equal(notApproved, Pipeline.ReasonToRefuse(item, Develop, null, null));
+        item.ApproveCurrentRevision(10, Now);
+        Assert.Equal(noAnswer, Pipeline.ReasonToRefuse(item, Develop, null, null, awaitsAnswers: true));
+        Assert.Null(Pipeline.ReasonToRefuse(item, Develop, null, null));
+
+        // Nobody has to answer for an item that is closed.
+        Assert.Null(Pipeline.ReasonToRefuse(item, Closed, WorkItemResolution.WontDo, null, awaitsAnswers: true));
     }
 
     [Fact]
@@ -128,7 +152,7 @@ public sealed class PipelineTests
     private static WorkItem ItemIn(WorkItemStage stage, WorkItemType type)
     {
         var item = Item(type, "Exports");
-        item.ApproveCurrentRevision();
+        item.ApproveCurrentRevision(10, Now);
         WorkItemStage[] path = stage switch
         {
             Closed => [Closed],
@@ -143,6 +167,8 @@ public sealed class PipelineTests
         }
 
         Assert.Equal(stage, item.Stage);
+        // Entering Clarify made the approval stale.
+        item.ApproveCurrentRevision(10, Now);
         return item;
     }
 

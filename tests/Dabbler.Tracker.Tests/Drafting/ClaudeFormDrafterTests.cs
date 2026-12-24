@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text;
 using System.Text.Json;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
@@ -24,7 +23,7 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     [Fact]
     public async Task DraftAsync_MakesAFormWithEveryGuessFlagged()
     {
-        _claude.Answers(
+        ClaudeAsks(
             Question("Which format?", options: ["CSV", "PDF"], guess: ["CSV"], help: "It decides the library."),
             Question("Which columns?", options: ["Name", "Date", "Total"], several: true, guess: ["Name", "Date"]),
             Question("Who uses it?", guess: ["The finance team"]),
@@ -47,7 +46,7 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     [Fact]
     public async Task DraftAsync_LeavesOutAGuessThatIsNotAnOption()
     {
-        _claude.Answers(
+        ClaudeAsks(
             Question("Which format?", options: ["CSV", "PDF"], guess: ["Excel"]), Question("Two"), Question("Three"));
 
         var draft = await DraftAsync();
@@ -60,7 +59,7 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     [Fact]
     public async Task DraftAsync_AsksTheLatestOpus_WithTheKeyAndTheAnswerSchema()
     {
-        _claude.Answers(Question("One"), Question("Two"), Question("Three"));
+        ClaudeAsks(Question("One"), Question("Two"), Question("Three"));
 
         await DraftAsync();
 
@@ -77,7 +76,7 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     [Fact]
     public async Task DraftAsync_SendsWhatPeopleWrote_AsJsonInAToolResultOnly()
     {
-        _claude.Answers(Question("One"), Question("Two"), Question("Three"));
+        ClaudeAsks(Question("One"), Question("Two"), Question("Three"));
         var answers = JsonSerializer.SerializeToElement(
             new[] { new { fields = new[] { new { fieldLabel = "Which format?", value = Injection } } } });
 
@@ -116,7 +115,7 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     [Fact]
     public async Task DraftAsync_SendsImages_AndNamesTheFilesItLeavesOut()
     {
-        _claude.Answers(Question("One"), Question("Two"), Question("Three"));
+        ClaudeAsks(Question("One"), Question("Two"), Question("Three"));
         var files = Enumerable.Range(1, ClaudeFormDrafter.MaxImages + 1)
             .Select(n => new DraftingFile($"{n}.png", "image/png", [(byte)n]))
             .Prepend(new DraftingFile("huge.png", "image/png", new byte[ClaudeFormDrafter.MaxImageBytes + 1]))
@@ -154,16 +153,16 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     [Fact]
     public async Task DraftAsync_WithTooFewQuestions_Fails()
     {
-        _claude.Answers(Question("One"), Question("Two"));
+        ClaudeAsks(Question("One"), Question("Two"));
 
         AssertFailed(
             "Claude's draft cannot be used. The form must have 3 to 7 questions, and has 2.", await DraftAsync());
     }
 
     [Theory]
-    [InlineData("refusal", "Claude declined to draft a form for this item.")]
-    [InlineData("max_tokens", "Claude did not finish the draft. Try again.")]
-    [InlineData("schema_enforcement_failed", "Claude did not finish the draft. Try again.")]
+    [InlineData("refusal", "Claude declined to answer for this item.")]
+    [InlineData("max_tokens", "Claude did not finish its answer. Try again.")]
+    [InlineData("schema_enforcement_failed", "Claude did not finish its answer. Try again.")]
     public async Task DraftAsync_ThatStopsEarly_Fails(string stopReason, string expected)
     {
         _claude.Says("""{"introduction":"Ab""", stopReason);
@@ -180,7 +179,7 @@ public sealed class ClaudeFormDrafterTests : IDisposable
     {
         _claude.Says(text);
 
-        AssertFailed("Claude's draft cannot be read. Try again.", await DraftAsync());
+        AssertFailed("Claude's answer cannot be read. Try again.", await DraftAsync());
     }
 
     [Theory]
@@ -248,6 +247,9 @@ public sealed class ClaudeFormDrafterTests : IDisposable
             files ?? []);
     }
 
+    private void ClaudeAsks(params object[] questions) =>
+        _claude.Says(JsonSerializer.Serialize(new { introduction = "About the export.", questions }));
+
     private static object Question(
         string text,
         string[]? options = null,
@@ -256,47 +258,4 @@ public sealed class ClaudeFormDrafterTests : IDisposable
         string help = "",
         bool required = true) =>
         new { text, help, options = options ?? [], severalOptions = several, guess = guess ?? [], required };
-
-    /// <summary>Stands in for the Claude API and keeps the last request.</summary>
-    private sealed class FakeClaude : HttpMessageHandler
-    {
-        public Func<HttpResponseMessage> Respond { get; set; } = () => throw new InvalidOperationException();
-
-        public int Requests { get; private set; }
-
-        public string? ApiKey { get; private set; }
-
-        public JsonElement Sent { get; private set; }
-
-        public void Answers(params object[] questions) =>
-            Says(JsonSerializer.Serialize(new { introduction = "About the export.", questions }));
-
-        public void Says(string text, string stopReason = "end_turn")
-        {
-            var message = JsonSerializer.Serialize(new
-            {
-                id = "msg_1",
-                type = "message",
-                role = "assistant",
-                model = "claude-opus-5-6",
-                content = new[] { new { type = "text", text } },
-                stop_reason = stopReason,
-                usage = new { input_tokens = 1, output_tokens = 1 }
-            });
-            Respond = () => new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(message, Encoding.UTF8, "application/json")
-            };
-        }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            Requests++;
-            ApiKey = request.Headers.Authorization?.Parameter;
-            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
-            Sent = body.RootElement.Clone();
-            return Respond();
-        }
-    }
 }

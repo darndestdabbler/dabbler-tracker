@@ -231,6 +231,31 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(before + 2, await again.FormAssignments.CountAsync());
     }
 
+    [Fact]
+    public async Task RefinementRounds_KeepTheirProposal_AndNameTheRevisionItBecame_InOneSave()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var round = await OpenRoundAsync(db);
+        var item = await db.WorkItems.Include(i => i.Revisions).SingleAsync();
+        var criterion = item.CurrentRevision.AcceptanceCriteria[0];
+        round.Propose(item, new RevisionProposal(
+            1, "Look", [new(null, "New", [new(7, "q1")])], [new(criterion.Text, null, [new(7, "q2")], criterion.Id)]));
+
+        Assert.Null(round.Approve(item, round.Proposal!.ApplyTo(item), 10, DateTime.UtcNow));
+        await db.SaveChangesAsync();
+
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var stored = await again.RefinementRounds.SingleAsync();
+        Assert.Equal((1, "Look"), (stored.Proposal!.RevisionNumber, stored.Proposal.Note));
+        var part = Assert.Single(stored.Proposal.Specification);
+        Assert.Equal((null, "New"), (part.Before, part.After));
+        Assert.Equal(new AnswerReference(7, "q1"), Assert.Single(part.Answers));
+        Assert.Equal(criterion.Id, Assert.Single(stored.Proposal.AcceptanceCriteria).CriterionId);
+        var revision = await again.WorkItemRevisions.SingleAsync(r => r.Id == stored.ProposedRevisionId);
+        Assert.Equal((2, "New"), (revision.RevisionNumber, revision.SpecificationMarkdown));
+    }
+
     private static JsonElement Draft(string title) => JsonSerializer.SerializeToElement(new
     {
         formTitle = title,

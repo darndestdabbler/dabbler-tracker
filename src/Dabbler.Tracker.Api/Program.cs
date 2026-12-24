@@ -70,6 +70,10 @@ builder.Services
     .AddHttpClient<IFormDrafter, ClaudeFormDrafter>(http =>
         new ClaudeFormDrafter(http, Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
     .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services
+    .AddHttpClient<IRevisionSynthesizer, ClaudeRevisionSynthesizer>(http =>
+        new ClaudeRevisionSynthesizer(http, Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+    .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
