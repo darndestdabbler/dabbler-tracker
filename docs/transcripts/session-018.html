@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 018 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 018 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T16:36:24.497Z by dabbler-ai-router 3.47.0 at ca165531274d155581139c5b10b3c13c1a7fae52.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T11:20:59.717-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 18: Intake and attachments</h3>
+<ol><li>Register.</li><li>Add <code>Attachment</code> (metadata in the database with SHA-256, MIME type and size limits; bytes behind an <code>IAttachmentStore</code> with a file-system implementation, since the production store is *Not said*), linked to an item, a comment or a response, and stored under the organization id. Tests in <code>AttachmentsControllerTests.cs</code>, including no download across organizations.</li><li>Add the intake page: submit an issue or a requirement, paste or upload a screenshot, attach an intake form's JSON. bUnit tests in <code>IntakePageTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Add attachments and the intake page. An Attachment is a file that belongs to one work item or to one form response: its metadata (name, MIME type, size, SHA-256, who added it and when) is in the database under the organization, and its bytes are behind IAttachmentStore, whose file-system implementation keeps them in a folder for each organization. The Api accepts images and form JSON files of up to 10 MB, tells the type from the bytes and not from what the sender says, and lets only the people who may see the item or the response download the file. Any member of the project adds a file to an item; the person who answers a form adds one to their draft, and the draft purge deletes those files with the draft. Web gets an intake page, where a member submits an issue or a requirement, pastes or uploads screenshots, and attaches an intake form's JSON; the item page lists the item's files for download, because otherwise nobody could see what was submitted. The link to a comment comes with Comment itself in session 19, whose section of the session plan is amended to say so.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/160ecf616352a257befb9abd97f925e9f52a825a"><code>160ecf616352a257befb9abd97f925e9f52a825a</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Attachment entity</td><td><p>Add Attachment to Domain, linked to a work item or a form response, with its SHA-256 and with its MIME type read from the bytes: PNG, JPEG, GIF, WebP, or the JSON of a form. Map it in TrackerDbContext with the organization filter, and add the migration. Tests in AttachmentTests.cs and TrackerDbContextTests.cs. Say in session 19 of the session plan that Comment brings the attachment's link to a comment.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.AttachmentTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Attachment actions</td><td><p>Add IAttachmentStore with its file-system implementation, whose folder is a setting and a volume in the compose stack, and AttachmentsController: add a file to an item, list the item's files and download one, for the project's members; add a file to one's own draft response and download it. A file over 10 MB is refused. Tests in AttachmentsControllerTests.cs, including no download across organizations, and in FileSystemAttachmentStoreTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AttachmentsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FileSystemAttachmentStoreTests</code></td><td>yes</td></tr>
+<tr><td>Draft purge</td><td><p>Have DraftPurgeJob delete the files of the drafts it deletes, bytes and metadata. Tests in DraftPurgeJobTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DraftPurgeJobTests</code></td><td>yes</td></tr>
+<tr><td>Item attachments</td><td><p>List an item's files on the item page, each a link that downloads it through Web, as the signed-in user. TrackerApiClient learns to send and to fetch a file. Tests in ItemPageTests.cs, TrackerApiClientTests.cs and AttachmentDownloadTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerApiClientTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AttachmentDownloadTests</code></td><td>yes</td></tr>
+<tr><td>Intake page</td><td><p>Add IntakePage.razor to Web: submit an issue or a requirement, paste or upload screenshots, and attach an intake form's JSON. When a file is refused after the item was created, the page says so and does not create the item again. Link to it from the project page and the board. bUnit tests in IntakePageTests.cs. Then try it in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~IntakePageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ProjectPageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~BoardPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:20:59]</span> <span class="muted">run-started</span> session=018 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[16:20:59]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:23:16]</span> <span class="muted">run-resumed</span> session=018 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:23:16]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[16:23:16]</span> <span class="muted">plan-accepted</span> steps=[&quot;attachment-entity&quot;,&quot;attachment-actions&quot;,&quot;draft-purge&quot;,&quot;item-attachments&quot;,&quot;intake-page&quot;]</div>
+<div class="line"><span class="at">[16:23:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:23:18]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=attachment-entity</div>
+<div class="line"><span class="at">[16:24:45]</span> <span class="muted">run-resumed</span> session=018 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:24:45]</span> <span class="muted">answer-taken</span> seq=2 step=attachment-entity status=done notes=Attachment entity with MIME type read from the bytes, mapped with the organization filter, and the AddAttachments migration; session 19 of the plan now brings the link to a comment</div>
+<div class="line"><span class="at">[16:24:45]</span> <span class="muted">check-started</span> step=attachment-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.AttachmentTests&quot;]</div>
+<div class="line"><span class="at">[16:24:50]</span> <span class="muted">check-ended</span> step=attachment-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.AttachmentTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:24:50]</span> <span class="muted">check-started</span> step=attachment-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[16:24:56]</span> <span class="muted">check-ended</span> step=attachment-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:24:56]</span> <span class="muted">check-started</span> step=attachment-entity argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[16:25:00]</span> <span class="muted">check-ended</span> step=attachment-entity argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[16:25:00]</span> <span class="muted">report-accepted</span> seq=2 step=attachment-entity files=[] notes=Attachment entity with MIME type read from the bytes, mapped with the organization filter, and the AddAttachments migration; session 19 of the plan now brings the link to a comment</div>
+<div class="line"><span class="at">[16:25:00]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=attachment-actions</div>
+<div class="line"><span class="at">[16:26:40]</span> <span class="muted">run-resumed</span> session=018 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:26:40]</span> <span class="muted">answer-taken</span> seq=3 step=attachment-actions status=done notes=AttachmentsController for items and draft responses, with a file-system store in a folder per organization, a 10 MB limit and a compose volume</div>
+<div class="line"><span class="at">[16:26:43]</span> <span class="muted">check-started</span> step=attachment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[16:26:54]</span> <span class="muted">check-ended</span> step=attachment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[16:26:54]</span> <span class="muted">check-started</span> step=attachment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FileSystemAttachmentStoreTests&quot;]</div>
+<div class="line"><span class="at">[16:27:00]</span> <span class="muted">check-ended</span> step=attachment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FileSystemAttachmentStoreTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:27:01]</span> <span class="muted">report-accepted</span> seq=3 step=attachment-actions files=[] notes=AttachmentsController for items and draft responses, with a file-system store in a folder per organization, a 10 MB limit and a compose volume</div>
+<div class="line"><span class="at">[16:27:01]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=draft-purge</div>
+<div class="line"><span class="at">[16:27:34]</span> <span class="muted">run-resumed</span> session=018 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:27:34]</span> <span class="muted">answer-taken</span> seq=4 step=draft-purge status=done notes=The draft purge deletes the files of the drafts it deletes: bytes, then metadata, then the drafts</div>
+<div class="line"><span class="at">[16:27:35]</span> <span class="muted">check-started</span> step=draft-purge argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftPurgeJobTests&quot;]</div>
+<div class="line"><span class="at">[16:27:42]</span> <span class="muted">check-ended</span> step=draft-purge argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftPurgeJobTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[16:27:42]</span> <span class="muted">report-accepted</span> seq=4 step=draft-purge files=[] notes=The draft purge deletes the files of the drafts it deletes: bytes, then metadata, then the drafts</div>
+<div class="line"><span class="at">[16:27:42]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=item-attachments</div>
+<div class="line"><span class="at">[16:28:35]</span> <span class="muted">run-resumed</span> session=018 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:28:35]</span> <span class="muted">answer-taken</span> seq=5 step=item-attachments status=done notes=The item page lists the item's files, each downloaded through a signed-in Web endpoint; TrackerApiClient sends and fetches files</div>
+<div class="line"><span class="at">[16:28:36]</span> <span class="muted">check-started</span> step=item-attachments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[16:28:41]</span> <span class="muted">check-ended</span> step=item-attachments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:28:41]</span> <span class="muted">check-started</span> step=item-attachments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerApiClientTests&quot;]</div>
+<div class="line"><span class="at">[16:28:46]</span> <span class="muted">check-ended</span> step=item-attachments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerApiClientTests&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:28:46]</span> <span class="muted">check-started</span> step=item-attachments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentDownloadTests&quot;]</div>
+<div class="line"><span class="at">[16:28:50]</span> <span class="muted">check-ended</span> step=item-attachments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentDownloadTests&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:28:50]</span> <span class="muted">report-accepted</span> seq=5 step=item-attachments files=[] notes=The item page lists the item's files, each downloaded through a signed-in Web endpoint; TrackerApiClient sends and fetches files</div>
+<div class="line"><span class="at">[16:28:50]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=intake-page</div>
+<div class="line"><span class="at">[16:32:31]</span> <span class="muted">run-resumed</span> session=018 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:32:31]</span> <span class="muted">answer-taken</span> seq=6 step=intake-page status=done notes=Intake page with pasted and chosen files, linked from the project page and the board; tried in the running app, including a refused file and a download</div>
+<div class="line"><span class="at">[16:32:31]</span> <span class="muted">check-started</span> step=intake-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~IntakePageTests&quot;]</div>
+<div class="line"><span class="at">[16:32:36]</span> <span class="muted">check-ended</span> step=intake-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~IntakePageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:32:36]</span> <span class="muted">check-started</span> step=intake-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProjectPageTests&quot;]</div>
+<div class="line"><span class="at">[16:32:41]</span> <span class="muted">check-ended</span> step=intake-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProjectPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:32:41]</span> <span class="muted">check-started</span> step=intake-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~BoardPageTests&quot;]</div>
+<div class="line"><span class="at">[16:32:46]</span> <span class="muted">check-ended</span> step=intake-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~BoardPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:32:47]</span> <span class="muted">report-accepted</span> seq=6 step=intake-page files=[] notes=Intake page with pasted and chosen files, linked from the project page and the board; tried in the running app, including a refused file and a download</div>
+<div class="line"><span class="at">[16:32:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:32:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:32:47]</span> <span class="muted">job-started</span> name=verification pid=45920 log=.dabbler/runs/s18/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:35:36]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s18/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:35:36]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:35:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:35:37]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[16:35:37]</span> <span class="muted">job-started</span> name=run of record: tracker pid=50156 log=.dabbler/runs/s18/driver/jobs/run-of-record-tracker.log usual=0:10</div>
+<div class="line"><span class="at">[16:35:49]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s18/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[16:35:49]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[16:35:49]</span> <span class="muted">job-started</span> name=run of record: e2e pid=57044 log=.dabbler/runs/s18/driver/jobs/run-of-record-e2e.log usual=0:20</div>
+<div class="line"><span class="at">[16:36:12]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s18/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[16:36:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:36:13]</span> <span class="muted">committing</span> subject=Session 18: Intake and attachments</div>
+<div class="line"><span class="at">[16:36:14]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:36:16]</span> <span class="muted">landed</span> commit=160ecf616352a257befb9abd97f925e9f52a825a</div>
+<div class="line"><span class="at">[16:36:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:36:17]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:36:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:36:17]</span> <span class="muted">job-started</span> name=close pid=22328 log=.dabbler/runs/s18/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:36:24]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s18/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:36:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:36:24]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>10 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `IntakePage.razor` omits `Immediate=&quot;true&quot;` on the `#summary` and `#description` `MudTextField`s. If a user types into `#summary` and submits by pressing Enter without blurring the input, `onchange` does not fire before `onsubmit` and `_summary` is submitted empty. Adding `Immediate=&quot;true&quot;` prevents losing typed text on Enter-submit.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `Attachment.Create` (`src/Dabbler.Tracker.Domain/Attachments/Attachment.cs`) does not enforce the 10 MB size limit itself; the limit is only checked in `AttachmentsController.ReadAsync` and `IntakePage.AddFilesAsync`. Enforcing `MaxByteSize` inside `Attachment` as well (while keeping the controller's early 413 check before allocating the buffer) would protect future callers such as Session 19's comments endpoint.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `AttachmentDownload.GetAsync` (`src/Dabbler.Tracker.Web/Data/AttachmentDownload.cs`) converts every `TrackerApiException`—including Api unreachable or 5xx errors—into HTTP 404.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** `TrackerApiClient.GetFileAsync` (`src/Dabbler.Tracker.Web/Data/TrackerApiClient.cs`) dereferences `headers.ContentDisposition!.FileNameStar!` without falling back to `FileName?.Trim('&quot;')`, which is safe against ASP.NET Core's `File(...)` result today but brittle if an intermediary rewrites `Content-Disposition`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit (missing test case — JS paste forwarding):** `IntakePageTests.PastedFiles_AreForwardedToTheFileInput` stubs `./js/paste-files.js` via bUnit `JSInterop` and never executes `src/Dabbler.Tracker.Web/wwwroot/js/paste-files.js`. Add a browser/JS test: (a) with `IntakePage` open, dispatch a `paste` event whose `clipboardData` has a PNG `File` and no `text/plain` -&gt; expect the file to appear in `[data-testid=files]`; (b) dispatch a `paste` event containing both `text/plain` and a PNG `File` -&gt; expect `defaultPrevented` to be `false` and `[data-testid=files]` to remain empty.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit (missing test case — partial multi-file upload retry):** `IntakePageTests.ARefusedFile_KeepsThePageOpen_AndDoesNotCreateTheItemAgain` attaches only one file, so it does not pin `_files.RemoveAt(0)` when an earlier file succeeds and a later file fails. Precondition: `IntakePage` with `good.png` and `bad.txt` chosen, first `POST .../attachments` answered `200 OK` and second answered `400 Bad Request`. Input: submit the form. Expectation: `[data-testid=files]` shows only `bad.txt`, and removing `bad.txt` then submitting sends no further attachment requests (rather than re-uploading `good.png`).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (missing test case — cross-response attachment download):** `AttachmentsControllerTests` does not verify `a.FormResponseId == response.Id` for a user who owns two responses. Precondition: `_developer` has two saved drafts (assignments 1 and 2) in Project A and uploads `Png` to assignment 1 (`added.Id`). Input: `GET api/form-assignments/{assignment2.Id}/response/attachments/{added.Id}` as `_developer`. Expectation: `404 NotFound`.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (missing test case — removed project member on response attachments):** `AttachmentsController.FindResponseAsync` checks `db.ProjectMembers.Any(...)`, which no test exercises. Precondition: `_developer` saves a draft and uploads `Png` (`added.Id`), then `_developer`'s `ProjectMember` row for Project A is deleted. Input: `GET` `{url}/{added.Id}` and `POST` `{url}` as `_developer`. Expectation: `404 NotFound` on both.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit (missing test case — draft purge leaves work-item attachments alone):** `DraftPurgeJobTests.PurgeAsync_DeletesTheFilesOfThoseDrafts_AndNoOthers` only seeds `FormResponse` attachments. Precondition: an old draft with an attachment plus a `WorkItem` with an attachment (both in `Attachments` and `IAttachmentStore`). Input: `Job().PurgeAsync(CancellationToken.None)`. Expectation: the draft's attachment row and file are deleted while the `WorkItem`'s row and file remain.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Nit (shipped boundary):** All database and migration-adjacent tests in the diff run against in-memory SQLite (`TrackerDbFixture`, `TrackerApiFactory`). Applying `20261224170000_AddAttachments` against the real SQL Server target is not exercised in the diff and should be verified against the dev/compose SQL Server instance.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>12s</td><td>527</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
