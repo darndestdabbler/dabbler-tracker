@@ -45,6 +45,8 @@ public class TrackerDbContext(
 
     public DbSet<ItemLink> ItemLinks => Set<ItemLink>();
 
+    public DbSet<RefinementRound> RefinementRounds => Set<RefinementRound>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     // The query filters read these two again for each query.
@@ -218,6 +220,26 @@ public class TrackerDbContext(
             link.HasIndex(l => l.OrganizationId);
             link.HasQueryFilter(l =>
                 SeesAllOrganizations || l.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<RefinementRound>(round =>
+        {
+            KeepHistory(round, "RefinementRounds");
+            round.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
+            round.Property(r => r.Reason).HasMaxLength(RefinementRound.MaxReasonLength);
+            // A round decided from a copy that was still open is refused.
+            round.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            round.HasOne<WorkItem>().WithMany().HasForeignKey(r => r.WorkItemId);
+            // SQL Server allows only one cascading path between two tables.
+            round.HasOne<WorkItemRevision>().WithMany().HasForeignKey(r => r.BaseRevisionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            round.HasOne<WorkItemRevision>().WithMany().HasForeignKey(r => r.ProposedRevisionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            round.HasMany(r => r.Assignments).WithOne().HasForeignKey(a => a.RefinementRoundId);
+            round.HasIndex(r => new { r.WorkItemId, r.Kind, r.RoundNumber }).IsUnique();
+            round.HasIndex(r => r.OrganizationId);
+            round.HasQueryFilter(r =>
+                SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
         });
 
         // No history: an attachment never changes, and history would keep the

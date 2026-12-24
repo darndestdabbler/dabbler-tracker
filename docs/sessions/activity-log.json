@@ -190,6 +190,13 @@
       "what": "step 'links-on-the-item-page': its files",
       "reason": "In the browser the bullets of the file list hung outside its card, so AttachmentList.razor takes the page's list style too.",
       "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 20,
+      "dateTime": "2026-12-24T12:06:51.496000-05:00",
+      "task": "Add refinement rounds. A RefinementRound is one round of asking people about a work item: its kind (Clarify or Verify), its number, the revision it is based on, the people to ask, the form assignments and so the responses that belong to it, the revision proposed from the answers, and its outcome with who decided it and when. A round never changes the item. A PM or BA requests clarification of an item that is in Clarify and picks members of the project to ask, which opens a round on the item's current revision; every member sees an item's rounds. After two Clarify rounds the app says that the item needs a live conversation, and a third needs a reason, which is a warning and not a block. The item page gets a panel with the rounds and, for a PM or BA, the form to request clarification. Nothing is sent to anyone yet: drafting the form is session 21, sending it to the people picked is session 22, and proposing a revision and deciding a round is session 23, so this session has the rules for those in Domain and no Api action for them. Verify rounds are opened from session 26 on.",
+      "releasable": false
     }
   ]
 }

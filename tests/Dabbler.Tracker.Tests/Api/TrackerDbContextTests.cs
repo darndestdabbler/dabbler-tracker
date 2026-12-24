@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dabbler.Security.Authorization;
+using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -124,6 +125,65 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
 
         db.Add(ItemLink.Create(item, other, ItemLinkType.Blocks, 10, DateTime.UtcNow, out _)!);
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task RefinementRounds_AreSeenInTheirOrganizationOnly_WithTheirAssignments()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var opened = await OpenRoundAsync(db);
+        (await db.FormAssignments.SingleAsync()).RefinementRoundId = opened.Id;
+        await db.SaveChangesAsync();
+
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var inB = own.CreateContext(TrackerDbFixture.OrganizationB);
+        using var nowhere = own.CreateContext(organizationId: null, BakedInRoles.User);
+        using var admin = own.CreateContext(TrackerDbFixture.OrganizationB, BakedInRoles.SystemAdmin);
+        var round = await again.RefinementRounds.Include(r => r.Assignments).SingleAsync();
+        Assert.Equal((await again.WorkItemRevisions.SingleAsync()).Id, round.BaseRevisionId);
+        Assert.Equal([10, 11], round.RecipientUserIds);
+        Assert.Equal(own.AssignmentA.Id, Assert.Single(round.Assignments).Id);
+        Assert.Empty(await inB.RefinementRounds.ToListAsync());
+        Assert.Empty(await nowhere.RefinementRounds.ToListAsync());
+        Assert.Single(await admin.RefinementRounds.ToListAsync());
+    }
+
+    [Fact]
+    public async Task RefinementRounds_WithANumberTheItemAlreadyHas_AreRefused()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        await OpenRoundAsync(db);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => OpenRoundAsync(db));
+    }
+
+    [Fact]
+    public async Task RefinementRounds_DecidedFromAStaleCopy_AreRefused()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var round = await OpenRoundAsync(first);
+        var stale = await second.RefinementRounds.SingleAsync();
+
+        round.Decide(RefinementOutcome.NoChangeNeeded, 10, DateTime.UtcNow);
+        await first.SaveChangesAsync();
+        stale.Decide(RefinementOutcome.Abandoned, 10, DateTime.UtcNow);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    /// <summary>Saves the first round of the organization's item, which it moves to Clarify.</summary>
+    private static async Task<RefinementRound> OpenRoundAsync(TrackerDbContext db)
+    {
+        var item = await db.WorkItems.Include(i => i.Revisions).SingleAsync();
+        item.Transition(WorkItemStage.Clarify, null, null, 10, DateTime.UtcNow);
+        var round = RefinementRound.RequestClarification(item, 1, [10, 11], null, 10, DateTime.UtcNow, out _)!;
+        db.Add(round);
+        await db.SaveChangesAsync();
+        return round;
     }
 
     [Fact]

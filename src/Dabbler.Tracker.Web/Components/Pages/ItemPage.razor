@@ -90,6 +90,8 @@ else
 
     @* The key gives another item its own links and forms, without what was written for this one. *@
     <div @key="Number">
+        <RefinementRounds ProjectId="ProjectId" Number="Number" InClarify="@(_item.Stage == WorkItemStage.Clarify)" />
+
         <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Links</MudText>
         <ItemLinks ProjectId="ProjectId" Number="Number" />
 

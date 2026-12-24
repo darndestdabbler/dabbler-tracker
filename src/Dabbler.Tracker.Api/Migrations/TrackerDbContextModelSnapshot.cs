@@ -105,6 +105,9 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int>("OrganizationId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RefinementRoundId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("SysEnd")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("datetime2")
@@ -126,6 +129,8 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.HasIndex("FormVersionId");
 
                     b.HasIndex("OrganizationId");
+
+                    b.HasIndex("RefinementRoundId");
 
                     b.ToTable("FormAssignments", (string)null);
 
@@ -595,6 +600,94 @@ namespace Dabbler.Tracker.Api.Migrations
                             }));
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.RefinementRound", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BaseRevisionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DecidedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Outcome")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("ProposedRevisionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.PrimitiveCollection<string>("RecipientUserIds")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RequestedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoundNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.Property<int>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BaseRevisionId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProposedRevisionId");
+
+                    b.HasIndex("WorkItemId", "Kind", "RoundNumber")
+                        .IsUnique();
+
+                    b.ToTable("RefinementRounds", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("RefinementRounds", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
                 {
                     b.Property<int>("Id")
@@ -804,6 +897,10 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasForeignKey("FormVersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.RefinementRound", null)
+                        .WithMany("Assignments")
+                        .HasForeignKey("RefinementRoundId");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormDefinition", b =>
@@ -880,6 +977,26 @@ namespace Dabbler.Tracker.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.RefinementRound", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", null)
+                        .WithMany()
+                        .HasForeignKey("BaseRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", null)
+                        .WithMany()
+                        .HasForeignKey("ProposedRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
                 {
                     b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
@@ -941,6 +1058,11 @@ namespace Dabbler.Tracker.Api.Migrations
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.Comment", b =>
                 {
                     b.Navigation("Replies");
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.RefinementRound", b =>
+                {
+                    b.Navigation("Assignments");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>

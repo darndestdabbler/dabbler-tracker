@@ -31,11 +31,13 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
             Morning));
 
     private const string Links = "api/projects/7/items/12/links";
+    private const string Rounds = "api/projects/7/items/12/rounds";
     private const string Comments = "api/projects/7/items/12/comments";
 
     private readonly FakeTrackerApi _api = new();
     private readonly List<AttachmentDto> _attachments = [];
     private readonly List<ItemLinkDto> _links = [];
+    private readonly List<RefinementRoundDto> _rounds = [];
 
     public ItemPageTests()
     {
@@ -50,6 +52,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
             new(10, "Ann", "ann@example.test", [ProjectRole.PM]),
             new(11, "Bob", "bob@example.test", [ProjectRole.Developer])
         });
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.PM]));
         _api.Answer("POST " + Comments, new AddedCommentDto(5));
     }
 
@@ -210,6 +213,99 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         Assert.Equal($"DELETE {Links}/9", Assert.Single(Changes));
         Assert.Empty(page.FindAll("[data-testid=links]"));
     }
+
+    [Fact]
+    public void TheRounds_SayWhoWasAsked_WhoAnswered_AndWhatWasDecided()
+    {
+        _rounds.Add(new(
+            1, 1, null, "Ann", Morning,
+            [new("Bob", Morning, Morning.AddHours(1)), new("Cid", Morning, null)],
+            RefinementOutcome.AcceptedWithEdits, "Dee", Morning.AddHours(2)));
+        _rounds.Add(OpenRound(2) with { Reason = "New scope" });
+
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Develop });
+
+        Assert.Equal(
+            [
+                "Round 1, on revision 1|Accepted with edits|Requested by Ann, 24 Dec 2026, 09:05 UTC|"
+                    + "|Decided by Dee, 24 Dec 2026, 11:05 UTC",
+                "Round 2, on revision 2|Open|Requested by Ann, 24 Dec 2026, 09:05 UTC|Reason: New scope|"
+            ],
+            page.FindAll("[data-testid=rounds] > li").Select(round => string.Join('|',
+                new[] { "round-title", "outcome", "requested", "round-reason", "decided" }
+                    .Select(part => round.QuerySelector($"[data-testid={part}]")?.TextContent.Trim()))));
+        Assert.Equal(
+            [
+                "Bob: answered 24 Dec 2026, 10:05 UTC",
+                "Cid: sent 24 Dec 2026, 09:05 UTC, not answered yet",
+                "Bob: not sent yet"
+            ],
+            page.FindAll("[data-testid=recipients] li").Select(recipient => recipient.TextContent));
+        // Only an item that is in Clarify gets another round.
+        Assert.Empty(page.FindAll("[data-testid=request-clarification], [data-testid=round-cap]"));
+    }
+
+    [Fact]
+    public void Clarification_IsRequested_OfThePeopleChosen()
+    {
+        _api.Answer("POST " + Rounds, status: HttpStatusCode.NoContent);
+        var page = RenderPage(Requirement);
+        Assert.Empty(page.FindAll("[data-testid=rounds], [data-testid=round-cap], #round-reason"));
+        Assert.True(Button(page, "Request clarification").HasAttribute("disabled"));
+        page.FindAll("[data-testid=request-clarification] input[type=checkbox]")[1].Change(true);
+        _rounds.Add(OpenRound(1));
+
+        page.Find("[data-testid=request-clarification]").Submit();
+
+        Assert.Equal($$"""POST {{Rounds}} {"recipientUserIds":[11],"reason":null}""", Assert.Single(Changes));
+        Assert.Single(page.FindAll("[data-testid=rounds] > li"));
+        Assert.True(Button(page, "Request clarification").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void AThirdRound_IsWarnedAbout_AndAsksForAReason()
+    {
+        _rounds.AddRange([OpenRound(1), OpenRound(2)]);
+        _api.Answer("POST " + Rounds, status: HttpStatusCode.NoContent);
+        var page = RenderPage(Requirement);
+        Assert.Contains("needs a live conversation", Text(page, "round-cap"));
+        page.FindAll("[data-testid=request-clarification] input[type=checkbox]")[0].Change(true);
+        Assert.True(Button(page, "Request clarification").HasAttribute("disabled"));
+
+        page.Find("#round-reason").Input("New scope");
+        page.Find("[data-testid=request-clarification]").Submit();
+
+        Assert.Equal($$"""POST {{Rounds}} {"recipientUserIds":[10],"reason":"New scope"}""", Assert.Single(Changes));
+    }
+
+    [Fact]
+    public void ARoundTheApiRefuses_SaysWhy_AndKeepsWhoWasChosen()
+    {
+        _api.Refuse("POST " + Rounds, HttpStatusCode.Conflict, new { detail = "Not in Clarify." });
+        var page = RenderPage(Requirement);
+        page.FindAll("[data-testid=request-clarification] input[type=checkbox]")[1].Change(true);
+
+        page.Find("[data-testid=request-clarification]").Submit();
+
+        Assert.Equal("Not in Clarify.", Text(page, "rounds-error"));
+        Assert.False(Button(page, "Request clarification").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ADeveloper_SeesTheRounds_ButCannotOpenOne()
+    {
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.Developer]));
+        _rounds.Add(OpenRound(1));
+
+        var page = RenderPage(Requirement);
+
+        Assert.Single(page.FindAll("[data-testid=rounds] > li"));
+        Assert.Empty(page.FindAll("[data-testid=request-clarification]"));
+    }
+
+    [Fact]
+    public void WithoutRounds_OutsideClarify_ThereIsNoPanel() => Assert.Empty(
+        RenderPage(Requirement with { Stage = WorkItemStage.Backlog }).FindAll("[data-testid=rounds-panel]"));
 
     [Fact]
     public void AComment_IsSent_AndThenShown()
@@ -421,7 +517,12 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         _api.Answer($"GET api/projects/7/items/{item.Number}/timeline", timeline);
         _api.Answer($"GET api/projects/7/items/{item.Number}/links", _links);
         _api.Answer($"GET api/projects/7/items/{item.Number}/attachments", _attachments);
+        _api.Answer(
+            $"GET api/projects/7/items/{item.Number}/rounds", new RefinementRoundsDto(_rounds, _rounds.Count >= 2));
     }
+
+    private static RefinementRoundDto OpenRound(int number) =>
+        new(number, 2, null, "Ann", Morning, [new("Bob", null, null)], null, null, null);
 
     private static TimelineEntryDto Said(TimelineEntryKind kind, string userName, CommentDto comment) =>
         new(kind, 10, userName, Morning, null, null, null, comment);

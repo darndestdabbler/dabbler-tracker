@@ -70,7 +70,7 @@ html, body {
     flex: 0 1 200px;
 }
 
-/* The item page's timeline */
+/* The item page's timeline, and its clarification rounds */
 .timeline {
     display: flex;
     flex-direction: column;

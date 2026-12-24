@@ -31,7 +31,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 17 | The board and the list | no | 2026-12-24 |
 | 18 | Intake and attachments | no | 2026-12-24 |
 | 19 | Comments, item links and PII deletion | no | 2026-12-24 |
-| 20 | Refinement rounds | — | not declared |
+| 20 | Refinement rounds | no | 2026-12-24 |
 | 21 | AI form drafting | — | not declared |
 | 22 | Review and send | — | not declared |
 | 23 | Proposed revisions and approval | — | not declared |
@@ -179,3 +179,9 @@ Add comments, directed questions, links between items, one timeline, and the del
 
 - 2026-12-24 — step 'item-timeline': its files: The list of files on the item page is now shown for each comment too, so it became AttachmentList.razor instead of being written twice. (claude-code (anthropic, claude-opus-5-6))
 - 2026-12-24 — step 'links-on-the-item-page': its files: In the browser the bullets of the file list hung outside its card, so AttachmentList.razor takes the page's list style too. (claude-code (anthropic, claude-opus-5-6))
+
+### Session 20 — Refinement rounds
+
+**Releasable: no.**
+
+Add refinement rounds. A RefinementRound is one round of asking people about a work item: its kind (Clarify or Verify), its number, the revision it is based on, the people to ask, the form assignments and so the responses that belong to it, the revision proposed from the answers, and its outcome with who decided it and when. A round never changes the item. A PM or BA requests clarification of an item that is in Clarify and picks members of the project to ask, which opens a round on the item's current revision; every member sees an item's rounds. After two Clarify rounds the app says that the item needs a live conversation, and a third needs a reason, which is a warning and not a block. The item page gets a panel with the rounds and, for a PM or BA, the form to request clarification. Nothing is sent to anyone yet: drafting the form is session 21, sending it to the people picked is session 22, and proposing a revision and deciding a round is session 23, so this session has the rules for those in Domain and no Api action for them. Verify rounds are opened from session 26 on.

@@ -19,6 +19,9 @@ public class FormAssignment
     /// <summary>The item's revision the questions are based on; set only with <see cref="WorkItemId"/>.</summary>
     public int? BaseRevisionId { get; set; }
 
+    /// <summary>The item's refinement round that the form was sent for, if any.</summary>
+    public int? RefinementRoundId { get; set; }
+
     /// <summary>The Dabbler.Security user who asked.</summary>
     public int AssignedByUserId { get; set; }
 

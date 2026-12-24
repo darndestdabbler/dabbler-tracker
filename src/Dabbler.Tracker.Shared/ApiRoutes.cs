@@ -8,7 +8,8 @@ public static class ApiRoutes
     /// /{projectId}/members, its forms at /{projectId}/forms, and its work
     /// items at /{projectId}/items/{number}, each with its files at
     /// /attachments/{id}, its comments at /comments/{id}, its links at
-    /// /links/{id}, and its events and comments together at /timeline below it.
+    /// /links/{id}, its refinement rounds at /rounds, and its events and
+    /// comments together at /timeline below it.
     /// </summary>
     public const string Projects = "api/projects";
 
