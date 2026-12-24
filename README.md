@@ -1,0 +1,349 @@
+# Dabbler.Tracker
+
+Generated from the **dabbler-app** template — a multi-project starter with a Blazor Server web app, a Web API starter, a shared library, and bUnit tests.
+
+## Solution layout
+
+- `Dabbler.Tracker.slnx` — solution file
+- `src/Dabbler.Tracker.Web/` — Blazor Server host with Dabbler security
+- `src/Dabbler.Tracker.Api/` — starter Web API host for app-specific endpoints
+- `src/Dabbler.Tracker.Shared/` — shared contracts and models
+- `tests/Dabbler.Tracker.Tests/` — xUnit and bUnit tests
+- `tests/Dabbler.Tracker.EndToEnd/` — Playwright tests over the running app
+
+## Before you run
+
+Choose the startup path that fits your workflow:
+
+- **Podman Compose** (recommended) — fully containerised SQL Server, Mailpit, Web and Api. One-time setup, then two `podman compose` commands.
+- **`dotnet run`** — connect to a local SQL Server (LocalDB or named instance) and run Mailpit separately.
+
+---
+
+### Podman Compose path
+
+The template ships a `docker/` folder with a split compose stack — infrastructure (SQL Server + Mailpit) runs persistently; the app stack rebuilds on demand.
+
+#### Prerequisites
+
+- Podman, with its machine running (`podman machine start`) on Windows and macOS, and Docker Compose v2 (`docker-compose`), which `podman compose` runs; Docker itself need not be running
+- Internet access on first build — the `Dabbler.*` platform packages restore from **nuget.org** (anonymous; no auth token). They are pinned to an exact preview version in the `.csproj` files, and the image build restores them inside the image. No local `packages/` feed or `pack-output/` copy step is required.
+
+#### Start
+
+```bash
+# 1. Copy the env template and set your SA password
+cp docker/.env.example docker/.env
+#   Edit docker/.env and replace the placeholder SA password with a strong value.
+
+# 2. Start the persistent infrastructure (SQL Server + Mailpit)
+podman compose -f docker/docker-compose.infra.yml up -d --wait
+
+# 3. Build and start the app services (restores Dabbler.* from nuget.org)
+podman compose -f docker/docker-compose.app.yml up --build -d --wait
+```
+
+`--wait` returns once the services are healthy, so the app stack finds SQL Server ready.
+
+Once up:
+
+| Service | URL |
+|---------|-----|
+| Web app | <http://localhost:5010> |
+| Web health | <http://localhost:5010/_health> |
+| Api | <http://localhost:5020> |
+| Api health | <http://localhost:5020/_health> |
+| Mailpit UI | <http://localhost:8025> |
+
+The compose files set `ASPNETCORE_ENVIRONMENT=Docker`, which activates `appsettings.Docker.json` inside the containers. That file overrides the connection string to point at the `db` container — no manual `appsettings.json` edits needed.
+
+Web runs `Database.MigrateAsync()` at startup, which creates the security tables, and seeds `admin@local.test` and one organization with the admin in it. Tracker's own tables come from the Api's migration, which you apply to the stack's database yourself: see [Business database migrations](#business-database-migrations).
+
+To sign in, navigate to <http://localhost:5010/login>, request a sign-in link for `admin@local.test`, then open the Mailpit UI to retrieve the link.
+
+#### Rebuild after code changes
+
+```bash
+podman compose -f docker/docker-compose.app.yml up --build -d --wait
+```
+
+#### Tear down
+
+```bash
+# Stop the app stack (keep infra up for the next run)
+podman compose -f docker/docker-compose.app.yml down
+
+# Stop everything including SQL Server and Mailpit
+podman compose -f docker/docker-compose.infra.yml down
+```
+
+---
+
+### `dotnet run` path
+
+#### 1. Database
+
+Update the connection string in `src/Dabbler.Tracker.Web/appsettings.json` to point to your SQL Server instance:
+
+```json
+"ConnectionStrings": {
+  "DefaultConnection": "Server=.;Database=Dabbler.Tracker_Dev;Trusted_Connection=True;TrustServerCertificate=True"
+}
+```
+
+The app runs `Database.MigrateAsync()` at startup to create the security schema and seeds `admin@local.test` with the SystemAdmin role. No manual `dotnet ef database update` is needed.
+
+#### 2. Email (magic-link sign-in)
+
+Start Mailpit (or MailHog) before running the app:
+
+```bash
+podman run -d -p 1025:1025 -p 8025:8025 docker.io/axllent/mailpit
+```
+
+Browse to <http://localhost:8025> to see delivered magic-link emails.
+
+#### 3. Seeded admin user
+
+On first run, the app seeds **admin@local.test** in the security database, and one organization, "Internal Operations", with the admin in it. Projects belong to an organization, and a project's PM can add anyone who is in the same one. To sign in:
+
+1. Navigate to `/login`
+2. Enter `admin@local.test`
+3. Click **Send sign-in link**
+4. Open Mailpit at <http://localhost:8025>, find the email, and click the link
+
+## Business database migrations
+
+Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+
+```bash
+# Once per clone: install the pinned dotnet-ef
+dotnet tool restore
+
+# Create or update the tables in the Api's DefaultConnection
+dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbContext
+
+# After changing an entity or its mapping: write the next migration
+dotnet ef migrations add <Name> --project src/Dabbler.Tracker.Api --context TrackerDbContext
+```
+
+`--context` is needed because the Api also registers Dabbler.Security's context.
+
+### The compose stack's database
+
+The Api's migration is applied to the stack's database as well, from the host. With the stack up, pass its connection string, with the SA password from `docker/.env`:
+
+```bash
+dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbContext --connection "Server=127.0.0.1,1433;Database=Dabbler.Tracker_Dev;User Id=sa;Password=<SA password>;TrustServerCertificate=True"
+```
+
+Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Windows. Repeat the command after adding a migration, or after removing the `Dabbler.Tracker-sqlserver-data` volume.
+
+## AI form drafting
+
+A PM or BA can have the form of a refinement round drafted: 3 to 7 questions about the work item, each guess at an answer flagged for a person to confirm. The item page links each round that is not sent yet to a page where they draft, edit, preview and save the form, and then send it. Nobody is sent a form that a person has not reviewed there.
+
+Sending publishes the form, asks each recipient to fill it in, and mails each their own link. It works once per round, while the item is in Clarify. When a link cannot be mailed, the page says so and can mail it again.
+
+The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}/draft`:
+
+- **`POST`** drafts the form with Claude Opus 5.6 through the Claude API. The Api reads the key from the `DABBLER_ANTHROPIC_API_KEY` environment variable only, so never put it in a file. Without it, the action answers 502 and says that drafting is not set up; everything else works.
+- **`PUT`** with `{"definition": <the .form.json>}` takes a draft that an outside agent wrote, and needs no Claude key.
+
+### Proposed revisions and approval
+
+Once someone has answered a round, a PM or BA opens it from the item page. Claude works out what the submitted answers change in the specification and the acceptance criteria, and the page shows each change with the answers behind it. The person approves the proposal, edits it first, or records that no change is needed. Only that decision changes the item: it approves the revision and closes the round. When the item was edited while people were answering, the answers are kept and the revision is proposed again, on the newer one.
+
+An item goes from Clarify to Develop only when every form of its undecided rounds is submitted, and its current revision is approved and has at least one acceptance criterion. An edit after the approval needs a new approval.
+
+The actions are at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}`: `GET` and `POST` on `/proposal`, and `POST` on `/approve` and `/no-change-needed`. `POST /proposal` needs the same key as drafting; `/no-change-needed` does not.
+
+### The key, and what is sent
+
+For the compose stack, set the variable in the shell that runs `podman compose`; for `dotnet run`, in the shell that runs the Api.
+
+What is sent to Anthropic is the item's title, type, summary, specification and acceptance criteria, the roles of the people to ask, the reasons, outcomes and submitted answers of earlier rounds, and the files of the item and of those answers. For a proposed revision it is the item's current text, the text that was asked about when that is another, the reason for the round, and its questions and submitted answers with the roles of those who gave them, without files. Names and addresses of the people asked are not added, but whatever people typed is sent as it is. At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name. Claude Opus 5.6 needs an Anthropic organization that allows 30-day data retention.
+
+## Handing work to dabbler
+
+For now the exchange is by hand, through the Api: a spec pack goes out, and the results come back. A PM, BA or developer of the project can do both, while the item is in Develop. No page offers it yet. The actions are at `api/projects/{projectId}/items/{number}`:
+
+- **`GET /spec-pack?repository=<where the work is to be done>`** is the pack as JSON, and **`GET /spec-pack/markdown?repository=...`** is the same pack to read. It has the approved revision, even when someone has edited the item since, with its acceptance criteria, the clarification answers it was built from, and links to the files of the item and of those answers. Nobody approves a task, so a task's pack has its current revision.
+- **`POST /development-runs`** imports the results of a run, and `GET` lists them. The import also shows in the item's timeline.
+
+```json
+{
+  "correlationId": "p7-REQ-12-r3",
+  "runId": "website-s24",
+  "repository": "acme/website",
+  "sessionNumbers": [24, 25],
+  "outcome": "Passed",
+  "verdictSummary": "Verified after 1 round",
+  "branch": "main",
+  "commitShas": ["78dd8ee"],
+  "changeSummary": "The list can be saved as a CSV file."
+}
+```
+
+`correlationId` comes from the spec pack and says which revision was developed. `runId` is a name you choose and keep for the run: an item takes each one once, and a run cannot be changed afterwards. `outcome` is `Passed`, when dabbler's checks and review passed, or `Failed`; `commitShas` may be empty.
+
+The links in a pack work for 7 days, for anyone who has them, without signing in. Export the pack again for new ones. They are signed with the key in `Signing.KeyDirectory` and point to `FormLinks.WebBaseUrl`.
+
+## Deployments and the moves that need them
+
+Tracker does not deploy anything: whatever does, or a person, records it. A PM, BA or developer of the project can do that with `POST api/projects/{projectId}/deployments`, and `GET` lists the project's deployments for every member, the latest first. No page offers it yet.
+
+```json
+{
+  "environment": "Test",
+  "url": "https://test.example.com",
+  "buildVersion": "1.4.2",
+  "commitSha": "78dd8ee",
+  "deployedAt": "2026-12-24T14:30:00-05:00",
+  "itemNumbers": [12, 40]
+}
+```
+
+`environment` is `Test` or `Production`. `itemNumbers` says which items have their work in the build, because Tracker has no repository to work that out from; the deployment shows in the timeline of each. `deployedAt` cannot be in the future. A deployment cannot be changed afterwards: record it again when something was wrong.
+
+A requirement or an issue needs these for three of its moves:
+
+| Move | What it needs |
+|------|---------------|
+| Develop to Verify | a passed development run of the approved revision, with commits, and a `Test` deployment that carries the item |
+| Verify to Deploy | testing of the latest `Test` deployment, with every round about it accepted (see below) |
+| Deploy to Done | a `Production` deployment that carries the item |
+
+Only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. A run counts from when it was imported, and a deployment from its `deployedAt`. Tasks need neither.
+
+## Testing what was deployed
+
+Once an item is in Verify, a PM or BA asks members of the project to test it with `POST api/projects/{projectId}/items/{number}/testing-rounds` and `{"recipientUserIds": [4, 9]}`. No page offers it yet. Each person is mailed a link to a testing form, which Tracker makes without AI from what is there already:
+
+- It says where the build is, and shows the `changeSummary` of the latest development run that passed.
+- It asks **Pass**, **Fail** or **Change request** for each acceptance criterion of the approved revision. Fail and Change request also need notes and a screenshot. The person attaches the image on the page around the form and writes its file name in the form; a name that no attached image has is refused.
+
+Each testing round is about one deployment: the latest `Test` deployment that carries the item since it last went to Develop. Its answers say nothing about a later one, so after a new deployment, ask again. `GET` on the same address lists the rounds for every member, each with its build, who was asked, when they answered, what did not pass, with the notes and a link to the screenshot that works for 7 days, and what was decided.
+
+### Signing a round off
+
+Once everyone who was asked has answered, a PM or BA signs the round off with `POST` on `/testing-rounds/{roundNumber}/sign-off` and `{"rowVersion": 7, "failuresGoTo": "Develop"}`. `rowVersion` is the item's, and `failuresGoTo` is needed only when a criterion failed. No page offers it yet. What happens follows from the answers:
+
+| What testing found | What signing off does |
+|--------------------|-----------------------|
+| Everything passed | accepts the round |
+| A Fail, with `"Develop"` | sends the item back to Develop, with what was found as the reason |
+| A Fail, with `"LinkedIssues"` | makes an issue of each failed criterion, linked to the item, and accepts the round |
+| A Change request | sends the item to Clarify, and opens a round there for the people who asked for the change; failures go back with it, or to their issues |
+
+Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others.
+
+## Deleting a person's data
+
+`DELETE api/users/{userId}/personal-data` on the Api deletes what identifies a person, for good. The person can do it themselves, and a SystemAdmin can do it for anyone; no page offers it yet.
+
+- **Overwritten:** their name and address in Dabbler.Security, in the tables' history too. They can no longer sign in, and everything they wrote stays, by "Deleted user".
+- **Deleted:** their roles, sign-in codes, external logins and MFA, their form links, and the drafts they never submitted, with the files.
+- **Kept:** submitted forms, with the address they were signed with, because a change would make the signature invalid; and their project memberships. If they were a project's only PM, give someone else the role first.
+
+The Api's database user needs the `ALTER` permission on the Dabbler.Security tables for this, because SQL Server deletes from a history table only while its table keeps no history.
+
+## NuGet packages & versions
+
+The `Dabbler.*` platform packages restore from **nuget.org** (anonymous read — no auth token in this repo or its CI). Each `Dabbler.*` reference is **pinned to the exact version of the `Dabbler.Templates` package that scaffolded this app** in the `.csproj` files — never a floating range — so restore is reproducible.
+
+**Upgrading:** bump every `Dabbler.*` `<PackageReference>` to the next published version in lockstep (all platform packages share one version), then `dotnet restore` and rebuild.
+
+### Offline restore (opt-in)
+
+The default `nuget.config` is feed-only. For an air-gapped build, create a local feed and pass an override config explicitly — do **not** commit it to git:
+
+```bash
+# On a machine that has the packages, populate a local feed
+mkdir packages
+cp <source>/Dabbler.*.nupkg packages/
+
+# Restore against an override config that adds the local source
+dotnet restore --configfile nuget.offline.config
+```
+
+where `nuget.offline.config` adds `<add key="local" value="./packages" />` alongside nuget.org. The populated `packages/` folder is already git-ignored (`*.nupkg`/`*.snupkg`).
+
+## Before you deploy to production
+
+Replace these settings in `src/Dabbler.Tracker.Web/appsettings.json` before any production deployment:
+
+| Setting | What to do |
+|---------|------------|
+| `DabblerSecurity.InternalApiKey` | Replace with a strong random key |
+| `DabblerSecurity.MfaEncryptionKey` | Replace with a securely-generated 32-byte base64 key |
+| `ConnectionStrings.DefaultConnection` | Use your production SQL Server |
+| `Email.SenderType` | Switch to `Smtp` and configure `Email.SmtpHost`, etc. |
+
+And these in `src/Dabbler.Tracker.Api/appsettings.json`:
+
+| Setting | What to do |
+|---------|------------|
+| `DabblerSecurity.InternalApiKey` | The same key as Web's |
+| `ConnectionStrings.DefaultConnection` | The same database as Web's |
+| `DabblerSecurity.Email` | Configure `SmtpHost`, `FromAddress`, etc.: the Api mails form links itself |
+| `FormLinks.WebBaseUrl` | The address people open Web at; form links and the file links of spec packs point to it |
+| `FormLinks.ValidDays` | How long a form link can be used, from 7 to 14 days (default 14) |
+| `Drafts.RetentionDays` | How many days after its last save an unsubmitted draft is deleted (default 180) |
+| `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms and file links there on first use; without it, their signatures can no longer be verified |
+| `Attachments.Directory` | A folder that is kept and backed up. The Api stores attachments there, in a folder for each organization |
+
+## What's included
+
+| Feature | Location |
+|---------|----------|
+| Magic-link sign-in | `src/Dabbler.Tracker.Web/Components/Pages/Login.razor` |
+| Security dashboard | `/admin/security` (Dabbler.Security.Blazor) |
+| Starter API host | `src/Dabbler.Tracker.Api/Program.cs` |
+| Shared contracts library | `src/Dabbler.Tracker.Shared/` |
+| Pinned form renderer | `src/Dabbler.Tracker.Web/wwwroot/renderer/index.html` |
+
+## The pinned renderer
+
+The form renderer is a copy of `renderer/index.html` from a tagged [html-json-form-app](https://github.com/darndestdabbler/html-json-form-app) release. Never edit the copy. To move to another release, clone html-json-form-app beside this repository, change the default of `-Tag` in `scripts/refresh-renderer.ps1`, and run:
+
+```bash
+pwsh scripts/refresh-renderer.ps1
+```
+
+The Api embeds the same file. On every submit it runs the renderer's own validation code, the text between the `BEGIN validation core` and `END validation core` lines, with [Jint](https://github.com/sebastienros/jint), and refuses answers that break the rules of the stored form version. A release without those lines fails the Api's tests.
+
+The cases in `tests/validation-parity-cases.json` hold the two to the same answers. `ValidationParityTests` runs them twice: in `Dabbler.Tracker.Tests` with Jint, and in `Dabbler.Tracker.EndToEnd` with the renderer in Chromium.
+
+## Running tests
+
+```bash
+dotnet test tests/Dabbler.Tracker.Tests/
+```
+
+Tests use `Dabbler.Platform.Stubs` for DI stub providers — no running app needed.
+
+### Browser tests
+
+`tests/Dabbler.Tracker.EndToEnd/` holds the Playwright tests. They drive the running app and read sign-in codes from Mailpit's HTTP API, so start both first. With the whole compose stack up, both are running: skip to step 3.
+
+```bash
+# 1. Mailpit, from the compose infra stack
+podman compose -f docker/docker-compose.infra.yml up -d --wait mail
+
+# 2. The Api and Web (Development, on ports 5020 and 5010), each in its own terminal
+dotnet run --project src/Dabbler.Tracker.Api --launch-profile http
+dotnet run --project src/Dabbler.Tracker.Web --launch-profile http
+
+# 3. Once, after the first build: Playwright's browser
+pwsh tests/Dabbler.Tracker.EndToEnd/bin/Debug/net10.0/playwright.ps1 install chromium
+
+# 4. The tests
+dotnet test tests/Dabbler.Tracker.EndToEnd/
+```
+
+`RendererBridgeTests` and `ValidationParityTests` need only step 3: they run the pinned renderer with files from disk, with no app or Mailpit running. To run one alone, add `--filter` and its name.
+
+`MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
+
+`TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

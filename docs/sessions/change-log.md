@@ -1,0 +1,188 @@
+## Session 1 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s1/`
+
+## Session 2 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s2/`
+
+## Session 3 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s3/`
+
+## Session 4 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s4/`
+
+## Session 4 verification — VERIFIED after 2 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s4/`
+
+## Session 5 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s5/`
+
+## Session 6 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s6/`
+
+## Session 7 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s7/`
+
+## Session 8 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s8/`
+
+## Session 9 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-argon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s9/`
+
+## Session 10 verification — VERIFIED after 2 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s10/`
+
+## Session 11 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s11/`
+
+## Session 12 verification — VERIFIED after 2 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s12/`
+
+## Session 13 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s13/`
+
+## Session 14 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s14/`
+
+## Session 15 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s15/`
+
+## Session 16 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s16/`
+
+## Session 17 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s17/`
+
+## Session 18 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s18/`
+
+## Session 19 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s19/`
+
+## Session 20 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s20/`
+
+## Session 21 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s21/`
+
+## Session 22 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s22/`
+
+## Session 23 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s23/`
+
+## Session 24 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s24/`
+
+## Session 25 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-neon (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s25/`
+
+## Session 26 verification — VERIFIED after 1 round(s)
+
+- Verifier: gemini-4-helium (google) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s26/`

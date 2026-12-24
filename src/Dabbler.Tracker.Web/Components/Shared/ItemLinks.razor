@@ -1,0 +1,102 @@
+@* The links between a work item and others of its project, which every member adds and removes. *@
+@inject TrackerApiClient Api
+
+<MudPaper Class="pa-4 mb-4">
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="links-error">@_error</MudAlert>
+    }
+    @if (_links.Count > 0)
+    {
+        <ul class="item-list mb-2" data-testid="links">
+            @foreach (var link in _links)
+            {
+                <li @key="link.Id" class="item-title">
+                    <span>
+                        @Label(link.Type, link.IsFromHere)
+                        <MudLink Href="@($"/projects/{ProjectId}/items/{link.Number}")">@link.Key @link.Title</MudLink>
+                        (@link.Stage)
+                    </span>
+                    <MudIconButton Icon="@Icons.Material.Filled.LinkOff" Size="Size.Small" Disabled="_busy"
+                                   OnClick="@(() => RunAsync(HttpMethod.Delete, $"{Url}/{link.Id}"))"
+                                   aria-label="@($"Remove the link to {link.Key}")" />
+                </li>
+            }
+        </ul>
+    }
+    <form @onsubmit="AddAsync" data-testid="add-link">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+            <MudSelect T="ItemLinkType" @bind-Value="_type" Label="This item" ToStringFunc="@(type => Label(type, true))"
+                       OuterClass="link-field" Disabled="_busy">
+                @foreach (var type in Enum.GetValues<ItemLinkType>())
+                {
+                    <MudSelectItem T="ItemLinkType" Value="type">@Label(type, true)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudNumericField T="int?" @bind-Value="_targetNumber" Label="Item number" HelperText="12 for REQ-12" Min="1"
+                             HideSpinButtons="true" Immediate="true" InputId="link-target" Class="link-field"
+                             Disabled="_busy" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Primary"
+                       Disabled="@(_busy || _targetNumber is null)">Add link</MudButton>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    private List<ItemLinkDto> _links = [];
+    private ItemLinkType _type = ItemLinkType.RelatesTo;
+    private int? _targetNumber;
+    private string? _error;
+    private bool _busy;
+
+    private string Url => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}/links";
+
+    protected override Task OnInitializedAsync() => RunAsync();
+
+    private async Task AddAsync()
+    {
+        if (await RunAsync(HttpMethod.Post, Url, new AddItemLinkRequest(_type, _targetNumber!.Value)))
+        {
+            _targetNumber = null;
+        }
+    }
+
+    /// <summary>Makes the change, if any, and reads the links again. False when the Api refused.</summary>
+    private async Task<bool> RunAsync(HttpMethod? change = null, string url = "", object? body = null)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (change is not null)
+            {
+                await Api.SendAsync(change, url, body);
+            }
+
+            _links = await Api.GetAsync<List<ItemLinkDto>>(Url);
+            return true;
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Label(ItemLinkType type, bool isFromHere) => (type, isFromHere) switch
+    {
+        (ItemLinkType.RelatesTo, _) => "Relates to",
+        (ItemLinkType.Duplicates, true) => "Duplicates",
+        (ItemLinkType.Duplicates, false) => "Is duplicated by",
+        (_, true) => "Blocks",
+        (_, false) => "Is blocked by"
+    };
+}
