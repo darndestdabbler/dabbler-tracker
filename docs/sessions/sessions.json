@@ -550,9 +550,9 @@
     {
       "number": 25,
       "title": "Deployments and their gates",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T14:01:38.373000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T14:13:01.829000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
