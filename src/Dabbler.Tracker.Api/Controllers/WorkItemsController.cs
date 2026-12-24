@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Dabbler.Api.Querying;
-using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -8,7 +7,6 @@ using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SharedWorkItemEventKind = Dabbler.Tracker.Shared.WorkItems.WorkItemEventKind;
 using SharedWorkItemResolution = Dabbler.Tracker.Shared.WorkItems.WorkItemResolution;
 using SharedWorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using SharedWorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
@@ -25,7 +23,7 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items")]
-public class WorkItemsController(TrackerDbContext db, DabblerSecurityDbContext security) : ControllerBase
+public class WorkItemsController(TrackerDbContext db) : ControllerBase
 {
     private static readonly ProjectRole[] PmOrBa = [ProjectRole.PM, ProjectRole.BA];
 
@@ -41,9 +39,16 @@ public class WorkItemsController(TrackerDbContext db, DabblerSecurityDbContext s
             return NotFound();
         }
 
+        var userId = User.UserId();
         var matching = db.WorkItems.AsNoTracking()
             .Where(i => i.ProjectId == projectId)
-            .ApplyGridCompositeFilter(ToFilter(query, User.UserId()));
+            .ApplyGridCompositeFilter(ToFilter(query, userId));
+        if (query.QuestionsForMe)
+        {
+            matching = matching.Where(i => db.Comments.Any(
+                c => c.WorkItemId == i.Id && c.AddressedToUserId == userId && c.AnsweredAtUtc == null));
+        }
+
         foreach (var tag in WorkItem.NormalizeTags(query.Tags ?? []))
         {
             matching = matching.Where(i => i.Tags.Contains(tag));
@@ -75,36 +80,6 @@ public class WorkItemsController(TrackerDbContext db, DabblerSecurityDbContext s
         }
 
         return await ToDtoAsync(item, ct);
-    }
-
-    /// <summary>What happened to the item, first to last.</summary>
-    [HttpGet("{number:int}/events")]
-    public async Task<ActionResult<IReadOnlyList<WorkItemEventDto>>> ListEvents(
-        int projectId, int number, CancellationToken ct)
-    {
-        if (await db.FindMembershipAsync(projectId, User, ct) is null
-            || await db.WorkItems.AsNoTracking().Include(i => i.Events)
-                .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct) is not { } item)
-        {
-            return NotFound();
-        }
-
-        var userIds = item.Events.Select(e => e.UserId).ToList();
-        var names = await security.AppUsers.AsNoTracking()
-            .Where(user => userIds.Contains(user.Id))
-            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
-
-        return item.Events
-            .OrderBy(e => e.Id)
-            .Select(e => new WorkItemEventDto(
-                Enum.Parse<SharedWorkItemEventKind>(e.Kind.ToString()),
-                e.UserId,
-                names[e.UserId],
-                e.AtUtc,
-                e.Reason,
-                ToShared(e.FromStage),
-                ToShared(e.ToStage)))
-            .ToList();
     }
 
     /// <summary>Creates an item with its first revision, last in the order of priority.</summary>
@@ -256,7 +231,7 @@ public class WorkItemsController(TrackerDbContext db, DabblerSecurityDbContext s
                 ?? NotNow(item.Resume(request.Reason, member.UserId, DateTime.UtcNow)),
             ct);
 
-    /// <summary>All that the query asks for but its tags, which a grid filter cannot look for in a collection.</summary>
+    /// <summary>What the query asks of the item's own columns. A grid filter cannot look for its tags or its questions.</summary>
     private static GridCompositeFilter ToFilter(WorkItemQuery query, int userId)
     {
         var filters = new List<GridQueryFilter>();

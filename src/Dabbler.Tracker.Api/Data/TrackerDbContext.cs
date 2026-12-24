@@ -41,6 +41,10 @@ public class TrackerDbContext(
 
     public DbSet<WorkItemEvent> WorkItemEvents => Set<WorkItemEvent>();
 
+    public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<ItemLink> ItemLinks => Set<ItemLink>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     // The query filters read these two again for each query.
@@ -186,14 +190,45 @@ public class TrackerDbContext(
                 SeesAllOrganizations || e.OrganizationId == ActiveOrganizationId);
         });
 
+        // No history: it would keep what a person deleted from the discussion.
+        modelBuilder.Entity<Comment>(comment =>
+        {
+            // An edit, or a second first reply, from a copy that is not
+            // answered yet cannot follow the answer.
+            comment.Property(c => c.AnsweredAtUtc).IsConcurrencyToken();
+            comment.HasOne<WorkItem>().WithMany().HasForeignKey(c => c.WorkItemId);
+            comment.HasMany(c => c.Replies).WithOne().HasForeignKey(c => c.ReplyToCommentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            comment.HasIndex(c => c.AddressedToUserId);
+            comment.HasIndex(c => c.OrganizationId);
+            comment.HasQueryFilter(c =>
+                SeesAllOrganizations || c.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<ItemLink>(link =>
+        {
+            KeepHistory(link, "ItemLinks");
+            link.Property(l => l.Type).HasConversion<string>().HasMaxLength(20);
+            // SQL Server allows only one cascading path between two tables.
+            link.HasOne<WorkItem>().WithMany().HasForeignKey(l => l.SourceItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            link.HasOne<WorkItem>().WithMany().HasForeignKey(l => l.TargetItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            link.HasIndex(l => new { l.SourceItemId, l.TargetItemId, l.Type }).IsUnique();
+            link.HasIndex(l => l.OrganizationId);
+            link.HasQueryFilter(l =>
+                SeesAllOrganizations || l.OrganizationId == ActiveOrganizationId);
+        });
+
         // No history: an attachment never changes, and history would keep the
-        // names of the files that were deleted with a draft.
+        // names of the files that were deleted with a draft or a comment.
         modelBuilder.Entity<Attachment>(attachment =>
         {
             attachment.Property(a => a.FileName).HasMaxLength(Attachment.MaxFileNameLength);
             attachment.Property(a => a.ContentType).HasMaxLength(100);
             attachment.Property(a => a.Sha256).HasMaxLength(64);
             attachment.HasOne<WorkItem>().WithMany().HasForeignKey(a => a.WorkItemId);
+            attachment.HasOne<Comment>().WithMany().HasForeignKey(a => a.CommentId);
             attachment.HasOne<FormResponse>().WithMany().HasForeignKey(a => a.FormResponseId);
             attachment.HasIndex(a => a.OrganizationId);
             attachment.HasQueryFilter(a =>

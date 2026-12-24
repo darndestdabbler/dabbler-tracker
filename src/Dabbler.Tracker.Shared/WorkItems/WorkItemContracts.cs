@@ -28,6 +28,9 @@ public record WorkItemQuery
     /// <summary>Only the items that the person who asks reported.</summary>
     public bool Mine { get; init; }
 
+    /// <summary>Only the items with a question to the person who asks that they have not answered.</summary>
+    public bool QuestionsForMe { get; init; }
+
     public WorkItemType? Type { get; init; }
 
     public WorkItemStage? Stage { get; init; }
@@ -74,16 +77,6 @@ public record WorkItemRevisionDto(
     DateTime CreatedAtUtc);
 
 public record AcceptanceCriterionDto(Guid Id, string Text);
-
-/// <summary>One entry of an item's history. The stages are those of a move, and null for every other kind.</summary>
-public record WorkItemEventDto(
-    WorkItemEventKind Kind,
-    int UserId,
-    string UserName,
-    DateTime AtUtc,
-    string? Reason,
-    WorkItemStage? FromStage,
-    WorkItemStage? ToStage);
 
 /// <summary>A criterion to save. Id is that of a criterion the item already has, and null for a new one.</summary>
 public record AcceptanceCriterionInput(Guid? Id, [Required] string Text);

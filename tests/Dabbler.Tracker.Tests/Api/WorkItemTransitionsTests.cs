@@ -33,12 +33,12 @@ public sealed class WorkItemTransitionsTests : IDisposable
         var events = await EventsAsync(developer, item);
         Assert.Equal(
             [
-                (WorkItemEventKind.Created, TrackerApiFactory.Developer, null, null, null),
-                (WorkItemEventKind.Transitioned, TrackerApiFactory.Pm, "Asked for often",
+                (TimelineEntryKind.Created, TrackerApiFactory.Developer, null, null, null),
+                (TimelineEntryKind.Transitioned, TrackerApiFactory.Pm, "Asked for often",
                     WorkItemStage.Backlog, WorkItemStage.Clarify),
-                (WorkItemEventKind.Transitioned, TrackerApiFactory.Developer, null,
+                (TimelineEntryKind.Transitioned, TrackerApiFactory.Developer, null,
                     WorkItemStage.Clarify, WorkItemStage.Develop),
-                (WorkItemEventKind.Transitioned, TrackerApiFactory.Developer, "A gap",
+                (TimelineEntryKind.Transitioned, TrackerApiFactory.Developer, "A gap",
                     WorkItemStage.Develop, WorkItemStage.Clarify)
             ],
             events.Select(e => (e.Kind, e.UserId, e.Reason, e.FromStage, e.ToStage)));
@@ -127,10 +127,10 @@ public sealed class WorkItemTransitionsTests : IDisposable
         await ReadAsync(await MoveAsync(client, item, WorkItemStage.Clarify));
         Assert.Equal(
             [
-                (WorkItemEventKind.Created, null),
-                (WorkItemEventKind.Deferred, "Next year"),
-                (WorkItemEventKind.Resumed, "It is next year"),
-                (WorkItemEventKind.Transitioned, null)
+                (TimelineEntryKind.Created, null),
+                (TimelineEntryKind.Deferred, "Next year"),
+                (TimelineEntryKind.Resumed, "It is next year"),
+                (TimelineEntryKind.Transitioned, null)
             ],
             (await EventsAsync(client, item)).Select(e => (e.Kind, e.Reason)));
     }
@@ -148,7 +148,7 @@ public sealed class WorkItemTransitionsTests : IDisposable
         item = await ReadAsync(await UnflagAsync(client, item, "unblock"));
         Assert.Null(item.BlockedReason);
         Assert.Equal(
-            [WorkItemEventKind.Created, WorkItemEventKind.Blocked, WorkItemEventKind.Unblocked],
+            [TimelineEntryKind.Created, TimelineEntryKind.Blocked, TimelineEntryKind.Unblocked],
             (await EventsAsync(client, item)).Select(e => e.Kind));
     }
 
@@ -198,7 +198,7 @@ public sealed class WorkItemTransitionsTests : IDisposable
         var responses = await TryEveryActionAsync(client, item);
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.NotFound, response.StatusCode));
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Url(item, "events"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Url(item, "timeline"))).StatusCode);
         Assert.Single(await EventsAsync(pm, item));
     }
 
@@ -284,8 +284,8 @@ public sealed class WorkItemTransitionsTests : IDisposable
         await UnflagAsync(client, item, "resume")
     ];
 
-    private async Task<List<WorkItemEventDto>> EventsAsync(HttpClient client, WorkItemDto item) =>
-        (await client.GetFromJsonAsync<List<WorkItemEventDto>>(Url(item, "events")))!;
+    private async Task<List<TimelineEntryDto>> EventsAsync(HttpClient client, WorkItemDto item) =>
+        (await client.GetFromJsonAsync<List<TimelineEntryDto>>(Url(item, "timeline")))!;
 
     private static async Task<WorkItemDto> ReadAsync(HttpResponseMessage response)
     {

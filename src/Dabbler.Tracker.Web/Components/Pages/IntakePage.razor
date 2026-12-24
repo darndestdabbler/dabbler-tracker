@@ -1,10 +1,8 @@
 @* Where a member of a project submits an issue or a requirement, with its files. *@
 @page "/projects/{ProjectId:int}/items/new"
 @attribute [DabblerPageAuthorize("/projects")]
-@implements IAsyncDisposable
 @inject TrackerApiClient Api
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
 
 <PageTitle>New issue or requirement — Dabbler.Tracker</PageTitle>
 
@@ -45,27 +43,7 @@
                           Disabled="@(_busy || _created is not null)" Class="mb-4" />
 
             <MudText Typo="Typo.h6" HtmlTag="h2">Files</MudText>
-            <div class="intake-files">
-                <label for="files">
-                    Paste a screenshot anywhere on this page, or choose images and an intake form's JSON file.
-                    At most @MaxFiles files of up to @AttachmentDownload.SizeLabel(AttachmentDto.MaxByteSize) each.
-                </label>
-                <InputFile @ref="_input" id="files" OnChange="AddFilesAsync" multiple disabled="@_busy"
-                           accept="image/png,image/jpeg,image/gif,image/webp,application/json,.json" />
-                @if (_files.Count > 0)
-                {
-                    <ul data-testid="files">
-                        @foreach (var file in _files)
-                        {
-                            <li @key="file">
-                                <span>@file.Name (@AttachmentDownload.SizeLabel(file.Content.Length))</span>
-                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Disabled="_busy"
-                                               OnClick="@(() => _files.Remove(file))" aria-label="@($"Remove {file.Name}")" />
-                            </li>
-                        }
-                    </ul>
-                }
-            </div>
+            <FilePicker @bind-Files="_files" @bind-Busy="_busy" @bind-Error="_error" />
 
             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
                        Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">
@@ -76,8 +54,6 @@
 }
 
 @code {
-    private const int MaxFiles = 10;
-
     [Parameter] public int ProjectId { get; set; }
 
     private ProjectDto? _project;
@@ -89,17 +65,10 @@
     private string _summary = "";
     private string _description = "";
 
-    // Read as soon as they are chosen: the browser forgets the files of one
-    // choice at the next.
-    private readonly List<ChosenFile> _files = [];
+    private List<FilePicker.ChosenFile> _files = [];
 
     // Set once the item is there, so that only its files are sent again.
     private WorkItemDto? _created;
-
-    private InputFile? _input;
-    private bool _listensForPaste;
-    private IJSObjectReference? _module;
-    private IJSObjectReference? _paste;
 
     private string ItemsUrl => $"{ApiRoutes.Projects}/{ProjectId}/items";
 
@@ -114,51 +83,6 @@
         catch (TrackerApiException ex)
         {
             _error = ex.Message;
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_listensForPaste || _input?.Element is not { } input) return;
-
-        _listensForPaste = true;
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/paste-files.js");
-        _paste = await _module.InvokeAsync<IJSObjectReference>("forwardPastedFiles", input);
-    }
-
-    private async Task AddFilesAsync(InputFileChangeEventArgs chosen)
-    {
-        _error = null;
-        if (_files.Count + chosen.FileCount > MaxFiles)
-        {
-            _error = $"At most {MaxFiles} files can be attached here.";
-            return;
-        }
-
-        _busy = true;
-        try
-        {
-            foreach (var file in chosen.GetMultipleFiles(MaxFiles))
-            {
-                if (file.Size > AttachmentDto.MaxByteSize)
-                {
-                    _error = $"{file.Name} is larger than {AttachmentDownload.SizeLabel(AttachmentDto.MaxByteSize)}.";
-                    continue;
-                }
-
-                var content = new byte[file.Size];
-                await using var stream = file.OpenReadStream(AttachmentDto.MaxByteSize);
-                await stream.ReadExactlyAsync(content);
-                _files.Add(new ChosenFile(file.Name, content));
-            }
-        }
-        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
-        {
-            _error = "A file could not be read. Choose it again.";
-        }
-        finally
-        {
-            _busy = false;
         }
     }
 
@@ -187,31 +111,5 @@
         {
             _busy = false;
         }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            if (_paste is not null)
-            {
-                await _paste.InvokeVoidAsync("dispose");
-                await _paste.DisposeAsync();
-            }
-
-            if (_module is not null) await _module.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The browser has gone, and the listener with it.
-        }
-    }
-
-    // A class, so that two files alike are still two files.
-    private sealed class ChosenFile(string name, byte[] content)
-    {
-        public string Name => name;
-
-        public byte[] Content => content;
     }
 }

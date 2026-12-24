@@ -31,6 +31,8 @@
     <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
         <MudSwitch T="bool" Label="My submissions" Color="Color.Primary" Value="Mine"
                    ValueChanged="@(on => Ask(new() { [nameof(Mine)] = on ? true : null }))" />
+        <MudSwitch T="bool" Label="Questions for me" Color="Color.Primary" Value="QuestionsForMe"
+                   ValueChanged="@(on => Ask(new() { [nameof(QuestionsForMe)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="Show deferred" Color="Color.Primary" Value="IncludeDeferred"
                    ValueChanged="@(on => Ask(new() { [nameof(IncludeDeferred)] = on ? true : null }))" />
     </MudStack>
@@ -135,6 +137,7 @@ else
     [SupplyParameterFromQuery] public string? PriorityTo { get; set; }
     [SupplyParameterFromQuery] public string[]? Tags { get; set; }
     [SupplyParameterFromQuery] public bool Mine { get; set; }
+    [SupplyParameterFromQuery] public bool QuestionsForMe { get; set; }
     [SupplyParameterFromQuery] public bool IncludeDeferred { get; set; }
 
     /// <summary>"list" for the list; the board otherwise.</summary>

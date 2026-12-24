@@ -18,7 +18,8 @@ namespace Dabbler.Tracker.Tests.Api;
 /// <summary>
 /// Tracker's database in SQLite, in memory, with two organizations that
 /// each have one project with one member, one form assigned to them, with its
-/// link and a draft of their answers, and one work item with an attachment.
+/// link and a draft of their answers, and one work item with an attachment and
+/// a comment.
 /// </summary>
 public sealed class TrackerDbFixture : IDisposable
 {
@@ -66,6 +67,9 @@ public sealed class TrackerDbFixture : IDisposable
         db.SaveChanges();
 
         db.AddRange(Attach(itemA, "a.form.json"), Attach(itemB, "b.form.json"));
+        db.AddRange(
+            Comment.Create(itemA, "About A", null, 10, DateTime.UtcNow),
+            Comment.Create(itemB, "About B", null, 20, DateTime.UtcNow));
         db.SaveChanges();
     }
 

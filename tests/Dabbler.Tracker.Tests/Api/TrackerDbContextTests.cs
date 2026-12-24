@@ -85,6 +85,65 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal((await db.WorkItems.SingleAsync()).Id, attachment.WorkItemId);
     }
 
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "About A")]
+    [InlineData(TrackerDbFixture.OrganizationB, "About B")]
+    public async Task Comments_InOneOrganization_LeaveOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var comment = Assert.Single(await db.Comments.ToListAsync());
+
+        Assert.Equal(expected, comment.Text);
+        Assert.Equal((await db.WorkItems.SingleAsync()).Id, comment.WorkItemId);
+    }
+
+    [Fact]
+    public async Task ItemLinks_AreSeenInTheirOrganizationOnly_AndOnlyOnce()
+    {
+        // Its own database, because it needs a second item.
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var item = await db.WorkItems.SingleAsync();
+        var other = WorkItem.Create(
+            own.ProjectA, WorkItemType.Issue, 2, 1, null, new WorkItemContent("Other", "", "", []), 10,
+            DateTime.UtcNow, out _)!;
+        db.Add(other);
+        await db.SaveChangesAsync();
+        db.Add(ItemLink.Create(item, other, ItemLinkType.Blocks, 10, DateTime.UtcNow, out _)!);
+        await db.SaveChangesAsync();
+
+        using var inB = own.CreateContext(TrackerDbFixture.OrganizationB);
+        using var nowhere = own.CreateContext(organizationId: null, BakedInRoles.User);
+        using var admin = own.CreateContext(TrackerDbFixture.OrganizationB, BakedInRoles.SystemAdmin);
+        Assert.Equal((item.Id, other.Id), (await db.ItemLinks.Select(l => new { l.SourceItemId, l.TargetItemId })
+            .ToListAsync()).Select(l => (l.SourceItemId, l.TargetItemId)).Single());
+        Assert.Empty(await inB.ItemLinks.ToListAsync());
+        Assert.Empty(await nowhere.ItemLinks.ToListAsync());
+        Assert.Single(await admin.ItemLinks.ToListAsync());
+
+        db.Add(ItemLink.Create(item, other, ItemLinkType.Blocks, 10, DateTime.UtcNow, out _)!);
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Comments_AnsweredFromAStaleCopy_AreRefused()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        first.Add(Comment.Create(await first.WorkItems.SingleAsync(), "Which one?", 11, 10, DateTime.UtcNow));
+        await first.SaveChangesAsync();
+        var question = await first.Comments.SingleAsync(c => c.AddressedToUserId == 11);
+        var stale = await second.Comments.SingleAsync(c => c.AddressedToUserId == 11);
+
+        question.Reply("This one", 11, DateTime.UtcNow, out _);
+        await first.SaveChangesAsync();
+        stale.Reply("That one", 11, DateTime.UtcNow, out _);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
     [Fact]
     public async Task Find_WithAnotherOrganizationsId_ReturnsNull()
     {
@@ -111,6 +170,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Empty(await db.WorkItemRevisions.ToListAsync());
         Assert.Empty(await db.WorkItemEvents.ToListAsync());
         Assert.Empty(await db.Attachments.ToListAsync());
+        Assert.Empty(await db.Comments.ToListAsync());
     }
 
     [Fact]
@@ -129,6 +189,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(2, await db.WorkItemRevisions.CountAsync());
         Assert.Equal(2, await db.WorkItemEvents.CountAsync());
         Assert.Equal(2, await db.Attachments.CountAsync());
+        Assert.Equal(2, await db.Comments.CountAsync());
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-@* One work item: what it asks for now, and what happened to it. *@
+@* One work item: what it asks for now, what happened to it, and what was said about it. *@
 @page "/projects/{ProjectId:int}/items/{Number:int}"
 @attribute [DabblerPageAuthorize("/projects")]
 @inject TrackerApiClient Api
@@ -67,7 +67,7 @@ else
         }
         else
         {
-            <ul class="item-criteria" data-testid="criteria">
+            <ul class="item-list" data-testid="criteria">
                 @foreach (var criterion in _item.CurrentRevision.AcceptanceCriteria)
                 {
                     <li @key="criterion.Id">@criterion.Text</li>
@@ -84,41 +84,18 @@ else
     {
         <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Attachments</MudText>
         <MudPaper Class="pa-4 mb-4">
-            <ul data-testid="attachments">
-                @foreach (var attachment in _attachments)
-                {
-                    <li @key="attachment.Id" class="item-title">
-                        <MudLink Href="@AttachmentDownload.Url(ProjectId, Number, attachment.Id)"
-                                 download="@attachment.FileName">@attachment.FileName</MudLink>
-                        (@AttachmentDownload.SizeLabel(attachment.ByteSize))
-                    </li>
-                }
-            </ul>
+            <AttachmentList ProjectId="ProjectId" Number="Number" Attachments="_attachments" />
         </MudPaper>
     }
 
-    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">History</MudText>
-    <MudSimpleTable data-testid="history">
-        <thead>
-            <tr>
-                <th scope="col">When</th>
-                <th scope="col">Who</th>
-                <th scope="col">What</th>
-                <th scope="col">Reason</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var happened in _events)
-            {
-                <tr>
-                    <td>@Format(happened.AtUtc)</td>
-                    <td>@happened.UserName</td>
-                    <td>@What(happened)</td>
-                    <td>@happened.Reason</td>
-                </tr>
-            }
-        </tbody>
-    </MudSimpleTable>
+    @* The key gives another item its own links and forms, without what was written for this one. *@
+    <div @key="Number">
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Links</MudText>
+        <ItemLinks ProjectId="ProjectId" Number="Number" />
+
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Timeline</MudText>
+        <ItemTimeline ProjectId="ProjectId" Number="Number" Entries="_timeline" OnChanged="LoadAsync" />
+    </div>
 }
 
 @code {
@@ -127,18 +104,20 @@ else
     [Parameter] public int Number { get; set; }
 
     private WorkItemDto? _item;
-    private List<WorkItemEventDto> _events = [];
+    private List<TimelineEntryDto> _timeline = [];
     private List<AttachmentDto> _attachments = [];
     private string? _error;
 
     // Not once only: the link to a task's parent stays on this page.
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         var url = $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
         try
         {
             var item = await Api.GetAsync<WorkItemDto>(url);
-            _events = await Api.GetAsync<List<WorkItemEventDto>>($"{url}/events");
+            _timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{url}/timeline");
             _attachments = await Api.GetAsync<List<AttachmentDto>>($"{url}/attachments");
             (_item, _error) = (item, null);
         }
@@ -164,11 +143,6 @@ else
         WorkItemResolution.CannotReproduce => "cannot reproduce",
         _ => resolution.ToString().ToLowerInvariant()
     };
-
-    private static string What(WorkItemEventDto happened) =>
-        happened.Kind == WorkItemEventKind.Transitioned
-            ? $"Moved from {happened.FromStage} to {happened.ToStage}"
-            : happened.Kind.ToString();
 
     private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
 }

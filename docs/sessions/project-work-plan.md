@@ -30,7 +30,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 16 | The pipeline and its history | no | 2026-12-24 |
 | 17 | The board and the list | no | 2026-12-24 |
 | 18 | Intake and attachments | no | 2026-12-24 |
-| 19 | Comments, item links and PII deletion | — | not declared |
+| 19 | Comments, item links and PII deletion | no | 2026-12-24 |
 | 20 | Refinement rounds | — | not declared |
 | 21 | AI form drafting | — | not declared |
 | 22 | Review and send | — | not declared |
@@ -168,3 +168,14 @@ Show a project's work items on a board and in a list, and one item on a page of 
 **Releasable: no.**
 
 Add attachments and the intake page. An Attachment is a file that belongs to one work item or to one form response: its metadata (name, MIME type, size, SHA-256, who added it and when) is in the database under the organization, and its bytes are behind IAttachmentStore, whose file-system implementation keeps them in a folder for each organization. The Api accepts images and form JSON files of up to 10 MB, tells the type from the bytes and not from what the sender says, and lets only the people who may see the item or the response download the file. Any member of the project adds a file to an item; the person who answers a form adds one to their draft, and the draft purge deletes those files with the draft. Web gets an intake page, where a member submits an issue or a requirement, pastes or uploads screenshots, and attaches an intake form's JSON; the item page lists the item's files for download, because otherwise nobody could see what was submitted. The link to a comment comes with Comment itself in session 19, whose section of the session plan is amended to say so.
+
+### Session 19 — Comments, item links and PII deletion
+
+**Releasable: no.**
+
+Add comments, directed questions, links between items, one timeline, and the deletion of a person's personal data. A Comment is Markdown text on a work item, with files if it needs them. Any member of the project adds one; its author edits or deletes it, until it is a question with a reply, or a reply. A comment addressed to one member of the project is a question, and that person's first reply answers it. A question changes nothing on the item, and the list gets a "Questions for me" filter. An ItemLink says that one item duplicates, relates to or blocks another item of the same project, is seen from both, and changes neither. One Api read endpoint gives the item's timeline, which merges comments and events in time order; it replaces the events endpoint, and the item page shows it in place of the history. The item page also gets what is needed to use all this: a form to comment, ask and reply, and the links. PII deletion is ported from form-portal as one Api action, for the person themselves or a SystemAdmin: the name and the address in Dabbler.Security are overwritten, in the tables' history too, sign-in data, form links and unsubmitted drafts are deleted, and signed submissions stay as they are, because changing them would break their signatures.
+
+**Amended after acceptance:**
+
+- 2026-12-24 — step 'item-timeline': its files: The list of files on the item page is now shown for each comment too, so it became AttachmentList.razor instead of being written twice. (claude-code (anthropic, claude-opus-5-6))
+- 2026-12-24 — step 'links-on-the-item-page': its files: In the browser the bullets of the file list hung outside its card, so AttachmentList.razor takes the page's list style too. (claude-code (anthropic, claude-opus-5-6))

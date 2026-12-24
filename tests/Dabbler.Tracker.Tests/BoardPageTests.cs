@@ -92,6 +92,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     [Theory]
     [InlineData("Show deferred", "?IncludeDeferred=True")]
     [InlineData("My submissions", "?Mine=True")]
+    [InlineData("Questions for me", "?QuestionsForMe=True")]
     public async Task ASwitch_AsksTheApiAgain_UntilItIsTurnedOff(string label, string query)
     {
         var page = RenderPage();

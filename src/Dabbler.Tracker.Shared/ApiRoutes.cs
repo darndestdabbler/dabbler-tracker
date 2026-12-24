@@ -7,7 +7,8 @@ public static class ApiRoutes
     /// A project's own actions are at /{projectId}, its members at
     /// /{projectId}/members, its forms at /{projectId}/forms, and its work
     /// items at /{projectId}/items/{number}, each with its files at
-    /// /attachments/{id} below it.
+    /// /attachments/{id}, its comments at /comments/{id}, its links at
+    /// /links/{id}, and its events and comments together at /timeline below it.
     /// </summary>
     public const string Projects = "api/projects";
 
@@ -20,6 +21,9 @@ public static class ApiRoutes
 
     /// <summary>/redeem and /request-own, which need no signed-in user.</summary>
     public const string FormLinks = "api/form-links";
+
+    /// <summary>What identifies a person is deleted at /{userId}/personal-data.</summary>
+    public const string Users = "api/users";
 }
 
 /// <summary>Request headers of Tracker's own, beside Dabbler.Security's.</summary>

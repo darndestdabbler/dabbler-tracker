@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
-/// The files of a work item, for every member of its project, and those of a
-/// form response, for the person who answers.
+/// The files of a work item and of its comments, for every member of its
+/// project, and those of a form response, for the person who answers.
 /// </summary>
 [ApiController]
 public class AttachmentsController(TrackerDbContext db, IAttachmentStore store) : ControllerBase
@@ -20,10 +20,13 @@ public class AttachmentsController(TrackerDbContext db, IAttachmentStore store) 
     private const string ItemAttachments =
         ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/attachments";
 
+    private const string CommentAttachments =
+        ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/comments/{commentId:int}/attachments";
+
     private const string ResponseAttachments =
         ApiRoutes.FormAssignments + "/{assignmentId:int}/response/attachments";
 
-    /// <summary>The item's files, first to last.</summary>
+    /// <summary>The item's own files, first to last, without those of its comments.</summary>
     [HttpGet(ItemAttachments)]
     public async Task<ActionResult<IReadOnlyList<AttachmentDto>>> ListForItem(
         int projectId, int number, CancellationToken ct)
@@ -59,11 +62,44 @@ public class AttachmentsController(TrackerDbContext db, IAttachmentStore store) 
         return await StoreAsync(attachment, content, error, ct);
     }
 
+    /// <summary>A file of the item or of one of its comments.</summary>
     [HttpGet(ItemAttachments + "/{id:int}")]
     public async Task<ActionResult> DownloadFromItem(int projectId, int number, int id, CancellationToken ct) =>
         await FindItemAsync(projectId, number, ct) is { } item
-            ? Download(await db.Attachments.SingleOrDefaultAsync(a => a.Id == id && a.WorkItemId == item.Id, ct))
+            ? Download(await db.Attachments.SingleOrDefaultAsync(
+                a => a.Id == id && (a.WorkItemId == item.Id
+                    || db.Comments.Any(c => c.Id == a.CommentId && c.WorkItemId == item.Id)),
+                ct))
             : NotFound();
+
+    /// <summary>Adds a file to the caller's own comment.</summary>
+    [HttpPost(CommentAttachments)]
+    public async Task<ActionResult<AttachmentDto>> AddToComment(
+        int projectId, int number, int commentId, IFormFile file, CancellationToken ct)
+    {
+        if (await FindItemAsync(projectId, number, ct) is not { } item
+            || await db.Comments.SingleOrDefaultAsync(
+                c => c.Id == commentId && c.WorkItemId == item.Id, ct) is not { } comment)
+        {
+            return NotFound();
+        }
+
+        if (comment.UserId != User.UserId())
+        {
+            return Problem(
+                "Only the person who wrote a comment can add a file to it.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        if (await ReadAsync(file, ct) is not { } content)
+        {
+            return TooLarge();
+        }
+
+        var attachment = Attachment.ForComment(
+            comment, file.FileName, content, User.UserId(), DateTime.UtcNow, out var error);
+        return await StoreAsync(attachment, content, error, ct);
+    }
 
     /// <summary>Adds a file to the answers, once they are saved and until they are submitted.</summary>
     [HttpPost(ResponseAttachments)]

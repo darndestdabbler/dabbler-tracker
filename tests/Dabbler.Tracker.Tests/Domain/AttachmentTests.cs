@@ -33,6 +33,18 @@ public sealed class AttachmentTests
     }
 
     [Fact]
+    public void ForComment_DescribesTheFile_UnderTheCommentsOrganization()
+    {
+        var comment = Comment.Create(Item, "See the picture", null, 10, Now);
+
+        var attachment = Attachment.ForComment(comment, "screen.png", Png, 10, Now, out _)!;
+
+        Assert.Equal(
+            (3, null, comment.Id, null),
+            (attachment.OrganizationId, attachment.WorkItemId, attachment.CommentId, attachment.FormResponseId));
+    }
+
+    [Fact]
     public void ForFormResponse_DescribesTheFile_UnderTheResponsesOrganization()
     {
         var form = new FormDefinition { OrganizationId = 4, ProjectId = 1, Name = "Feedback" };

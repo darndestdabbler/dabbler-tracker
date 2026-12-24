@@ -6,8 +6,8 @@ using Dabbler.Tracker.Domain.WorkItems;
 namespace Dabbler.Tracker.Domain.Attachments;
 
 /// <summary>
-/// What is known about a file that someone added to a work item or to a form
-/// response. Its bytes are kept elsewhere, at <see cref="StoragePath"/>.
+/// What is known about a file that someone added to a work item, to a comment
+/// or to a form response. Its bytes are kept elsewhere, at <see cref="StoragePath"/>.
 /// </summary>
 public class Attachment
 {
@@ -19,13 +19,16 @@ public class Attachment
 
     public int Id { get; private init; }
 
-    /// <summary>The organization of the item or the response.</summary>
+    /// <summary>The organization of the item, the comment or the response.</summary>
     public int OrganizationId { get; private init; }
 
-    /// <summary>The item the file belongs to; null when it belongs to a response.</summary>
+    /// <summary>The item the file belongs to; null when it belongs to a comment or a response.</summary>
     public int? WorkItemId { get; private init; }
 
-    /// <summary>The response the file belongs to; null when it belongs to an item.</summary>
+    /// <summary>The comment the file belongs to; null when it belongs to an item or a response.</summary>
+    public int? CommentId { get; private init; }
+
+    /// <summary>The response the file belongs to; null when it belongs to an item or a comment.</summary>
     public int? FormResponseId { get; private init; }
 
     public string FileName { get; private init; } = "";
@@ -52,16 +55,22 @@ public class Attachment
     /// <summary>The file as an attachment of the item, or null and the reason.</summary>
     public static Attachment? ForWorkItem(
         WorkItem item, string fileName, byte[] content, int userId, DateTime uploadedAtUtc, out string? error) =>
-        Create(item.OrganizationId, item.Id, null, fileName, content, userId, uploadedAtUtc, out error);
+        Create(item.OrganizationId, item.Id, null, null, fileName, content, userId, uploadedAtUtc, out error);
+
+    /// <summary>The file as an attachment of the comment, or null and the reason.</summary>
+    public static Attachment? ForComment(
+        Comment comment, string fileName, byte[] content, int userId, DateTime uploadedAtUtc, out string? error) =>
+        Create(comment.OrganizationId, null, comment.Id, null, fileName, content, userId, uploadedAtUtc, out error);
 
     /// <summary>The file as an attachment of the response, or null and the reason.</summary>
     public static Attachment? ForFormResponse(
         FormResponse response, string fileName, byte[] content, int userId, DateTime uploadedAtUtc, out string? error) =>
-        Create(response.OrganizationId, null, response.Id, fileName, content, userId, uploadedAtUtc, out error);
+        Create(response.OrganizationId, null, null, response.Id, fileName, content, userId, uploadedAtUtc, out error);
 
     private static Attachment? Create(
         int organizationId,
         int? workItemId,
+        int? commentId,
         int? formResponseId,
         string fileName,
         byte[] content,
@@ -84,6 +93,7 @@ public class Attachment
         {
             OrganizationId = organizationId,
             WorkItemId = workItemId,
+            CommentId = commentId,
             FormResponseId = formResponseId,
             FileName = name,
             ContentType = contentType!,

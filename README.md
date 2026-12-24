@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions and history, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments and links, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -138,6 +138,16 @@ dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbC
 ```
 
 Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Windows. Repeat the command after adding a migration, or after removing the `Dabbler.Tracker-sqlserver-data` volume.
+
+## Deleting a person's data
+
+`DELETE api/users/{userId}/personal-data` on the Api deletes what identifies a person, for good. The person can do it themselves, and a SystemAdmin can do it for anyone; no page offers it yet.
+
+- **Overwritten:** their name and address in Dabbler.Security, in the tables' history too. They can no longer sign in, and everything they wrote stays, by "Deleted user".
+- **Deleted:** their roles, sign-in codes, external logins and MFA, their form links, and the drafts they never submitted, with the files.
+- **Kept:** submitted forms, with the address they were signed with, because a change would make the signature invalid; and their project memberships. If they were a project's only PM, give someone else the role first.
+
+The Api's database user needs the `ALTER` permission on the Dabbler.Security tables for this, because SQL Server deletes from a history table only while its table keeps no history.
 
 ## NuGet packages & versions
 

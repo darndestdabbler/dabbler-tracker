@@ -33,6 +33,9 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int>("ByteSize")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CommentId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -67,6 +70,8 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CommentId");
 
                     b.HasIndex("FormResponseId");
 
@@ -479,6 +484,117 @@ namespace Dabbler.Tracker.Api.Migrations
                             }));
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.Comment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AddressedToUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AnsweredAtUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EditedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ReplyToCommentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddressedToUserId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ReplyToCommentId");
+
+                    b.HasIndex("WorkItemId");
+
+                    b.ToTable("Comments");
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.ItemLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.Property<int>("TargetItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("TargetItemId");
+
+                    b.HasIndex("SourceItemId", "TargetItemId", "Type")
+                        .IsUnique();
+
+                    b.ToTable("ItemLinks", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("ItemLinks", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
                 {
                     b.Property<int>("Id")
@@ -668,6 +784,10 @@ namespace Dabbler.Tracker.Api.Migrations
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.Attachments.Attachment", b =>
                 {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.Comment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId");
+
                     b.HasOne("Dabbler.Tracker.Domain.Forms.FormResponse", null)
                         .WithMany()
                         .HasForeignKey("FormResponseId");
@@ -731,6 +851,35 @@ namespace Dabbler.Tracker.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.Comment", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.Comment", null)
+                        .WithMany("Replies")
+                        .HasForeignKey("ReplyToCommentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.ItemLink", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("SourceItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("TargetItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
                 {
                     b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
@@ -787,6 +936,11 @@ namespace Dabbler.Tracker.Api.Migrations
                         });
 
                     b.Navigation("AcceptanceCriteria");
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.Comment", b =>
+                {
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>

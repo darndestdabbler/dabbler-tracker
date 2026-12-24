@@ -7,6 +7,7 @@ using Dabbler.Tracker.Api;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.Users;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -59,6 +60,8 @@ builder.Services.AddOptions<AttachmentOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddSingleton<IAttachmentStore, FileSystemAttachmentStore>();
+
+builder.Services.AddScoped<PiiDeletionService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();

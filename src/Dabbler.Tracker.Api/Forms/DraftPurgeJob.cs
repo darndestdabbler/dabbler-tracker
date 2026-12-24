@@ -51,16 +51,7 @@ public sealed class DraftPurgeJob(
         var drafts = db.FormResponses.IgnoreQueryFilters()
             .Where(r => r.Status == FormResponseStatus.Draft && r.SavedAtUtc < oldest);
 
-        // The bytes first, and the rows that name them last, so that the next
-        // run finds whatever one that fails halfway leaves behind.
-        var attachments = await db.Attachments.IgnoreQueryFilters()
-            .Where(a => drafts.Any(draft => draft.Id == a.FormResponseId))
-            .ToListAsync(ct);
-        attachments.ForEach(attachment => store.Delete(attachment.StoragePath));
-        db.RemoveRange(attachments);
-        await db.SaveChangesAsync(ct);
-
-        var deleted = await drafts.ExecuteDeleteAsync(ct);
+        var deleted = await db.DeleteDraftsAsync(drafts, store, ct);
         logger.LogInformation("Deleted {Count} drafts last saved before {Oldest:O}.", deleted, oldest);
     }
 }
