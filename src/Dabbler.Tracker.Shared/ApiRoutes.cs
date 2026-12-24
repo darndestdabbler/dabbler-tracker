@@ -1,0 +1,39 @@
+namespace Dabbler.Tracker.Shared;
+
+/// <summary>Where the Api's actions are, relative to its base URL.</summary>
+public static class ApiRoutes
+{
+    /// <summary>
+    /// A project's own actions are at /{projectId}, its members at
+    /// /{projectId}/members, its forms at /{projectId}/forms, and its work
+    /// items at /{projectId}/items/{number}, each with its files at
+    /// /attachments/{id}, its comments at /comments/{id}, its links at
+    /// /links/{id}, its refinement rounds at /rounds, each with its draft
+    /// form at /{roundNumber}/draft and sent at /{roundNumber}/send, and its
+    /// events and comments together at /timeline below it.
+    /// </summary>
+    public const string Projects = "api/projects";
+
+    /// <summary>
+    /// One assignment, for the person it asks, is at /{assignmentId}; they
+    /// answer it at /{assignmentId}/response/save-draft and /submit, and add
+    /// files to their draft at /{assignmentId}/response/attachments.
+    /// </summary>
+    public const string FormAssignments = "api/form-assignments";
+
+    /// <summary>/redeem and /request-own, which need no signed-in user.</summary>
+    public const string FormLinks = "api/form-links";
+
+    /// <summary>What identifies a person is deleted at /{userId}/personal-data.</summary>
+    public const string Users = "api/users";
+}
+
+/// <summary>Request headers of Tracker's own, beside Dabbler.Security's.</summary>
+public static class ApiHeaders
+{
+    /// <summary>
+    /// Sent for a session that a form link opened: the one assignment the
+    /// Api lets it reach.
+    /// </summary>
+    public const string FormAssignmentId = "X-Form-Assignment-Id";
+}
