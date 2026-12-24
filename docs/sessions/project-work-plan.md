@@ -41,7 +41,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 27 | Sign-off and the MVP loop | no | 2026-12-24 |
 | 28 | The hand-over script | no | 2026-12-24 |
 | 29 | Packaging | no | 2026-12-24 |
-| 30 | Release 0.1.0 (release: 0.1.0) | — | not declared |
+| 30 | Release 0.1.0 (release: 0.1.0) | yes | 2026-12-24 |
 | 31 | Project API tokens | — | not declared |
 | 32 | The dabbler endpoints | — | not declared |
 | 33 | Mid-session clarification and notifications | — | not declared |
@@ -248,3 +248,9 @@ Write scripts/handover.ps1, which takes an output folder and a version and runs 
 **Releasable: no.**
 
 Write the packaging block in dabbler.yaml and change nothing else. The person named the feed: the folder D:\Releases\dabbler-tracker, which takes no credential. The framework pushes every file a pack leaves in {output} on its own, by full path, so a loose site folder would lose its layout on the way to the feed. The pack therefore runs scripts/handover.ps1 with {version} into the step's scratch folder and zips the result into {output} as dabbler-tracker-{version}.zip, and the push copies that one zip to the feed. handover.ps1 itself is unchanged, and nothing is published in this session.
+
+### Session 30 — Release 0.1.0 (release: 0.1.0)
+
+**Releasable: yes.**
+
+Release 0.1.0: the framework packs and publishes what is on the trunk.

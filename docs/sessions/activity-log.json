@@ -284,6 +284,13 @@
       "dateTime": "2026-12-24T17:35:10.897000-05:00",
       "task": "Write the packaging block in dabbler.yaml and change nothing else. The person named the feed: the folder D:\\Releases\\dabbler-tracker, which takes no credential. The framework pushes every file a pack leaves in {output} on its own, by full path, so a loose site folder would lose its layout on the way to the feed. The pack therefore runs scripts/handover.ps1 with {version} into the step's scratch folder and zips the result into {output} as dabbler-tracker-{version}.zip, and the push copies that one zip to the feed. handover.ps1 itself is unchanged, and nothing is published in this session.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 30,
+      "dateTime": "2026-12-24T17:42:06.621000-05:00",
+      "task": "Release 0.1.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }
