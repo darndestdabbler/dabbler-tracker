@@ -574,9 +574,9 @@
     {
       "number": 26,
       "title": "Testing forms",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T14:46:21.355000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T15:05:18.637000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
