@@ -424,6 +424,127 @@ namespace Dabbler.Tracker.Api.Migrations
                             }));
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentRevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ParentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PriorityRank")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReporterUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.PrimitiveCollection<string>("Tags")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ParentItemId");
+
+                    b.HasIndex("ProjectId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("WorkItems", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("WorkItems", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SpecificationMarkdown")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("WorkItemId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("WorkItemRevisions");
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormAssignment", b =>
                 {
                     b.HasOne("Dabbler.Tracker.Domain.Forms.FormVersion", null)
@@ -476,6 +597,60 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("ParentItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Dabbler.Tracker.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany("Revisions")
+                        .HasForeignKey("WorkItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Dabbler.Tracker.Domain.WorkItems.AcceptanceCriterion", "AcceptanceCriteria", b1 =>
+                        {
+                            b1.Property<int>("WorkItemRevisionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<Guid>("Id");
+
+                            b1.Property<string>("Text")
+                                .IsRequired();
+
+                            b1.HasKey("WorkItemRevisionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("WorkItemRevisions");
+
+                            b1
+                                .ToJson("AcceptanceCriteria")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkItemRevisionId");
+                        });
+
+                    b.Navigation("AcceptanceCriteria");
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
+                {
+                    b.Navigation("Revisions");
                 });
 #pragma warning restore 612, 618
         }

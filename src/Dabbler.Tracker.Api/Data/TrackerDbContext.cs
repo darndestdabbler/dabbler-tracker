@@ -3,6 +3,7 @@ using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -32,6 +33,10 @@ public class TrackerDbContext(
     public DbSet<FormLink> FormLinks => Set<FormLink>();
 
     public DbSet<FormResponse> FormResponses => Set<FormResponse>();
+
+    public DbSet<WorkItem> WorkItems => Set<WorkItem>();
+
+    public DbSet<WorkItemRevision> WorkItemRevisions => Set<WorkItemRevision>();
 
     // The query filters read these two again for each query.
 
@@ -128,6 +133,34 @@ public class TrackerDbContext(
             response.HasIndex(r => r.FormAssignmentId).IsUnique();
             response.HasIndex(r => r.OrganizationId);
             response.HasQueryFilter(r =>
+                SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<WorkItem>(item =>
+        {
+            KeepHistory(item, "WorkItems");
+            item.Property(i => i.Type).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.Title).HasMaxLength(200);
+            // The item counts its own changes: SQLite has no rowversion column.
+            item.Property(i => i.RowVersion).IsConcurrencyToken();
+            item.Ignore(i => i.CurrentRevision);
+            item.HasOne<Project>().WithMany().HasForeignKey(i => i.ProjectId);
+            item.HasOne<WorkItem>().WithMany().HasForeignKey(i => i.ParentItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            item.HasMany(i => i.Revisions).WithOne().HasForeignKey(r => r.WorkItemId);
+            item.HasIndex(i => new { i.ProjectId, i.Number }).IsUnique();
+            item.HasIndex(i => i.OrganizationId);
+            item.HasQueryFilter(i =>
+                SeesAllOrganizations || i.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: a revision never changes.
+        modelBuilder.Entity<WorkItemRevision>(revision =>
+        {
+            revision.OwnsMany(r => r.AcceptanceCriteria, criterion => criterion.ToJson());
+            revision.HasIndex(r => new { r.WorkItemId, r.RevisionNumber }).IsUnique();
+            revision.HasIndex(r => r.OrganizationId);
+            revision.HasQueryFilter(r =>
                 SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
         });
     }

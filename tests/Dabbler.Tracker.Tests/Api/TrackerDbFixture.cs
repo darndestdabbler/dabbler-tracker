@@ -7,6 +7,7 @@ using Dabbler.Security.Services;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -15,8 +16,8 @@ namespace Dabbler.Tracker.Tests.Api;
 
 /// <summary>
 /// Tracker's database in SQLite, in memory, with two organizations that
-/// each have one project with one member and one form assigned to them, with
-/// its link and a draft of their answers.
+/// each have one project with one member, one form assigned to them, with its
+/// link and a draft of their answers, and one work item.
 /// </summary>
 public sealed class TrackerDbFixture : IDisposable
 {
@@ -57,6 +58,9 @@ public sealed class TrackerDbFixture : IDisposable
 
         AssignmentA = AddAssignedForm(db, ProjectA, "Form A", MemberA.UserId);
         AssignmentB = AddAssignedForm(db, ProjectB, "Form B", MemberB.UserId);
+
+        db.AddRange(CreateItem(ProjectA, "Item A"), CreateItem(ProjectB, "Item B"));
+        db.SaveChanges();
     }
 
     public Project ProjectA { get; }
@@ -94,6 +98,17 @@ public sealed class TrackerDbFixture : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+
+    private static WorkItem CreateItem(Project project, string title) => WorkItem.Create(
+        project,
+        WorkItemType.Requirement,
+        number: 1,
+        priorityRank: 1,
+        parent: null,
+        new WorkItemContent(title, "", "", [(null, "Works")]),
+        reporterUserId: 10,
+        DateTime.UtcNow,
+        out _)!;
 
     private static FormAssignment AddAssignedForm(TrackerDbContext db, Project project, string name, int userId)
     {

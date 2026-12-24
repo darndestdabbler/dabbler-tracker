@@ -19,6 +19,9 @@
     <!-- UI -->
     <PackageReference Include="MudBlazor" Version="9.12.0" />
 
+    <!-- Renders the Markdown of specifications and comments -->
+    <PackageReference Include="Markdig" Version="1.6.0" />
+
     <!-- Data -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
   </ItemGroup>

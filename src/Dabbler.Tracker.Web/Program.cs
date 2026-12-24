@@ -1,5 +1,6 @@
 using System.Globalization;
 using Dabbler.Tracker.Web.Data;
+using Dabbler.Tracker.Web.Services;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Blazor.Extensions;
 using Dabbler.Security.Options;
@@ -80,6 +81,7 @@ builder.Services.AddHttpClient("TrackerApi", client =>
 }).AddHttpMessageHandler<UserIdentityHandler>()
   .AddHttpMessageHandler<FormLinkSessionHandler>();
 builder.Services.AddScoped<TrackerApiClient>();
+builder.Services.AddSingleton<MarkdownService>();
 
 var app = builder.Build();
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -54,6 +55,21 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(assignment.Id, response.FormAssignmentId);
     }
 
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "Item A")]
+    [InlineData(TrackerDbFixture.OrganizationB, "Item B")]
+    public async Task WorkItems_InOneOrganization_LeaveOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var item = Assert.Single(await db.WorkItems.ToListAsync());
+        var revision = Assert.Single(await db.WorkItemRevisions.ToListAsync());
+
+        Assert.Equal(expected, item.Title);
+        Assert.Equal(item.Id, revision.WorkItemId);
+        Assert.Equal("Works", Assert.Single(revision.AcceptanceCriteria).Text);
+    }
+
     [Fact]
     public async Task Find_WithAnotherOrganizationsId_ReturnsNull()
     {
@@ -76,6 +92,8 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Empty(await db.FormAssignments.ToListAsync());
         Assert.Empty(await db.FormLinks.ToListAsync());
         Assert.Empty(await db.FormResponses.ToListAsync());
+        Assert.Empty(await db.WorkItems.ToListAsync());
+        Assert.Empty(await db.WorkItemRevisions.ToListAsync());
     }
 
     [Fact]
@@ -90,6 +108,8 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(2, await db.FormAssignments.CountAsync());
         Assert.Equal(2, await db.FormLinks.CountAsync());
         Assert.Equal(2, await db.FormResponses.CountAsync());
+        Assert.Equal(2, await db.WorkItems.CountAsync());
+        Assert.Equal(2, await db.WorkItemRevisions.CountAsync());
     }
 
     [Fact]
@@ -106,6 +126,33 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         stale.SaveDraft(answers.RootElement, stale.SavedAtUtc.AddMinutes(2));
 
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task WorkItems_SavedFromAStaleCopy_AreRefused()
+    {
+        using var first = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        var item = await first.WorkItems.SingleAsync();
+        var stale = await second.WorkItems.SingleAsync();
+
+        item.SetTags(["ui"]);
+        await first.SaveChangesAsync();
+        stale.SetTags(["reports"]);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task WorkItems_WithANumberTheirProjectAlreadyHas_AreRefused()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+
+        db.Add(WorkItem.Create(
+            fixture.ProjectA, WorkItemType.Issue, 1, 1, null, new WorkItemContent("Again", "", "", []), 10,
+            DateTime.UtcNow, out _)!);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Fact]

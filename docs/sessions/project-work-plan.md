@@ -26,7 +26,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 12 | Form links with POST redemption and the 6-digit code | no | 2026-12-23 |
 | 13 | Drafts, signed submission and the purge job | no | 2026-12-23 |
 | 14 | Server-side validation with Jint, and the assignment block | no | 2026-12-24 |
-| 15 | Work items and revisions | — | not declared |
+| 15 | Work items and revisions | no | 2026-12-24 |
 | 16 | The pipeline and its history | — | not declared |
 | 17 | The board and the list | — | not declared |
 | 18 | Intake and attachments | — | not declared |
@@ -144,3 +144,9 @@ Let the person an assignment asks fill its form in: save a draft, come back to i
 **Releasable: no.**
 
 Refuse an invalid submission on the server with the renderer's own rules, and stamp each served form with what it was issued for. The pinned renderer moves to html-json-form-app's renderer-v1.2.0, which holds a DOM-free validation core. The Api links that same file as an embedded resource, takes the core out between its two markers and runs it with Jint on every submit. It takes only the answers from the submission and the rules from the form version it stored, because a submitted file carries its rules with it and they can be edited; it names no locked sections. A failure is a 400 with the field errors and stores nothing; a draft is not checked. A parity suite holds form-and-answer cases with their recorded errors in one file: Dabbler.Tracker.Tests runs them under Jint with no browser, and Dabbler.Tracker.EndToEnd runs the same cases in the pinned renderer in Chromium. The assignment read stamps the assignment block (projectId, assignmentId, formId, formVersion, issuedTo) into the form definition it serves, as information that nothing in the Api reads back.
+
+### Session 15 — Work items and revisions
+
+**Releasable: no.**
+
+Add work items and their revisions, and the Markdown rendering that will show them. A WorkItem is a Requirement, an Issue or a Task with a number in its project (REQ-12, ISS-40), a priority rank counted separately for requirements and for issues, tags normalized to lower case, and a RowVersion that every change moves on. What it asks for is in WorkItemRevision, which nothing changes once saved: an edit saves the item's next revision, and an acceptance criterion that is kept keeps its id. Every member of a project can create and read items; a PM, a BA or the person who reported the item can edit it and set its tags, and a change made from a stale RowVersion is a 409. Nothing can approve an item yet, so every item is still a draft. Stages, history, queries and pages come in later sessions. Web gets MarkdownService, MarkdownRenderer and MarkdownViewerDialog from issue-tracking-with-ai: raw HTML is escaped, a link that could run a script is left without its address, and long text is cut short behind a View full dialog.

@@ -5,7 +5,8 @@ public static class ApiRoutes
 {
     /// <summary>
     /// A project's own actions are at /{projectId}, its members at
-    /// /{projectId}/members, and its forms at /{projectId}/forms.
+    /// /{projectId}/members, its forms at /{projectId}/forms, and its work
+    /// items at /{projectId}/items/{number}.
     /// </summary>
     public const string Projects = "api/projects";
 
