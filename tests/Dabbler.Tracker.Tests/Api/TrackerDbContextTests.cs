@@ -72,6 +72,19 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal("Works", Assert.Single(revision.AcceptanceCriteria).Text);
     }
 
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "a.form.json")]
+    [InlineData(TrackerDbFixture.OrganizationB, "b.form.json")]
+    public async Task Attachments_InOneOrganization_LeaveOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var attachment = Assert.Single(await db.Attachments.ToListAsync());
+
+        Assert.Equal(expected, attachment.FileName);
+        Assert.Equal((await db.WorkItems.SingleAsync()).Id, attachment.WorkItemId);
+    }
+
     [Fact]
     public async Task Find_WithAnotherOrganizationsId_ReturnsNull()
     {
@@ -97,6 +110,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Empty(await db.WorkItems.ToListAsync());
         Assert.Empty(await db.WorkItemRevisions.ToListAsync());
         Assert.Empty(await db.WorkItemEvents.ToListAsync());
+        Assert.Empty(await db.Attachments.ToListAsync());
     }
 
     [Fact]
@@ -114,6 +128,7 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(2, await db.WorkItems.CountAsync());
         Assert.Equal(2, await db.WorkItemRevisions.CountAsync());
         Assert.Equal(2, await db.WorkItemEvents.CountAsync());
+        Assert.Equal(2, await db.Attachments.CountAsync());
     }
 
     [Fact]

@@ -21,6 +21,8 @@
             <MudChip T="string" Size="Size.Small" data-testid="archived">Archived</MudChip>
         }
         <MudSpacer />
+        <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Outlined" Color="Color.Primary"
+                   data-testid="new-item">New issue or requirement</MudButton>
         <MudButton Href="@($"/projects/{ProjectId}/board")" Variant="Variant.Filled" Color="Color.Primary"
                    data-testid="work-items">Work items</MudButton>
     </MudStack>

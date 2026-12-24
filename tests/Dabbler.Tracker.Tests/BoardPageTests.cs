@@ -55,6 +55,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
             ["REQ-1 Item 1", "TASK-3 Item 3"], columns[0].QuerySelectorAll("a").Select(link => link.TextContent));
         Assert.Equal("/projects/7/items/2", columns[3].QuerySelector("a")!.GetAttribute("href"));
         Assert.Equal("Website", page.Find("h1").TextContent);
+        Assert.Equal("/projects/7/items/new", page.Find("[data-testid=new-item]").GetAttribute("href"));
     }
 
     [Fact]

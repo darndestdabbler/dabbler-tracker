@@ -407,7 +407,8 @@ repository's, not this one's.*
 
 1. Register.
 2. Add `Comment` and `ItemLink` (duplicates, relates-to, blocks) with
-   their Api actions and a migration. Tests in
+   their Api actions and a migration. A comment can carry attachments:
+   `Attachment` gets its link to a comment here. Tests in
    `CommentsControllerTests.cs` and `ItemLinksControllerTests.cs`.
 3. Add the directed question and the timeline. A comment may be
    addressed to one member of the item's project, which makes it a

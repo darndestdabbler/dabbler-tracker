@@ -4,6 +4,7 @@ using System.Text;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Middleware;
 using Dabbler.Tracker.Api;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Signing;
@@ -52,6 +53,12 @@ builder.Services.AddOptions<DraftOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddHostedService<DraftPurgeJob>();
+
+builder.Services.AddOptions<AttachmentOptions>()
+    .BindConfiguration("Attachments")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IAttachmentStore, FileSystemAttachmentStore>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();

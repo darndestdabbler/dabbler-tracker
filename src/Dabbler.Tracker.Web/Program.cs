@@ -177,6 +177,10 @@ app.MapGet("/auth/logout", async (HttpContext http) =>
 // Where the form-link page goes once the 6-digit code is right.
 app.MapGet("/form-link/complete", FormLinkSession.CompleteAsync);
 
+// The files that the item page links to.
+app.MapGet(AttachmentDownload.Route, AttachmentDownload.GetAsync)
+   .RequireAuthorization();
+
 app.MapStaticAssets();
 app.MapRazorComponents<Dabbler.Tracker.Web.Components.App>()
     .AddInteractiveServerRenderMode();

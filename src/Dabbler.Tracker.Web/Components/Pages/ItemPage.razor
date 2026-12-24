@@ -80,6 +80,23 @@ else
         </MudText>
     </MudPaper>
 
+    @if (_attachments.Count > 0)
+    {
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Attachments</MudText>
+        <MudPaper Class="pa-4 mb-4">
+            <ul data-testid="attachments">
+                @foreach (var attachment in _attachments)
+                {
+                    <li @key="attachment.Id" class="item-title">
+                        <MudLink Href="@AttachmentDownload.Url(ProjectId, Number, attachment.Id)"
+                                 download="@attachment.FileName">@attachment.FileName</MudLink>
+                        (@AttachmentDownload.SizeLabel(attachment.ByteSize))
+                    </li>
+                }
+            </ul>
+        </MudPaper>
+    }
+
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">History</MudText>
     <MudSimpleTable data-testid="history">
         <thead>
@@ -111,6 +128,7 @@ else
 
     private WorkItemDto? _item;
     private List<WorkItemEventDto> _events = [];
+    private List<AttachmentDto> _attachments = [];
     private string? _error;
 
     // Not once only: the link to a task's parent stays on this page.
@@ -121,6 +139,7 @@ else
         {
             var item = await Api.GetAsync<WorkItemDto>(url);
             _events = await Api.GetAsync<List<WorkItemEventDto>>($"{url}/events");
+            _attachments = await Api.GetAsync<List<AttachmentDto>>($"{url}/attachments");
             (_item, _error) = (item, null);
         }
         catch (TrackerApiException ex)

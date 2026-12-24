@@ -1,0 +1,217 @@
+@* Where a member of a project submits an issue or a requirement, with its files. *@
+@page "/projects/{ProjectId:int}/items/new"
+@attribute [DabblerPageAuthorize("/projects")]
+@implements IAsyncDisposable
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>New issue or requirement — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}/board")">All work items</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4">New issue or requirement</MudText>
+@if (_project is not null)
+{
+    <MudText Typo="Typo.subtitle1" Class="mb-4" data-testid="project">@_project.Name</MudText>
+}
+
+@if (_created is not null && _error is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4" data-testid="created">
+        @_created.Key was created, but not every file is attached yet. Remove the file that was refused, or try again.
+        <MudLink Href="@ItemPageUrl">Open @_created.Key</MudLink>
+    </MudAlert>
+}
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+@if (_project is not null)
+{
+    <MudPaper Class="pa-4 intake">
+        <form @onsubmit="SubmitAsync" data-testid="intake">
+            <MudRadioGroup @bind-Value="_type" Disabled="@(_busy || _created is not null)" aria-label="What is it?">
+                <MudRadio Value="WorkItemType.Issue" Color="Color.Primary">Issue: something is wrong</MudRadio>
+                <MudRadio Value="WorkItemType.Requirement" Color="Color.Primary">Requirement: something is needed</MudRadio>
+            </MudRadioGroup>
+            <MudTextField @bind-Value="_title" Label="Title" MaxLength="200" Immediate="true" InputId="title"
+                          Required="true" Disabled="@(_busy || _created is not null)" Class="mb-2" />
+            <MudTextField @bind-Value="_summary" Label="Summary" HelperText="One or two sentences" InputId="summary"
+                          Disabled="@(_busy || _created is not null)" Class="mb-2" />
+            <MudTextField @bind-Value="_description" Label="Description" Lines="8" InputId="description"
+                          HelperText="Markdown works here. For an issue: what you did, what you expected, and what happened."
+                          Disabled="@(_busy || _created is not null)" Class="mb-4" />
+
+            <MudText Typo="Typo.h6" HtmlTag="h2">Files</MudText>
+            <div class="intake-files">
+                <label for="files">
+                    Paste a screenshot anywhere on this page, or choose images and an intake form's JSON file.
+                    At most @MaxFiles files of up to @AttachmentDownload.SizeLabel(AttachmentDto.MaxByteSize) each.
+                </label>
+                <InputFile @ref="_input" id="files" OnChange="AddFilesAsync" multiple disabled="@_busy"
+                           accept="image/png,image/jpeg,image/gif,image/webp,application/json,.json" />
+                @if (_files.Count > 0)
+                {
+                    <ul data-testid="files">
+                        @foreach (var file in _files)
+                        {
+                            <li @key="file">
+                                <span>@file.Name (@AttachmentDownload.SizeLabel(file.Content.Length))</span>
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Disabled="_busy"
+                                               OnClick="@(() => _files.Remove(file))" aria-label="@($"Remove {file.Name}")" />
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
+                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">
+                @(_created is null ? "Submit" : _files.Count > 0 ? "Attach the remaining files" : "Continue")
+            </MudButton>
+        </form>
+    </MudPaper>
+}
+
+@code {
+    private const int MaxFiles = 10;
+
+    [Parameter] public int ProjectId { get; set; }
+
+    private ProjectDto? _project;
+    private string? _error;
+    private bool _busy;
+
+    private WorkItemType _type = WorkItemType.Issue;
+    private string _title = "";
+    private string _summary = "";
+    private string _description = "";
+
+    // Read as soon as they are chosen: the browser forgets the files of one
+    // choice at the next.
+    private readonly List<ChosenFile> _files = [];
+
+    // Set once the item is there, so that only its files are sent again.
+    private WorkItemDto? _created;
+
+    private InputFile? _input;
+    private bool _listensForPaste;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _paste;
+
+    private string ItemsUrl => $"{ApiRoutes.Projects}/{ProjectId}/items";
+
+    private string ItemPageUrl => $"/projects/{ProjectId}/items/{_created!.Number}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_listensForPaste || _input?.Element is not { } input) return;
+
+        _listensForPaste = true;
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/paste-files.js");
+        _paste = await _module.InvokeAsync<IJSObjectReference>("forwardPastedFiles", input);
+    }
+
+    private async Task AddFilesAsync(InputFileChangeEventArgs chosen)
+    {
+        _error = null;
+        if (_files.Count + chosen.FileCount > MaxFiles)
+        {
+            _error = $"At most {MaxFiles} files can be attached here.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            foreach (var file in chosen.GetMultipleFiles(MaxFiles))
+            {
+                if (file.Size > AttachmentDto.MaxByteSize)
+                {
+                    _error = $"{file.Name} is larger than {AttachmentDownload.SizeLabel(AttachmentDto.MaxByteSize)}.";
+                    continue;
+                }
+
+                var content = new byte[file.Size];
+                await using var stream = file.OpenReadStream(AttachmentDto.MaxByteSize);
+                await stream.ReadExactlyAsync(content);
+                _files.Add(new ChosenFile(file.Name, content));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
+        {
+            _error = "A file could not be read. Choose it again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _created ??= await Api.SendAsync<WorkItemDto>(HttpMethod.Post, ItemsUrl, new CreateWorkItemRequest(
+                _type, null, _title, _summary, _description, []));
+            while (_files.Count > 0)
+            {
+                await Api.SendFileAsync(
+                    $"{ItemsUrl}/{_created.Number}/attachments", _files[0].Name, _files[0].Content);
+                _files.RemoveAt(0);
+            }
+
+            Navigation.NavigateTo(ItemPageUrl);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_paste is not null)
+            {
+                await _paste.InvokeVoidAsync("dispose");
+                await _paste.DisposeAsync();
+            }
+
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser has gone, and the listener with it.
+        }
+    }
+
+    // A class, so that two files alike are still two files.
+    private sealed class ChosenFile(string name, byte[] content)
+    {
+        public string Name => name;
+
+        public byte[] Content => content;
+    }
+}

@@ -32,6 +32,8 @@ services:
     volumes:
       # The signing key. Without it, no earlier submission could be verified.
       - api-keys:/app/keys
+      # The files people attach.
+      - api-attachments:/app/attachment-files
     ports:
       - "5020:8080"
     healthcheck:
@@ -80,6 +82,8 @@ services:
 volumes:
   api-keys:
     name: Dabbler.Tracker-api-keys
+  api-attachments:
+    name: Dabbler.Tracker-api-attachments
 
 networks:
   # Created by docker-compose.infra.yml. external: true means this file won't

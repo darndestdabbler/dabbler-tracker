@@ -5,6 +5,7 @@ using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -17,7 +18,7 @@ namespace Dabbler.Tracker.Tests.Api;
 /// <summary>
 /// Tracker's database in SQLite, in memory, with two organizations that
 /// each have one project with one member, one form assigned to them, with its
-/// link and a draft of their answers, and one work item.
+/// link and a draft of their answers, and one work item with an attachment.
 /// </summary>
 public sealed class TrackerDbFixture : IDisposable
 {
@@ -59,7 +60,12 @@ public sealed class TrackerDbFixture : IDisposable
         AssignmentA = AddAssignedForm(db, ProjectA, "Form A", MemberA.UserId);
         AssignmentB = AddAssignedForm(db, ProjectB, "Form B", MemberB.UserId);
 
-        db.AddRange(CreateItem(ProjectA, "Item A"), CreateItem(ProjectB, "Item B"));
+        var itemA = CreateItem(ProjectA, "Item A");
+        var itemB = CreateItem(ProjectB, "Item B");
+        db.AddRange(itemA, itemB);
+        db.SaveChanges();
+
+        db.AddRange(Attach(itemA, "a.form.json"), Attach(itemB, "b.form.json"));
         db.SaveChanges();
     }
 
@@ -109,6 +115,9 @@ public sealed class TrackerDbFixture : IDisposable
         reporterUserId: 10,
         DateTime.UtcNow,
         out _)!;
+
+    private static Attachment Attach(WorkItem item, string fileName) => Attachment.ForWorkItem(
+        item, fileName, """{"formTitle":"Sample","sections":[{"name":"a"}]}"""u8.ToArray(), 10, DateTime.UtcNow, out _)!;
 
     private static FormAssignment AddAssignedForm(TrackerDbContext db, Project project, string name, int userId)
     {

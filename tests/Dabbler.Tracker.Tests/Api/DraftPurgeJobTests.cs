@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.Signing;
@@ -40,6 +42,42 @@ public sealed class DraftPurgeJobTests : IDisposable
         await Job().PurgeAsync(CancellationToken.None);
 
         Assert.Equal([recent], StoredIds());
+    }
+
+    [Fact]
+    public async Task PurgeAsync_DeletesTheFilesOfThoseDrafts_AndNoOthers()
+    {
+        await AttachAsync(Respond(_api.ProjectA, TrackerApiFactory.Developer, daysAgo: 181));
+        await AttachAsync(Respond(_api.ProjectB, TrackerApiFactory.PmInB, daysAgo: 181));
+        var recent = await AttachAsync(Respond(_api.ProjectA, TrackerApiFactory.Developer, daysAgo: 179));
+        var submitted = await AttachAsync(
+            Respond(_api.ProjectA, TrackerApiFactory.Developer, daysAgo: 181, submit: true));
+
+        await Job().PurgeAsync(CancellationToken.None);
+
+        string[] kept = [recent, submitted];
+        Assert.Equal(kept.Order(), _api.StoredFiles().Order());
+        Assert.Equal(
+            kept,
+            _api.Business(db => db.Attachments.IgnoreQueryFilters().OrderBy(a => a.Id).ToList())
+                .Select(a => a.StoragePath));
+    }
+
+    /// <summary>Adds a file to the response, and returns where its bytes are.</summary>
+    private async Task<string> AttachAsync(int responseId)
+    {
+        byte[] content = [0xFF, 0xD8, 0xFF];
+        var path = _api.Business(db =>
+        {
+            var response = db.FormResponses.IgnoreQueryFilters().Single(r => r.Id == responseId);
+            var attachment = Attachment.ForFormResponse(
+                response, "screen.jpg", content, response.UserId, DateTime.UtcNow, out _)!;
+            db.Add(attachment);
+            db.SaveChanges();
+            return attachment.StoragePath;
+        });
+        await _api.Services.GetRequiredService<IAttachmentStore>().SaveAsync(path, content, CancellationToken.None);
+        return path;
     }
 
     /// <summary>The job as the Api hosts it.</summary>

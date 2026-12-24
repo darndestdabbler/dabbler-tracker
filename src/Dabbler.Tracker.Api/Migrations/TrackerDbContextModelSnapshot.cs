@@ -22,6 +22,61 @@ namespace Dabbler.Tracker.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Attachments.Attachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ByteSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int?>("FormResponseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("StorageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UploadedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FormResponseId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("WorkItemId");
+
+                    b.ToTable("Attachments");
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -609,6 +664,17 @@ namespace Dabbler.Tracker.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("WorkItemRevisions");
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Attachments.Attachment", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Forms.FormResponse", null)
+                        .WithMany()
+                        .HasForeignKey("FormResponseId");
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkItemId");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormAssignment", b =>

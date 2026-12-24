@@ -160,6 +160,13 @@
       "dateTime": "2026-12-24T09:15:55.433000-05:00",
       "task": "Show a project's work items on a board and in a list, and one item on a page of its own. The Api's item list takes a query: my submissions, type, stage, a range of priority ranks, and tags, where an item matches only when it carries every tag asked for. Deferred items are left out unless the query asks for them. The Web board has one column for each stage, with Blocked and the tags on each card, and the same page shows the same items as a table; both are narrowed with DeclarativeFilterPanel, a My submissions switch and a Show deferred switch, and the page's address carries all of it, so that a reload, a shared link or the Back button shows the same items. The item page shows the item's current revision with its specification rendered as Markdown, its tags and its history, with the names of the people in it. The pages only read: creating, editing and moving items from Web come in later sessions.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 18,
+      "dateTime": "2026-12-24T11:23:17.449000-05:00",
+      "task": "Add attachments and the intake page. An Attachment is a file that belongs to one work item or to one form response: its metadata (name, MIME type, size, SHA-256, who added it and when) is in the database under the organization, and its bytes are behind IAttachmentStore, whose file-system implementation keeps them in a folder for each organization. The Api accepts images and form JSON files of up to 10 MB, tells the type from the bytes and not from what the sender says, and lets only the people who may see the item or the response download the file. Any member of the project adds a file to an item; the person who answers a form adds one to their draft, and the draft purge deletes those files with the draft. Web gets an intake page, where a member submits an issue or a requirement, pastes or uploads screenshots, and attaches an intake form's JSON; the item page lists the item's files for download, because otherwise nobody could see what was submitted. The link to a comment comes with Comment itself in session 19, whose section of the session plan is amended to say so.",
+      "releasable": false
     }
   ]
 }

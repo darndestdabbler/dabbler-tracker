@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dabbler.Security.Authorization;
 using Dabbler.Security.Services;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -39,6 +40,8 @@ public class TrackerDbContext(
     public DbSet<WorkItemRevision> WorkItemRevisions => Set<WorkItemRevision>();
 
     public DbSet<WorkItemEvent> WorkItemEvents => Set<WorkItemEvent>();
+
+    public DbSet<Attachment> Attachments => Set<Attachment>();
 
     // The query filters read these two again for each query.
 
@@ -181,6 +184,20 @@ public class TrackerDbContext(
             happened.HasIndex(e => e.OrganizationId);
             happened.HasQueryFilter(e =>
                 SeesAllOrganizations || e.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: an attachment never changes, and history would keep the
+        // names of the files that were deleted with a draft.
+        modelBuilder.Entity<Attachment>(attachment =>
+        {
+            attachment.Property(a => a.FileName).HasMaxLength(Attachment.MaxFileNameLength);
+            attachment.Property(a => a.ContentType).HasMaxLength(100);
+            attachment.Property(a => a.Sha256).HasMaxLength(64);
+            attachment.HasOne<WorkItem>().WithMany().HasForeignKey(a => a.WorkItemId);
+            attachment.HasOne<FormResponse>().WithMany().HasForeignKey(a => a.FormResponseId);
+            attachment.HasIndex(a => a.OrganizationId);
+            attachment.HasQueryFilter(a =>
+                SeesAllOrganizations || a.OrganizationId == ActiveOrganizationId);
         });
     }
 

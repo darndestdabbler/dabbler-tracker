@@ -37,6 +37,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
     private readonly SqliteConnection _security = new("DataSource=:memory:");
 
     private readonly string _keyDirectory = Directory.CreateTempSubdirectory("tracker-signing-").FullName;
+    private readonly string _attachmentDirectory = Directory.CreateTempSubdirectory("tracker-attachments-").FullName;
 
     public TrackerApiFactory()
     {
@@ -76,6 +77,12 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
 
     /// <summary>The form links the Api mailed.</summary>
     public SentFormLinks Mailer { get; } = new();
+
+    /// <summary>The stored bytes of attachments, as paths such as "1/0f8f...".</summary>
+    public List<string> StoredFiles() => Directory
+        .GetFiles(_attachmentDirectory, "*", SearchOption.AllDirectories)
+        .Select(file => Path.GetRelativePath(_attachmentDirectory, file).Replace('\\', '/'))
+        .ToList();
 
     /// <summary>A client whose requests carry what Web sends for this user.</summary>
     public HttpClient CreateClientFor(int userId)
@@ -158,7 +165,9 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
     });
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseSetting("Signing:KeyDirectory", _keyDirectory).ConfigureTestServices(services =>
+        builder.UseSetting("Signing:KeyDirectory", _keyDirectory)
+            .UseSetting("Attachments:Directory", _attachmentDirectory)
+            .ConfigureTestServices(services =>
         {
             var options = new DbContextOptionsBuilder<TrackerDbContext>().UseSqlite(_business).Options;
             services.AddScoped(provider =>
@@ -172,9 +181,12 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         base.Dispose(disposing);
         _business.Dispose();
         _security.Dispose();
-        if (disposing && Directory.Exists(_keyDirectory))
+        foreach (var directory in new[] { _keyDirectory, _attachmentDirectory })
         {
-            Directory.Delete(_keyDirectory, recursive: true);
+            if (disposing && Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
         }
     }
 

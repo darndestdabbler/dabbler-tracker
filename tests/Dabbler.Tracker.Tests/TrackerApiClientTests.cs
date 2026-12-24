@@ -1,4 +1,5 @@
 using System.Net;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Projects;
 using Dabbler.Tracker.Web.Data;
 using Xunit;
@@ -43,6 +44,30 @@ public sealed class TrackerApiClientTests
         await _client.SendAsync(HttpMethod.Delete, "api/projects/7/members/3");
 
         Assert.Equal(["DELETE api/projects/7/members/3"], _api.Requests);
+    }
+
+    [Fact]
+    public async Task SendFileAsync_SendsTheFileWithItsName_AndReadsTheAnswer()
+    {
+        _api.Answer("POST api/projects/7/items/1/attachments", new AttachmentDto(4, "a.json", "application/json", 2, "x"));
+
+        var added = await _client.SendFileAsync("api/projects/7/items/1/attachments", "a.json", "{}"u8.ToArray());
+
+        Assert.Equal(4, added.Id);
+        var request = Assert.Single(_api.Requests);
+        Assert.Contains("name=file; filename=a.json", request);
+        Assert.Contains("{}", request);
+    }
+
+    [Fact]
+    public async Task GetFileAsync_ReadsTheBytesTheTypeAndTheName()
+    {
+        _api.AnswerFile("GET api/files/4", [1, 2, 3], "image/png", "é.png");
+
+        var file = await _client.GetFileAsync("api/files/4");
+
+        Assert.Equal([1, 2, 3], file.Content);
+        Assert.Equal(("image/png", "é.png"), (file.ContentType, file.FileName));
     }
 
     [Fact]

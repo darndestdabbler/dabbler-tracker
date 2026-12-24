@@ -25,6 +25,20 @@ public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
             Content = body is null ? null : JsonContent.Create(body, body.GetType())
         };
 
+    /// <summary>Answers a request with a file to download.</summary>
+    public void AnswerFile(string request, byte[] content, string contentType, string fileName) =>
+        _answers[request] = () => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(content)
+            {
+                Headers =
+                {
+                    ContentType = new(contentType),
+                    ContentDisposition = new("attachment") { FileNameStar = fileName }
+                }
+            }
+        };
+
     /// <summary>Refuses a request with a ProblemDetails, as the Api does.</summary>
     public void Refuse(string request, HttpStatusCode status, object problem) =>
         _answers[request] = () => new HttpResponseMessage(status)

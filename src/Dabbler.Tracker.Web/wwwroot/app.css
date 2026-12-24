@@ -65,6 +65,33 @@ html, body {
     padding-left: 2em;
 }
 
+/* The intake page */
+.intake {
+    max-width: 800px;
+}
+
+.intake-files {
+    border: 2px dashed var(--mud-palette-lines-inputs);
+    border-radius: 4px;
+    margin-top: 8px;
+    padding: 16px;
+}
+
+    .intake-files label {
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .intake-files input {
+        max-width: 100%;
+    }
+
+    .intake-files ul {
+        list-style: none;
+        margin-top: 8px;
+        overflow-wrap: anywhere;
+    }
+
 /* What MarkdownRenderer shows */
 .markdown-body {
     line-height: 1.6;

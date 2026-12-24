@@ -3,4 +3,5 @@
 .idea
 **/bin
 **/obj
+**/attachment-files
 docker/.env

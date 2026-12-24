@@ -14,6 +14,9 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap" Class="my-4">
     <MudText Typo="Typo.h4" HtmlTag="h1">@(_project?.Name ?? "Work items")</MudText>
+    <MudSpacer />
+    <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Filled" Color="Color.Primary"
+               data-testid="new-item">New issue or requirement</MudButton>
     <MudButtonGroup OverrideStyles="false" role="group" aria-label="Show as">
         <MudButton Color="Color.Primary" Variant="@(IsList ? Variant.Outlined : Variant.Filled)" aria-pressed="@(IsList ? "false" : "true")"
                    OnClick="@(() => Ask(new() { [nameof(View)] = null }))">Board</MudButton>

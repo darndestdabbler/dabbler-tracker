@@ -1,4 +1,5 @@
 using Bunit;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.WorkItems;
 using Dabbler.Tracker.Web.Components.Pages;
 using Dabbler.Tracker.Web.Data;
@@ -25,6 +26,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
             Morning));
 
     private readonly FakeTrackerApi _api = new();
+    private readonly List<AttachmentDto> _attachments = [];
 
     public ItemPageTests()
     {
@@ -114,6 +116,29 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void TheAttachments_AreLinksThatDownloadThem()
+    {
+        _attachments.Add(new(4, "screen.png", "image/png", 1_600_000, ""));
+        _attachments.Add(new(5, "intake.form.json", "application/json", 1025, ""));
+
+        var page = RenderPage(Requirement);
+
+        Assert.Equal(
+            [
+                "/projects/7/items/12/attachments/4|screen.png|screen.png (1.5 MB)",
+                "/projects/7/items/12/attachments/5|intake.form.json|intake.form.json (2 KB)"
+            ],
+            page.FindAll("[data-testid=attachments] li").Select(file => string.Join('|',
+                file.QuerySelector("a")!.GetAttribute("href"),
+                file.QuerySelector("a")!.GetAttribute("download"),
+                string.Join(' ', file.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))));
+    }
+
+    [Fact]
+    public void WithoutAttachments_ThereIsNoListOfThem() =>
+        Assert.Empty(RenderPage(Requirement).FindAll("[data-testid=attachments]"));
+
+    [Fact]
     public void AnotherItemsNumber_ShowsThatItem()
     {
         var page = RenderPage(Requirement);
@@ -143,6 +168,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     {
         _api.Answer($"GET api/projects/7/items/{item.Number}", item);
         _api.Answer($"GET api/projects/7/items/{item.Number}/events", events);
+        _api.Answer($"GET api/projects/7/items/{item.Number}/attachments", _attachments);
     }
 
     private static string Text(IRenderedComponent<ItemPage> page, string testId) =>

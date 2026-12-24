@@ -29,7 +29,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 15 | Work items and revisions | no | 2026-12-24 |
 | 16 | The pipeline and its history | no | 2026-12-24 |
 | 17 | The board and the list | no | 2026-12-24 |
-| 18 | Intake and attachments | — | not declared |
+| 18 | Intake and attachments | no | 2026-12-24 |
 | 19 | Comments, item links and PII deletion | — | not declared |
 | 20 | Refinement rounds | — | not declared |
 | 21 | AI form drafting | — | not declared |
@@ -162,3 +162,9 @@ Add the pipeline that work items move through, and the history of what happened 
 **Releasable: no.**
 
 Show a project's work items on a board and in a list, and one item on a page of its own. The Api's item list takes a query: my submissions, type, stage, a range of priority ranks, and tags, where an item matches only when it carries every tag asked for. Deferred items are left out unless the query asks for them. The Web board has one column for each stage, with Blocked and the tags on each card, and the same page shows the same items as a table; both are narrowed with DeclarativeFilterPanel, a My submissions switch and a Show deferred switch, and the page's address carries all of it, so that a reload, a shared link or the Back button shows the same items. The item page shows the item's current revision with its specification rendered as Markdown, its tags and its history, with the names of the people in it. The pages only read: creating, editing and moving items from Web come in later sessions.
+
+### Session 18 — Intake and attachments
+
+**Releasable: no.**
+
+Add attachments and the intake page. An Attachment is a file that belongs to one work item or to one form response: its metadata (name, MIME type, size, SHA-256, who added it and when) is in the database under the organization, and its bytes are behind IAttachmentStore, whose file-system implementation keeps them in a folder for each organization. The Api accepts images and form JSON files of up to 10 MB, tells the type from the bytes and not from what the sender says, and lets only the people who may see the item or the response download the file. Any member of the project adds a file to an item; the person who answers a form adds one to their draft, and the draft purge deletes those files with the draft. Web gets an intake page, where a member submits an issue or a requirement, pastes or uploads screenshots, and attaches an intake form's JSON; the item page lists the item's files for download, because otherwise nobody could see what was submitted. The link to a comment comes with Comment itself in session 19, whose section of the session plan is amended to say so.
