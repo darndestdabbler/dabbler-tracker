@@ -29,18 +29,25 @@ testing:
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through these -- both argv, never
 # shell strings, and `push` naming the credential rather than holding it.
-# This repository declares none, and that is the declaration: it publishes
-# to no feed today. A feed that is a folder on disk -- a drive path, a UNC
-# path or file:// -- takes no credential: leave `secret` out, and the push
-# runs without one. `dabbler packaging --dry-run` rehearses the block and
-# exits 0 when it loads, in a session that may not publish too;
-# `dabbler packaging --rehearse` runs the pack and pushes nothing.
+# The feed here is a folder on disk, which takes no credential, so there is
+# no `secret`. `dabbler packaging --rehearse --version <version>` runs the
+# pack and pushes nothing.
 #
-#   packaging:
-#     pack:
-#       argv: ["dotnet", "pack", "-c", "Release", "-o", "{output}"]
-#     push:
-#       argv: ["dotnet", "nuget", "push", "{artifact}",
-#              "--source", "{feed}", "--api-key", "{secret}"]
-#       feed: https://pkgs.dev.azure.com/<org>/_packaging/<feed>/nuget/v3/index.json
-#       secret: DABBLER_FEED_PAT
+# The push runs once for each file in {output} and is given no folder, so
+# the hand-over goes in as one zip. It is written to TEMP first, which the
+# framework makes for this command and removes after it.
+packaging:
+  pack:
+    argv:
+      - pwsh
+      - -NoProfile
+      - -Command
+      - |
+        $ErrorActionPreference = 'Stop'
+        $handover = Join-Path $env:TEMP 'handover'
+        ./scripts/handover.ps1 -Output $handover -Version '{version}'
+        Compress-Archive -Path "$handover/*" -DestinationPath '{output}/dabbler-tracker-{version}.zip'
+  push:
+    argv: ["pwsh", "-NoProfile", "-Command",
+           "Copy-Item -LiteralPath '{artifact}' -Destination '{feed}' -ErrorAction Stop"]
+    feed: 'D:\Releases\dabbler-tracker'

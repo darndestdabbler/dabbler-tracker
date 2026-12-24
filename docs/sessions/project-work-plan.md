@@ -40,7 +40,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 26 | Testing forms | no | 2026-12-24 |
 | 27 | Sign-off and the MVP loop | no | 2026-12-24 |
 | 28 | The hand-over script | no | 2026-12-24 |
-| 29 | Packaging | — | not declared |
+| 29 | Packaging | no | 2026-12-24 |
 | 30 | Release 0.1.0 (release: 0.1.0) | — | not declared |
 | 31 | Project API tokens | — | not declared |
 | 32 | The dabbler endpoints | — | not declared |
@@ -242,3 +242,9 @@ Say what testing decides, and prove the whole loop in a browser. Once everyone a
 **Releasable: no.**
 
 Write scripts/handover.ps1, which takes an output folder and a version and runs the three standard hand-over commands from the solution plan's Structure section: dotnet publish for Web and for Api, stamped with the version, and dotnet ef migrations script --idempotent for the database. Its check runs it into a scratch folder and confirms the three outputs. The table's database command fails as written, because the Api has two DbContexts, so the table gains the --context it needs, and the README says how to run the script. No packaging block, application code or test changes.
+
+### Session 29 — Packaging
+
+**Releasable: no.**
+
+Write the packaging block in dabbler.yaml and change nothing else. The person named the feed: the folder D:\Releases\dabbler-tracker, which takes no credential. The framework pushes every file a pack leaves in {output} on its own, by full path, so a loose site folder would lose its layout on the way to the feed. The pack therefore runs scripts/handover.ps1 with {version} into the step's scratch folder and zips the result into {output} as dabbler-tracker-{version}.zip, and the push copies that one zip to the feed. handover.ps1 itself is unchanged, and nothing is published in this session.
