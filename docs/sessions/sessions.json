@@ -502,9 +502,9 @@
     {
       "number": 23,
       "title": "Proposed revisions and approval",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T13:05:32.180000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T13:26:51.083000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
