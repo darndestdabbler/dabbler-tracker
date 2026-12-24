@@ -51,7 +51,7 @@ public class RefinementRound
 
     /// <summary>
     /// The <c>.form.json</c> definition drafted for this round, for a PM or BA
-    /// to review; null until there is one.
+    /// to review; null until there is one, and again once the form is sent.
     /// </summary>
     public string? DraftDefinitionJson { get; private set; }
 
@@ -139,6 +139,45 @@ public class RefinementRound
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// Why the round's form cannot be sent now; null when it can. Needs the
+    /// round's assignments loaded.
+    /// </summary>
+    public string? ReasonToRefuseSending(WorkItem item) =>
+        ReasonToRefuseDraft()
+        ?? (item.Stage != WorkItemStage.Clarify ? "The form is sent only while the item is in Clarify."
+            : DraftDefinitionJson is null ? "This round has no draft form yet."
+            : null);
+
+    /// <summary>
+    /// Asks each recipient to fill in the version that the reviewed draft was
+    /// published as, about the round's base revision. The draft goes, because
+    /// the version now holds the form; that change is also what refuses a
+    /// second sending from a stale copy of the round. Returns why not, or null
+    /// when it did.
+    /// </summary>
+    public string? Send(WorkItem item, FormVersion version, int userId, DateTime atUtc)
+    {
+        if (ReasonToRefuseSending(item) is { } reason)
+        {
+            return reason;
+        }
+
+        _assignments.AddRange(RecipientUserIds.Select(recipient => new FormAssignment
+        {
+            OrganizationId = OrganizationId,
+            FormVersionId = version.Id,
+            UserId = recipient,
+            WorkItemId = WorkItemId,
+            BaseRevisionId = BaseRevisionId,
+            RefinementRoundId = Id,
+            AssignedByUserId = userId,
+            AssignedAtUtc = atUtc
+        }));
+        DraftDefinitionJson = null;
+        return null;
     }
 
     /// <summary>

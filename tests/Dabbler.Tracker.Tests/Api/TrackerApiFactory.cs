@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using System.Text.Json;
 using Dabbler.Security.Data;
 using Dabbler.Security.Entities;
@@ -223,11 +224,19 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
     {
         public List<(string Email, string Url)> Sent { get; } = [];
 
+        /// <summary>The addresses that the mail server does not take.</summary>
+        public HashSet<string> Failing { get; } = [];
+
         public string LastToken => new Uri(Sent[^1].Url).Fragment[1..];
 
         public Task SendAsync(
             string email, string formName, string url, DateTime expiresAtUtc, CancellationToken ct)
         {
+            if (Failing.Contains(email))
+            {
+                throw new SmtpException("The mailbox is not available.");
+            }
+
             Sent.Add((email, url));
             return Task.CompletedTask;
         }

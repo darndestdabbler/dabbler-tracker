@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Xunit;
@@ -124,6 +125,50 @@ public sealed class RefinementRoundTests
         Assert.Equal(["This round was already decided."], round.SaveDraft(Draft("Late", questions: 3)));
         Assert.Null(round.DraftDefinitionJson);
     }
+
+    [Fact]
+    public void Send_AsksEachRecipient_AboutTheBaseRevision_AndLetsGoOfTheDraft()
+    {
+        var item = Item(WorkItemStage.Clarify);
+        var round = RefinementRound.RequestClarification(item, 1, [11, 12], null, 10, Now, out _)!;
+        round.SaveDraft(Draft("Export", questions: 3));
+
+        Assert.Null(round.ReasonToRefuseSending(item));
+        Assert.Null(round.Send(item, Version(), 13, Now.AddHours(1)));
+
+        Assert.Equal([11, 12], round.Assignments.Select(a => a.UserId));
+        Assert.All(round.Assignments, assignment =>
+        {
+            Assert.Equal(3, assignment.OrganizationId);
+            Assert.Equal((round.WorkItemId, round.BaseRevisionId), (assignment.WorkItemId, assignment.BaseRevisionId));
+            Assert.Equal((13, Now.AddHours(1)), (assignment.AssignedByUserId, assignment.AssignedAtUtc));
+        });
+        Assert.Null(round.DraftDefinitionJson);
+        Assert.Equal("The form of this round was already sent.", round.Send(item, Version(), 13, Now));
+        Assert.Equal(2, round.Assignments.Count);
+    }
+
+    [Fact]
+    public void Send_IsRefused_WithoutADraft_OutsideClarify_AndOnceDecided()
+    {
+        var item = Item(WorkItemStage.Clarify);
+        var round = RefinementRound.RequestClarification(item, 1, [11], null, 10, Now, out _)!;
+        Assert.Equal("This round has no draft form yet.", round.Send(item, Version(), 10, Now));
+
+        round.SaveDraft(Draft("Export", questions: 3));
+        Assert.Equal(
+            "The form is sent only while the item is in Clarify.",
+            round.Send(Item(WorkItemStage.Backlog), Version(), 10, Now));
+
+        round.Decide(RefinementOutcome.Abandoned, 10, Now);
+        Assert.Equal("This round was already decided.", round.Send(item, Version(), 10, Now));
+        Assert.Empty(round.Assignments);
+        Assert.NotNull(round.DraftDefinitionJson);
+    }
+
+    private static FormVersion Version() => FormVersion.Publish(
+        new FormDefinition { OrganizationId = 3, ProjectId = 1, Name = "Export" }, 1, FormPurpose.Clarify,
+        Draft("Export", questions: 3), 10, Now, out _)!;
 
     private static JsonElement Draft(string title, int questions) => JsonSerializer.SerializeToElement(new
     {

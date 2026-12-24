@@ -78,6 +78,8 @@ builder.Services.AddHttpClient("TrackerApi", client =>
     client.BaseAddress = new Uri(builder.Configuration["TrackerApi:BaseUrl"]
         ?? throw new InvalidOperationException("TrackerApi:BaseUrl is required."));
     client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
+    // Drafting a form with AI takes minutes, more so when the Api has to try again.
+    client.Timeout = TimeSpan.FromMinutes(10);
 }).AddHttpMessageHandler<UserIdentityHandler>()
   .AddHttpMessageHandler<FormLinkSessionHandler>();
 builder.Services.AddScoped<TrackerApiClient>();

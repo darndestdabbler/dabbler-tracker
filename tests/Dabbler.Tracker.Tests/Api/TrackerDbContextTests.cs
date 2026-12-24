@@ -209,6 +209,28 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Null(round.DraftDefinitionJson);
     }
 
+    [Fact]
+    public async Task RefinementRounds_AreSentOnce_WhenTwoPeopleSendAtTheSameMoment()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var round = await OpenRoundAsync(first);
+        round.SaveDraft(Draft("Export"));
+        await first.SaveChangesAsync();
+        var stale = await second.RefinementRounds.Include(r => r.Assignments).SingleAsync();
+        var version = await first.FormVersions.SingleAsync();
+        var before = await first.FormAssignments.CountAsync();
+
+        Assert.Null(round.Send(await first.WorkItems.SingleAsync(), version, 10, DateTime.UtcNow));
+        await first.SaveChangesAsync();
+        Assert.Null(stale.Send(await second.WorkItems.SingleAsync(), version, 10, DateTime.UtcNow));
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        Assert.Equal(before + 2, await again.FormAssignments.CountAsync());
+    }
+
     private static JsonElement Draft(string title) => JsonSerializer.SerializeToElement(new
     {
         formTitle = title,

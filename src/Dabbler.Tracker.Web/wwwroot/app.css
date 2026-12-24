@@ -99,8 +99,9 @@ html, body {
     outline: 2px solid var(--mud-palette-primary);
 }
 
-/* The intake page */
-.intake {
+/* The intake page, and the page to review a draft form */
+.intake,
+.review {
     max-width: 800px;
 }
 

@@ -4,15 +4,18 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
-    <MudButton Variant="Variant.Outlined"
-               Disabled="@(!_loaded || _saving)"
-               OnClick="@(() => RequestAsync("requestSaveDraft"))">Save draft</MudButton>
-    <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
-               Disabled="@(!_loaded || _saving)"
-               OnClick="@(() => RequestAsync("requestSubmit"))">Submit</MudButton>
-</MudStack>
+@if (!Preview)
+{
+    <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+        <MudButton Variant="Variant.Outlined"
+                   Disabled="@(!_loaded || _saving)"
+                   OnClick="@(() => RequestAsync("requestSaveDraft"))">Save draft</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!_loaded || _saving)"
+                   OnClick="@(() => RequestAsync("requestSubmit"))">Submit</MudButton>
+    </MudStack>
+}
 
 @if (_draftVersion is not null)
 {
@@ -38,6 +41,9 @@
 @code {
     /// <summary>The form definition, as JSON text.</summary>
     [Parameter, EditorRequired] public string DefinitionJson { get; set; } = "";
+
+    /// <summary>Only shows the form: nothing that is filled in can be saved or submitted.</summary>
+    [Parameter] public bool Preview { get; set; }
 
     /// <summary>The draft to resume, as JSON text; null for a blank form.</summary>
     [Parameter] public string? DraftJson { get; set; }

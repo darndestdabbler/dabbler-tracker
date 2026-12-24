@@ -40,6 +40,11 @@
                                     <li class="item-title">@recipient.Name: @StateOf(recipient)</li>
                                 }
                             </ul>
+                            @if (_members.Count > 0 && round.Outcome is null && round.Recipients.All(r => r.SentAtUtc is null))
+                            {
+                                <MudLink Href="@($"/projects/{ProjectId}/items/{Number}/rounds/{round.RoundNumber}/draft")"
+                                         data-testid="review">Review and send the form</MudLink>
+                            }
                             @if (round.DecidedAtUtc is { } decidedAt)
                             {
                                 <div class="item-title" data-testid="decided">

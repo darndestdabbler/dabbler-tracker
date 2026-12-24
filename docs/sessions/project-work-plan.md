@@ -33,7 +33,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 19 | Comments, item links and PII deletion | no | 2026-12-24 |
 | 20 | Refinement rounds | no | 2026-12-24 |
 | 21 | AI form drafting | no | 2026-12-24 |
-| 22 | Review and send | — | not declared |
+| 22 | Review and send | no | 2026-12-24 |
 | 23 | Proposed revisions and approval | — | not declared |
 | 24 | Spec packs and development runs | — | not declared |
 | 25 | Deployments and their gates | — | not declared |
@@ -191,3 +191,14 @@ Add refinement rounds. A RefinementRound is one round of asking people about a w
 **Releasable: no.**
 
 Draft the Clarify form of a refinement round with AI. IFormDrafter in Drafting takes the round's base revision with its acceptance criteria, the project roles of the people to ask, the earlier rounds with their submitted answers, and the item's and the answers' files, and returns a .form.json of 3 to 7 questions or the reason there is none. Its implementation calls the latest Claude Opus model through the official Anthropic SDK, with the key in the ANTHROPIC_API_KEY environment variable. The model fills in a small schema of questions, and code builds the form from it, so that every pre-filled guess is flagged requiresHumanReview by code and not by the model. Everything people wrote, answers and files included, is sent as data that the model is told never to follow. A round keeps one draft, and Domain accepts it only when the form-definition validation passes, it has 3 to 7 questions and every guess is flagged, whether the app or an outside agent wrote it. The Api gets two actions for a PM or BA: draft the form with AI, and submit a draft written elsewhere, which needs no Claude key in the app. Nothing is sent to anyone: reviewing, editing and sending the draft is session 22, so this session adds no page.
+
+### Session 22 — Review and send
+
+**Releasable: no.**
+
+Let a PM or BA review the draft form of a Clarify round and send it. A new Web page, reached from the item page's rounds panel, shows who will be asked and lets the person have the form drafted with AI when there is no draft yet, edit its title, introduction and questions, save it, and preview it in the renderer as the recipients will see it. A guess that the person writes is flagged requiresHumanReview by the page, and whatever else an outside agent's draft holds is kept as it was. Sending takes the form that is on the page, so that nobody is sent something that was not reviewed. The Api's send action checks it as a draft is checked, publishes it as the first FormVersion of a form of its own, creates one FormAssignment per recipient pinned to the round's base revision, all in one transaction, and then mails each recipient their form link. It works once per round, only for a round that has a draft and only while the item is in Clarify, and of two people who send at the same moment one is refused. A mail that fails does not undo the sending: the answer says who was not mailed, and the page can mail the link again. No table changes, so there is no migration.
+
+**Amended after acceptance:**
+
+- 2026-12-24 — step 'send-action': its files: The fake mailer in TrackerApiFactory needs a way to fail, to test a link that is not mailed (claude-code (anthropic, claude-opus-5-6))
+- 2026-12-24 — step 'review-page': its files: Trying the page showed that the renderer does not show the form's title, so the sent form takes it as its name, which the mail and the recipient's page show (claude-code (anthropic, claude-opus-5-6))

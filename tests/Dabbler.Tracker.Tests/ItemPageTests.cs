@@ -292,6 +292,20 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void OnlyARoundWhoseFormIsNotSent_LinksToItsReview()
+    {
+        _rounds.Add(OpenRound(1) with { Recipients = [new("Bob", Morning, null), new("Cid", Morning, null)] });
+        _rounds.Add(OpenRound(2) with { Outcome = RefinementOutcome.Abandoned });
+        _rounds.Add(OpenRound(3));
+
+        var page = RenderPage(Requirement);
+
+        Assert.Equal(
+            "/projects/7/items/12/rounds/3/draft",
+            Assert.Single(page.FindAll("[data-testid=review]")).GetAttribute("href"));
+    }
+
+    [Fact]
     public void ADeveloper_SeesTheRounds_ButCannotOpenOne()
     {
         _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.Developer]));
@@ -300,7 +314,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         var page = RenderPage(Requirement);
 
         Assert.Single(page.FindAll("[data-testid=rounds] > li"));
-        Assert.Empty(page.FindAll("[data-testid=request-clarification]"));
+        Assert.Empty(page.FindAll("[data-testid=request-clarification], [data-testid=review]"));
     }
 
     [Fact]

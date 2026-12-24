@@ -34,6 +34,19 @@ public sealed class RendererHostTests : BunitContext
     }
 
     [Fact]
+    public async Task APreview_ShowsTheForm_WithoutButtons()
+    {
+        var host = Render<RendererHost>(parameters => parameters
+            .Add(p => p.DefinitionJson, Definition)
+            .Add(p => p.Preview, true));
+
+        await host.InvokeAsync(host.Instance.RendererReady);
+
+        Assert.Equal(Definition, _bridge.VerifyInvoke("loadForm").Arguments[0]);
+        Assert.Empty(host.FindAll("button"));
+    }
+
+    [Fact]
     public async Task RendererReady_LoadsTheFormAndTheDraft()
     {
         var host = Render<RendererHost>(parameters => parameters

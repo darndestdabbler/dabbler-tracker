@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+using Dabbler.Tracker.Shared.Forms;
 
 namespace Dabbler.Tracker.Shared.WorkItems;
 
@@ -32,3 +34,15 @@ public record RoundRecipientDto(string Name, DateTime? SentAtUtc, DateTime? Answ
 public record RequestClarificationRequest(
     [Required, MinLength(1, ErrorMessage = "Choose at least one person to ask.")] IReadOnlyList<int> RecipientUserIds,
     [StringLength(1000)] string? Reason = null);
+
+/// <summary>
+/// Sends a round's form. Definition is the form as the sender reviewed it,
+/// which is what goes out, whatever draft was saved last.
+/// </summary>
+public record SendRoundRequest(JsonElement Definition);
+
+/// <summary>
+/// What became of the form for one recipient. When IsMailed is false they were
+/// asked, but got no link: it can be mailed again for their assignment.
+/// </summary>
+public record SentFormDto(string RecipientName, FormAssignmentDto Assignment, bool IsMailed);

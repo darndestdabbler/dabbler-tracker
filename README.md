@@ -141,7 +141,11 @@ Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Wind
 
 ## AI form drafting
 
-A PM or BA can have the form of a refinement round drafted: 3 to 7 questions about the work item, each guess at an answer flagged for a person to confirm. No page offers it yet, and nothing is sent to anyone. Both actions are on the Api, at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}/draft`:
+A PM or BA can have the form of a refinement round drafted: 3 to 7 questions about the work item, each guess at an answer flagged for a person to confirm. The item page links each round that is not sent yet to a page where they draft, edit, preview and save the form, and then send it. Nobody is sent a form that a person has not reviewed there.
+
+Sending publishes the form, asks each recipient to fill it in, and mails each their own link. It works once per round, while the item is in Clarify. When a link cannot be mailed, the page says so and can mail it again.
+
+The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}/draft`:
 
 - **`POST`** drafts the form with Claude Opus 5.6 through the Claude API. The Api reads the key from the `ANTHROPIC_API_KEY` environment variable only, so never put it in a file. Without it, the action answers 502 and says that drafting is not set up; everything else works.
 - **`PUT`** with `{"definition": <the .form.json>}` takes a draft that an outside agent wrote, and needs no Claude key.

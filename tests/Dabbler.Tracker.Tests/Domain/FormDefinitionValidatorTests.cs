@@ -119,6 +119,19 @@ public sealed class FormDefinitionValidatorTests
         Assert.Equal(expected, Assert.Single(ValidateDraft([Question(1), Question(2), Question(3), field])));
 
     [Theory]
+    [InlineData("radio", "", false)]
+    [InlineData("dropdown", """,  "options":[] """, false)]
+    [InlineData("checkbox-group", """,  "options":null """, false)]
+    [InlineData("radio", """,  "options":[{"value":"csv","label":"CSV"}] """, true)]
+    public void ValidateClarifyDraft_NeedsOptionsForAChoice(string type, string options, bool allowed)
+    {
+        var errors = ValidateDraft(
+            [Question(1), Question(2), $$"""{"fieldId":"q3","fieldLabel":"Which?","fieldType":"{{type}}"{{options}}}"""]);
+
+        Assert.Equal(allowed ? [] : ["The question \"Which?\" needs options to choose from."], errors);
+    }
+
+    [Theory]
     [InlineData("""{"sectionId":"s","sectionType":"repeating","fields":[]}""")]
     [InlineData("""{"sectionId":"s","sectionType":"standard"}""")]
     [InlineData("7")]

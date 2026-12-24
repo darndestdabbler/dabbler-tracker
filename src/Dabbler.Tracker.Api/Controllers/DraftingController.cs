@@ -19,6 +19,16 @@ namespace Dabbler.Tracker.Api.Controllers;
 [Route(ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/rounds/{roundNumber:int}/draft")]
 public class DraftingController(TrackerDbContext db, IFormDrafter drafter, IAttachmentStore store) : ControllerBase
 {
+    /// <summary>The draft to review; without a definition while there is none.</summary>
+    [HttpGet]
+    public async Task<ActionResult<FormDraftDto>> Get(
+        int projectId, int number, int roundNumber, CancellationToken ct)
+    {
+        var (_, round, refusal) = await FindRoundAsync(projectId, number, roundNumber, ct);
+        return refusal ?? (ActionResult<FormDraftDto>)new FormDraftDto(
+            round!.DraftDefinitionJson is { } json ? JsonElement.Parse(json) : null);
+    }
+
     /// <summary>Has the app's AI draft the form.</summary>
     [HttpPost]
     public async Task<ActionResult<FormDraftDto>> Draft(

@@ -58,7 +58,7 @@ public sealed class DraftingControllerTests : IAsyncLifetime
         AssertStatus(HttpStatusCode.OK, response);
         Assert.Equal(
             Form("By AI").GetRawText(),
-            (await response.Content.ReadFromJsonAsync<FormDraftDto>())!.Definition.GetRawText());
+            (await response.Content.ReadFromJsonAsync<FormDraftDto>())!.Definition!.Value.GetRawText());
         Assert.Equal(Form("By AI").GetRawText(), SavedDraft());
         Assert.Empty(_api.Mailer.Sent);
         Assert.Equal(0, _api.Business(db => db.FormAssignments.IgnoreQueryFilters().Count()));
@@ -122,6 +122,17 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_GivesTheSavedDraft_AndNoDefinitionBeforeThereIsOne()
+    {
+        Assert.Null((await _pm.GetFromJsonAsync<FormDraftDto>(DraftOf(1)))!.Definition);
+        await SubmitAsync(_pm, 1, Form("By an agent"));
+
+        var draft = (await _pm.GetFromJsonAsync<FormDraftDto>(DraftOf(1)))!;
+
+        Assert.Equal(Form("By an agent").GetRawText(), draft.Definition!.Value.GetRawText());
+    }
+
+    [Fact]
     public async Task Submit_SavesTheDraft_WithoutTheAppsDrafter()
     {
         var response = await SubmitAsync(_pm, 1, Form("By an agent"));
@@ -177,7 +188,7 @@ public sealed class DraftingControllerTests : IAsyncLifetime
             return db.SaveChanges();
         });
 
-        await AssertBothAsync(HttpStatusCode.Conflict, _pm, 1);
+        await AssertAllAsync(HttpStatusCode.Conflict, _pm, 1);
 
         Assert.Empty(_api.Drafter.Requests);
     }
@@ -187,7 +198,7 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     {
         AnswerFirstRound(submitted: false, decide: false);
 
-        await AssertBothAsync(HttpStatusCode.Conflict, _pm, 1);
+        await AssertAllAsync(HttpStatusCode.Conflict, _pm, 1);
 
         Assert.Empty(_api.Drafter.Requests);
     }
@@ -195,7 +206,7 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     [Fact]
     public async Task Drafting_IsForAPmOrBa()
     {
-        await AssertBothAsync(HttpStatusCode.Forbidden, _developer, 1);
+        await AssertAllAsync(HttpStatusCode.Forbidden, _developer, 1);
         Assert.Empty(_api.Drafter.Requests);
 
         _api.Business(db =>
@@ -205,7 +216,7 @@ public sealed class DraftingControllerTests : IAsyncLifetime
             return db.SaveChanges();
         });
         _api.Drafter.Draft = new FormDraft(Form("By AI"), null);
-        await AssertBothAsync(HttpStatusCode.OK, _developer, 1);
+        await AssertAllAsync(HttpStatusCode.OK, _developer, 1);
     }
 
     [Theory]
@@ -215,14 +226,14 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     {
         using var outsider = _api.CreateClientFor(userId);
 
-        await AssertBothAsync(HttpStatusCode.NotFound, outsider, 1);
+        await AssertAllAsync(HttpStatusCode.NotFound, outsider, 1);
 
         Assert.Empty(_api.Drafter.Requests);
         Assert.Null(SavedDraft());
     }
 
     [Fact]
-    public async Task ARoundThatIsNotThere_Is404() => await AssertBothAsync(HttpStatusCode.NotFound, _pm, 9);
+    public async Task ARoundThatIsNotThere_Is404() => await AssertAllAsync(HttpStatusCode.NotFound, _pm, 9);
 
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1];
 
@@ -233,8 +244,9 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     private Task<HttpResponseMessage> SubmitAsync(HttpClient client, int roundNumber, JsonElement definition) =>
         client.PutAsJsonAsync(DraftOf(roundNumber), new SubmitFormDraftRequest(definition));
 
-    private async Task AssertBothAsync(HttpStatusCode expected, HttpClient client, int roundNumber)
+    private async Task AssertAllAsync(HttpStatusCode expected, HttpClient client, int roundNumber)
     {
+        AssertStatus(expected, await client.GetAsync(DraftOf(roundNumber)));
         AssertStatus(expected, await client.PostAsync(DraftOf(roundNumber), null));
         AssertStatus(expected, await SubmitAsync(client, roundNumber, Form("By an agent")));
     }

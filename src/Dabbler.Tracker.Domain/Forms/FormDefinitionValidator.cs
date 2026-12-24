@@ -21,6 +21,9 @@ public static class FormDefinitionValidator
         "email", "phone", "radio", "time", "datetime", "currency", "richtext"
     ];
 
+    /// <summary>The question types whose answers are among the field's options.</summary>
+    private static readonly HashSet<string> ChoiceTypes = ["checkbox-group", "dropdown", "radio"];
+
     /// <summary>The renderer's field types that only show something.</summary>
     private static readonly HashSet<string> DisplayTypes = ["label", "html-block"];
 
@@ -86,7 +89,8 @@ public static class FormDefinitionValidator
     /// <summary>
     /// What is wrong with a drafted Clarify form; empty when nothing is. On top
     /// of <see cref="Validate"/> it has standard sections only, a few questions,
-    /// and each pre-filled answer flagged for the person to confirm.
+    /// options for each choice, and each pre-filled answer flagged for the
+    /// person to confirm.
     /// </summary>
     public static IReadOnlyList<string> ValidateClarifyDraft(JsonElement definition)
     {
@@ -127,7 +131,12 @@ public static class FormDefinitionValidator
                 if (QuestionTypes.Contains(type))
                 {
                     questions++;
-                    if ((HasAnswer(field, "value") || HasAnswer(field, "defaultValue"))
+                    if (ChoiceTypes.Contains(type) && !HasContent(field, "options"))
+                    {
+                        errors.Add($"The question \"{Text(field, "fieldLabel")}\" needs options to choose from.");
+                    }
+
+                    if ((HasContent(field, "value") || HasContent(field, "defaultValue"))
                         && !(field.TryGetProperty("requiresHumanReview", out var flag)
                             && flag.ValueKind == JsonValueKind.True))
                     {
@@ -158,8 +167,8 @@ public static class FormDefinitionValidator
                 ? value.GetString()
                 : null;
 
-    /// <summary>Whether the property holds what the renderer counts as an answer.</summary>
-    private static bool HasAnswer(JsonElement field, string name) =>
+    /// <summary>Whether the property holds something that is not empty, which the renderer counts as an answer.</summary>
+    private static bool HasContent(JsonElement field, string name) =>
         field.TryGetProperty(name, out var value) && value.ValueKind switch
         {
             JsonValueKind.Null or JsonValueKind.False => false,
