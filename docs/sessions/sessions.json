@@ -526,9 +526,9 @@
     {
       "number": 24,
       "title": "Spec packs and development runs",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T13:31:06.275000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T13:45:56.349000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
