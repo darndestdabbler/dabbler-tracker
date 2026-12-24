@@ -1,0 +1,247 @@
+using System.Text.Json;
+using Dabbler.Security.Authorization;
+using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.WorkItems;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace Dabbler.Tracker.Tests.Api;
+
+public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixture<TrackerDbFixture>
+{
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "Project A")]
+    [InlineData(TrackerDbFixture.OrganizationB, "Project B")]
+    public async Task Projects_InOneOrganization_LeavesOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var project = Assert.Single(await db.Projects.ToListAsync());
+
+        Assert.Equal(expected, project.Name);
+    }
+
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, 10)]
+    [InlineData(TrackerDbFixture.OrganizationB, 20)]
+    public async Task ProjectMembers_InOneOrganization_LeavesOutTheOthers(int organizationId, int expectedUserId)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var member = Assert.Single(await db.ProjectMembers.ToListAsync());
+
+        Assert.Equal(expectedUserId, member.UserId);
+    }
+
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "Form A", 10)]
+    [InlineData(TrackerDbFixture.OrganizationB, "Form B", 20)]
+    public async Task Forms_InOneOrganization_LeaveOutTheOthers(
+        int organizationId, string expectedName, int expectedUserId)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var form = Assert.Single(await db.FormDefinitions.ToListAsync());
+        var version = Assert.Single(await db.FormVersions.ToListAsync());
+        var assignment = Assert.Single(await db.FormAssignments.ToListAsync());
+        var link = Assert.Single(await db.FormLinks.ToListAsync());
+        var response = Assert.Single(await db.FormResponses.ToListAsync());
+
+        Assert.Equal(expectedName, form.Name);
+        Assert.Equal(form.Id, version.FormDefinitionId);
+        Assert.Equal(version.Id, assignment.FormVersionId);
+        Assert.Equal(expectedUserId, assignment.UserId);
+        Assert.Equal(assignment.Id, link.FormAssignmentId);
+        Assert.Equal(assignment.Id, response.FormAssignmentId);
+    }
+
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "Item A")]
+    [InlineData(TrackerDbFixture.OrganizationB, "Item B")]
+    public async Task WorkItems_InOneOrganization_LeaveOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var item = Assert.Single(await db.WorkItems.ToListAsync());
+        var revision = Assert.Single(await db.WorkItemRevisions.ToListAsync());
+        var created = Assert.Single(await db.WorkItemEvents.ToListAsync());
+
+        Assert.Equal(expected, item.Title);
+        Assert.Equal(item.Id, revision.WorkItemId);
+        Assert.Equal((item.Id, WorkItemEventKind.Created), (created.WorkItemId, created.Kind));
+        Assert.Equal("Works", Assert.Single(revision.AcceptanceCriteria).Text);
+    }
+
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "a.form.json")]
+    [InlineData(TrackerDbFixture.OrganizationB, "b.form.json")]
+    public async Task Attachments_InOneOrganization_LeaveOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var attachment = Assert.Single(await db.Attachments.ToListAsync());
+
+        Assert.Equal(expected, attachment.FileName);
+        Assert.Equal((await db.WorkItems.SingleAsync()).Id, attachment.WorkItemId);
+    }
+
+    [Theory]
+    [InlineData(TrackerDbFixture.OrganizationA, "About A")]
+    [InlineData(TrackerDbFixture.OrganizationB, "About B")]
+    public async Task Comments_InOneOrganization_LeaveOutTheOthers(int organizationId, string expected)
+    {
+        using var db = fixture.CreateContext(organizationId);
+
+        var comment = Assert.Single(await db.Comments.ToListAsync());
+
+        Assert.Equal(expected, comment.Text);
+        Assert.Equal((await db.WorkItems.SingleAsync()).Id, comment.WorkItemId);
+    }
+
+    [Fact]
+    public async Task ItemLinks_AreSeenInTheirOrganizationOnly_AndOnlyOnce()
+    {
+        // Its own database, because it needs a second item.
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var item = await db.WorkItems.SingleAsync();
+        var other = WorkItem.Create(
+            own.ProjectA, WorkItemType.Issue, 2, 1, null, new WorkItemContent("Other", "", "", []), 10,
+            DateTime.UtcNow, out _)!;
+        db.Add(other);
+        await db.SaveChangesAsync();
+        db.Add(ItemLink.Create(item, other, ItemLinkType.Blocks, 10, DateTime.UtcNow, out _)!);
+        await db.SaveChangesAsync();
+
+        using var inB = own.CreateContext(TrackerDbFixture.OrganizationB);
+        using var nowhere = own.CreateContext(organizationId: null, BakedInRoles.User);
+        using var admin = own.CreateContext(TrackerDbFixture.OrganizationB, BakedInRoles.SystemAdmin);
+        Assert.Equal((item.Id, other.Id), (await db.ItemLinks.Select(l => new { l.SourceItemId, l.TargetItemId })
+            .ToListAsync()).Select(l => (l.SourceItemId, l.TargetItemId)).Single());
+        Assert.Empty(await inB.ItemLinks.ToListAsync());
+        Assert.Empty(await nowhere.ItemLinks.ToListAsync());
+        Assert.Single(await admin.ItemLinks.ToListAsync());
+
+        db.Add(ItemLink.Create(item, other, ItemLinkType.Blocks, 10, DateTime.UtcNow, out _)!);
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Comments_AnsweredFromAStaleCopy_AreRefused()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        first.Add(Comment.Create(await first.WorkItems.SingleAsync(), "Which one?", 11, 10, DateTime.UtcNow));
+        await first.SaveChangesAsync();
+        var question = await first.Comments.SingleAsync(c => c.AddressedToUserId == 11);
+        var stale = await second.Comments.SingleAsync(c => c.AddressedToUserId == 11);
+
+        question.Reply("This one", 11, DateTime.UtcNow, out _);
+        await first.SaveChangesAsync();
+        stale.Reply("That one", 11, DateTime.UtcNow, out _);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Find_WithAnotherOrganizationsId_ReturnsNull()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+
+        Assert.Null(await db.Projects.FindAsync(fixture.ProjectB.Id));
+        Assert.Null(await db.ProjectMembers.FindAsync(fixture.MemberB.Id));
+        Assert.Null(await db.FormAssignments.FindAsync(fixture.AssignmentB.Id));
+    }
+
+    [Fact]
+    public async Task Queries_WithNoActiveOrganization_ReturnNothing()
+    {
+        using var db = fixture.CreateContext(organizationId: null, BakedInRoles.User);
+
+        Assert.Empty(await db.Projects.ToListAsync());
+        Assert.Empty(await db.ProjectMembers.ToListAsync());
+        Assert.Empty(await db.FormDefinitions.ToListAsync());
+        Assert.Empty(await db.FormVersions.ToListAsync());
+        Assert.Empty(await db.FormAssignments.ToListAsync());
+        Assert.Empty(await db.FormLinks.ToListAsync());
+        Assert.Empty(await db.FormResponses.ToListAsync());
+        Assert.Empty(await db.WorkItems.ToListAsync());
+        Assert.Empty(await db.WorkItemRevisions.ToListAsync());
+        Assert.Empty(await db.WorkItemEvents.ToListAsync());
+        Assert.Empty(await db.Attachments.ToListAsync());
+        Assert.Empty(await db.Comments.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Queries_AsSystemAdmin_ReturnEveryOrganizations()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA, BakedInRoles.SystemAdmin);
+
+        Assert.Equal(2, await db.Projects.CountAsync());
+        Assert.Equal(2, await db.ProjectMembers.CountAsync());
+        Assert.Equal(2, await db.FormDefinitions.CountAsync());
+        Assert.Equal(2, await db.FormVersions.CountAsync());
+        Assert.Equal(2, await db.FormAssignments.CountAsync());
+        Assert.Equal(2, await db.FormLinks.CountAsync());
+        Assert.Equal(2, await db.FormResponses.CountAsync());
+        Assert.Equal(2, await db.WorkItems.CountAsync());
+        Assert.Equal(2, await db.WorkItemRevisions.CountAsync());
+        Assert.Equal(2, await db.WorkItemEvents.CountAsync());
+        Assert.Equal(2, await db.Attachments.CountAsync());
+        Assert.Equal(2, await db.Comments.CountAsync());
+    }
+
+    [Fact]
+    public async Task FormResponses_SavedFromAStaleCopy_AreRefused()
+    {
+        using var answers = JsonDocument.Parse("{}");
+        using var first = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        var response = await first.FormResponses.SingleAsync();
+        var stale = await second.FormResponses.SingleAsync();
+
+        response.SaveDraft(answers.RootElement, response.SavedAtUtc.AddMinutes(1));
+        await first.SaveChangesAsync();
+        stale.SaveDraft(answers.RootElement, stale.SavedAtUtc.AddMinutes(2));
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task WorkItems_SavedFromAStaleCopy_AreRefused()
+    {
+        using var first = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        var item = await first.WorkItems.SingleAsync();
+        var stale = await second.WorkItems.SingleAsync();
+
+        item.SetTags(["ui"]);
+        await first.SaveChangesAsync();
+        stale.SetTags(["reports"]);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task WorkItems_WithANumberTheirProjectAlreadyHas_AreRefused()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+
+        db.Add(WorkItem.Create(
+            fixture.ProjectA, WorkItemType.Issue, 1, 1, null, new WorkItemContent("Again", "", "", []), 10,
+            DateTime.UtcNow, out _)!);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task ProjectMembers_KeepEveryRole()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+
+        var member = await db.ProjectMembers.SingleAsync();
+
+        Assert.Equal([ProjectRole.PM, ProjectRole.Developer], member.Roles);
+    }
+}
