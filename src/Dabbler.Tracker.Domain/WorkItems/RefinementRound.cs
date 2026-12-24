@@ -78,6 +78,12 @@ public class RefinementRound
 
     public DateTime? DecidedAtUtc { get; private set; }
 
+    /// <summary>
+    /// The deployment that a Verify round is about; null for a Clarify round.
+    /// Needs the round's assignments loaded, which are all pinned to it.
+    /// </summary>
+    public int? DeploymentId => _assignments.FirstOrDefault()?.DeploymentId;
+
     /// <summary>Whether a Clarify round with this number is opened only with a reason.</summary>
     public static bool NeedsReason(int roundNumber) => roundNumber > ClarifyRoundsWithoutReason;
 
@@ -301,10 +307,36 @@ public class RefinementRound
             return NothingProposed;
         }
 
+        Close(outcome, userId, atUtc);
+        return null;
+    }
+
+    /// <summary>
+    /// Closes a Verify round with what testing decided about the build:
+    /// accepted, or sent back to be changed. An earlier build has nothing to
+    /// decide any more. Returns why not, or null when it did.
+    /// </summary>
+    public string? SignOff(BuildToTest build, bool isAccepted, int userId, DateTime atUtc)
+    {
+        if (Outcome is not null)
+        {
+            return AlreadyDecided;
+        }
+
+        if (DeploymentId != build.Deployment.Id)
+        {
+            return $"This round is about an earlier build. Have build {build.Deployment.BuildVersion} tested instead.";
+        }
+
+        Close(isAccepted ? RefinementOutcome.Accepted : RefinementOutcome.SentBack, userId, atUtc);
+        return null;
+    }
+
+    private void Close(RefinementOutcome outcome, int userId, DateTime atUtc)
+    {
         Outcome = outcome;
         DecidedByUserId = userId;
         DecidedAtUtc = atUtc;
-        return null;
     }
 
     private const string AlreadyDecided = "This round was already decided.";
@@ -325,5 +357,8 @@ public enum RefinementOutcome
     Accepted,
     AcceptedWithEdits,
     NoChangeNeeded,
-    Abandoned
+    Abandoned,
+
+    /// <summary>Testing found something that the item is to be changed for.</summary>
+    SentBack
 }

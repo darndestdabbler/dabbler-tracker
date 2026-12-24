@@ -206,11 +206,12 @@ Tracker does not deploy anything: whatever does, or a person, records it. A PM, 
 
 `environment` is `Test` or `Production`. `itemNumbers` says which items have their work in the build, because Tracker has no repository to work that out from; the deployment shows in the timeline of each. `deployedAt` cannot be in the future. A deployment cannot be changed afterwards: record it again when something was wrong.
 
-A requirement or an issue needs these for two of its moves:
+A requirement or an issue needs these for three of its moves:
 
 | Move | What it needs |
 |------|---------------|
 | Develop to Verify | a passed development run of the approved revision, with commits, and a `Test` deployment that carries the item |
+| Verify to Deploy | testing of the latest `Test` deployment, with every round about it accepted (see below) |
 | Deploy to Done | a `Production` deployment that carries the item |
 
 Only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. A run counts from when it was imported, and a deployment from its `deployedAt`. Tasks need neither.
@@ -222,7 +223,20 @@ Once an item is in Verify, a PM or BA asks members of the project to test it wit
 - It says where the build is, and shows the `changeSummary` of the latest development run that passed.
 - It asks **Pass**, **Fail** or **Change request** for each acceptance criterion of the approved revision. Fail and Change request also need notes and a screenshot. The person attaches the image on the page around the form and writes its file name in the form; a name that no attached image has is refused.
 
-Each testing round is about one deployment: the latest `Test` deployment that carries the item since it last went to Develop. Its answers say nothing about a later one, so after a new deployment, ask again. `GET` on the same address lists the rounds for every member, each with its build, who was asked, and when they answered.
+Each testing round is about one deployment: the latest `Test` deployment that carries the item since it last went to Develop. Its answers say nothing about a later one, so after a new deployment, ask again. `GET` on the same address lists the rounds for every member, each with its build, who was asked, when they answered, what did not pass, with the notes and a link to the screenshot that works for 7 days, and what was decided.
+
+### Signing a round off
+
+Once everyone who was asked has answered, a PM or BA signs the round off with `POST` on `/testing-rounds/{roundNumber}/sign-off` and `{"rowVersion": 7, "failuresGoTo": "Develop"}`. `rowVersion` is the item's, and `failuresGoTo` is needed only when a criterion failed. No page offers it yet. What happens follows from the answers:
+
+| What testing found | What signing off does |
+|--------------------|-----------------------|
+| Everything passed | accepts the round |
+| A Fail, with `"Develop"` | sends the item back to Develop, with what was found as the reason |
+| A Fail, with `"LinkedIssues"` | makes an issue of each failed criterion, linked to the item, and accepts the round |
+| A Change request | sends the item to Clarify, and opens a round there for the people who asked for the change; failures go back with it, or to their issues |
+
+Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others.
 
 ## Deleting a person's data
 
@@ -329,5 +343,7 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 ```
 
 `RendererBridgeTests` and `ValidationParityTests` need only step 3: they run the pinned renderer with files from disk, with no app or Mailpit running. To run one alone, add `--filter` and its name.
+
+`MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
 
 `TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

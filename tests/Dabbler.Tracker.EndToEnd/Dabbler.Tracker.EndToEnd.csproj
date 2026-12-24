@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Dabbler.Tracker.Shared\Dabbler.Tracker.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Both test projects run these: Jint and the browser must agree -->
     <None Include="..\validation-parity-cases.json" Link="validation-parity-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

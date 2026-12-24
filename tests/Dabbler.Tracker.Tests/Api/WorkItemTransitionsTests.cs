@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Shared.WorkItems;
+using BuildToTest = Dabbler.Tracker.Domain.WorkItems.BuildToTest;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -117,7 +118,7 @@ public sealed class WorkItemTransitionsTests : IDisposable
     }
 
     [Fact]
-    public async Task Transition_ToVerifyAndDone_NeedsARunOfTheApprovedRevision_AndTheItemsDeployments()
+    public async Task Transition_ThroughTheGates_NeedsARunOfTheApprovedRevision_TheItemsDeployments_AndAnAcceptedTest()
     {
         const string noRun =
             "No development run of the approved revision has passed, with commits, since the item last went to Develop.";
@@ -152,6 +153,14 @@ public sealed class WorkItemTransitionsTests : IDisposable
         await DeployAsync(DeploymentEnvironment.Test, item);
         await GoAsync(WorkItemStage.Verify);
 
+        const string notTested = "Nobody was asked to test build 1.4.2, the latest test deployment.";
+        await AssertRefusedAsync(notTested, await MoveAsync(client, item, WorkItemStage.Deploy));
+        (await client.PostAsJsonAsync(Url(item, "testing-rounds"), new RequestTestingRequest([TrackerApiFactory.Pm])))
+            .EnsureSuccessStatusCode();
+        await AssertRefusedAsync(
+            "A testing round of build 1.4.2 is not signed off as accepted.",
+            await MoveAsync(client, item, WorkItemStage.Deploy));
+        AcceptTest();
         await GoAsync(WorkItemStage.Deploy);
         await AssertRefusedAsync(
             "No production deployment carries the item since it last went to Develop.",
@@ -165,6 +174,18 @@ public sealed class WorkItemTransitionsTests : IDisposable
             item = await ReadAsync(await MoveAsync(client, item, to, reason));
             Assert.Equal(to, item.Stage);
         }
+
+        // SignOffTests has the action that does this from the answers.
+        void AcceptTest() => _api.Business(db =>
+        {
+            var round = db.RefinementRounds.IgnoreQueryFilters().Include(r => r.Assignments).Single();
+            var build = new BuildToTest(
+                db.WorkItemRevisions.IgnoreQueryFilters().Single(r => r.Id == round.BaseRevisionId),
+                db.DevelopmentRuns.IgnoreQueryFilters().First(),
+                db.Deployments.IgnoreQueryFilters().Single(d => d.Id == round.DeploymentId));
+            Assert.Null(round.SignOff(build, isAccepted: true, TrackerApiFactory.Pm, DateTime.UtcNow));
+            return db.SaveChanges();
+        });
 
         async Task ImportAsync(string runId, int revisionNumber) => (await client.PostAsJsonAsync(
             Url(item, "development-runs"),

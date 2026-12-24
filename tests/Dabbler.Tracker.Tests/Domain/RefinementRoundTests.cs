@@ -255,8 +255,50 @@ public sealed class RefinementRoundTests
         Assert.NotNull(round.DraftDefinitionJson);
     }
 
+    [Theory]
+    [InlineData(true, RefinementOutcome.Accepted)]
+    [InlineData(false, RefinementOutcome.SentBack)]
+    public void SignOff_ClosesATestingRound_Once(bool isAccepted, RefinementOutcome expected)
+    {
+        var (item, build) = Built();
+        var round = RefinementRound.RequestTesting(item, build, 1, [11], Version(), 10, Now);
+
+        Assert.Null(round.SignOff(build, isAccepted, 12, Now.AddHours(1)));
+
+        Assert.Equal((expected, 12, Now.AddHours(1)), (round.Outcome, round.DecidedByUserId, round.DecidedAtUtc));
+        Assert.Equal("This round was already decided.", round.SignOff(build, !isAccepted, 13, Now.AddHours(2)));
+        Assert.Equal((expected, 12), (round.Outcome, round.DecidedByUserId));
+    }
+
+    [Fact]
+    public void SignOff_IsRefused_ForARoundAboutAnotherBuild()
+    {
+        var (item, build) = Built();
+        var round = RefinementRound.RequestTesting(item, build, 1, [11], Version(), 10, Now);
+
+        Assert.Equal(
+            "This round is about an earlier build. Have build 1.4.2 tested instead.",
+            round.SignOff(Built(deploymentId: 43).Build, true, 10, Now));
+        Assert.Null(round.Outcome);
+    }
+
     [Fact]
     public void RequestTesting_AsksEachPersonOnce_AboutTheBuild()
+    {
+        var (item, build) = Built();
+
+        var round = RefinementRound.RequestTesting(item, build, 2, [11, 12, 11], Version(), 10, Now);
+
+        Assert.Equal((3, RefinementKind.Verify, 2), (round.OrganizationId, round.Kind, round.RoundNumber));
+        Assert.Equal((10, Now), (round.RequestedByUserId, round.RequestedAtUtc));
+        Assert.Equal([11, 12], round.RecipientUserIds);
+        Assert.Equal([(11, 42), (12, 42)], round.Assignments.Select(a => (a.UserId, a.DeploymentId!.Value)));
+        Assert.Equal(42, round.DeploymentId);
+        Assert.Null(Open().DeploymentId);
+    }
+
+    /// <summary>An item that was developed, and the build of it.</summary>
+    private static (WorkItem Item, BuildToTest Build) Built(int deploymentId = 42)
     {
         var item = Item(WorkItemStage.Clarify);
         item.Edit(new WorkItemContent("Export", "", "", [(null, "Exports")]), 10, Now);
@@ -267,20 +309,13 @@ public sealed class RefinementRoundTests
             new Project { Id = 1, OrganizationId = 3, Name = "Website" },
             new DeploymentDetails(DeploymentEnvironment.Test, "https://example.com", "1.4.2", "78dd8ee", Now),
             [item], 10, Now, out _)!;
-        typeof(Deployment).GetProperty(nameof(Deployment.Id))!.SetValue(deployment, 42);
+        typeof(Deployment).GetProperty(nameof(Deployment.Id))!.SetValue(deployment, deploymentId);
         var run = DevelopmentRun.Import(
             item, item.CorrelationIdOf(item.CurrentRevision),
             new DevelopmentRunResults(
                 "s26", "acme/website", [26], DevelopmentRunOutcome.Passed, "", "main", ["78dd8ee"], ""),
             10, Now, out _)!;
-
-        var round = RefinementRound.RequestTesting(
-            item, new BuildToTest(item.CurrentRevision, run, deployment), 2, [11, 12, 11], Version(), 10, Now);
-
-        Assert.Equal((3, RefinementKind.Verify, 2), (round.OrganizationId, round.Kind, round.RoundNumber));
-        Assert.Equal((10, Now), (round.RequestedByUserId, round.RequestedAtUtc));
-        Assert.Equal([11, 12], round.RecipientUserIds);
-        Assert.Equal([(11, 42), (12, 42)], round.Assignments.Select(a => (a.UserId, a.DeploymentId!.Value)));
+        return (item, new BuildToTest(item.CurrentRevision, run, deployment));
     }
 
     private static FormVersion Version() => FormVersion.Publish(

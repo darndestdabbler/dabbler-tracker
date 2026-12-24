@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Xunit;
@@ -123,7 +125,8 @@ public sealed class PipelineTests
         {
             Runs = [Run(sentBack)],
             Deployments =
-                [Deployed(DeploymentEnvironment.Test, sentBack), Deployed(DeploymentEnvironment.Production, Now)]
+                [Deployed(DeploymentEnvironment.Test, sentBack), Deployed(DeploymentEnvironment.Production, Now)],
+            TestingRounds = [Tested()]
         };
         Assert.Null(item.Transition(Verify, null, null, 10, sentBack, again));
         Assert.Null(item.Transition(Deploy, null, null, 10, sentBack, again));
@@ -167,6 +170,34 @@ public sealed class PipelineTests
         item.ApproveCurrentRevision(10, Now);
         Assert.Null(Pipeline.FindBuildToTest(item, Enough, out error));
         Assert.Equal("The approved revision has no acceptance criteria to test.", error);
+    }
+
+    [Fact]
+    public void VerifyToDeploy_NeedsEveryRoundOfTheLatestTestDeployment_Accepted()
+    {
+        const string notTested = "Nobody was asked to test build 1.4.2, the latest test deployment.";
+        const string notAccepted = "A testing round of build 1.4.2 is not signed off as accepted.";
+        var item = ItemIn(Verify, WorkItemType.Requirement);
+
+        Assert.Equal("No test deployment carries the item since it last went to Develop.",
+            Pipeline.ReasonToRefuse(item, Deploy, null, null));
+        Assert.Equal(notTested, Refusal());
+        // An earlier deployment was accepted, which says nothing about this one.
+        Assert.Equal(notTested, Refusal(Tested(deploymentId: 1)));
+        Assert.Equal(notAccepted, Refusal(Tested(), Tested(isAccepted: null)));
+        Assert.Equal(notAccepted, Refusal(Tested(isAccepted: false)));
+        Assert.Null(Refusal(Tested(), Tested(), Tested(deploymentId: 1, isAccepted: null)));
+
+        string? Refusal(params RefinementRound[] rounds) => Pipeline.ReasonToRefuse(
+            item, Deploy, null, null, new GateEvidence
+            {
+                Deployments =
+                [
+                    Deployed(DeploymentEnvironment.Test, Now.AddHours(1), id: 2),
+                    Deployed(DeploymentEnvironment.Test, Now, id: 1)
+                ],
+                TestingRounds = rounds
+            });
     }
 
     [Fact]
@@ -237,8 +268,27 @@ public sealed class PipelineTests
     private static GateEvidence Enough => new()
     {
         Runs = [Run(Now)],
-        Deployments = [Deployed(DeploymentEnvironment.Test, Now), Deployed(DeploymentEnvironment.Production, Now)]
+        Deployments = [Deployed(DeploymentEnvironment.Test, Now), Deployed(DeploymentEnvironment.Production, Now)],
+        TestingRounds = [Tested()]
     };
+
+    /// <summary>A round about the deployment, signed off, or still open when nothing says how.</summary>
+    private static RefinementRound Tested(int deploymentId = 2, bool? isAccepted = true)
+    {
+        var item = Item(WorkItemType.Issue, "Exports");
+        var build = new BuildToTest(
+            item.CurrentRevision, Run(Now), Deployed(DeploymentEnvironment.Test, Now, deploymentId));
+        var form = new FormDefinition { OrganizationId = 1, ProjectId = 3, Name = "Test" };
+        using var definition = JsonDocument.Parse("""{"formTitle":"Test","sections":[{"name":"a"}]}""");
+        var version = FormVersion.Publish(form, 1, FormPurpose.Verify, definition.RootElement, 10, Now, out _)!;
+        var round = RefinementRound.RequestTesting(item, build, 1, [11], version, 10, Now);
+        if (isAccepted is { } accepted)
+        {
+            Assert.Null(round.SignOff(build, accepted, 10, Now));
+        }
+
+        return round;
+    }
 
     // Nothing here is saved, so every revision has the id 0, and a run made
     // for one item is as good for another.
@@ -258,13 +308,19 @@ public sealed class PipelineTests
             out _)!;
     }
 
-    private static Deployment Deployed(DeploymentEnvironment environment, DateTime atUtc) => Deployment.Record(
-        Website,
-        new DeploymentDetails(environment, "https://example.com", "1.4.2", "78dd8ee", atUtc),
-        [Item(WorkItemType.Issue)],
-        10,
-        atUtc,
-        out _)!;
+    private static Deployment Deployed(DeploymentEnvironment environment, DateTime atUtc, int id = 2)
+    {
+        var deployment = Deployment.Record(
+            Website,
+            new DeploymentDetails(environment, "https://example.com", "1.4.2", "78dd8ee", atUtc),
+            [Item(WorkItemType.Issue)],
+            10,
+            atUtc,
+            out _)!;
+        // The database gives a deployment its id.
+        typeof(Deployment).GetProperty(nameof(Deployment.Id))!.SetValue(deployment, id);
+        return deployment;
+    }
 
     /// <summary>Every move that an item with all it needs is not refused.</summary>
     private static List<(WorkItemStage, WorkItemStage)> AllowedMoves(WorkItemType type)
@@ -296,7 +352,7 @@ public sealed class PipelineTests
         {
             Assert.Null(item.Transition(
                 next, next == Closed ? WorkItemResolution.Rejected : null, "Because", 10, Now,
-                item.Stage is Develop or Deploy ? Enough : null));
+                item.Stage is Develop or Verify or Deploy ? Enough : null));
         }
 
         Assert.Equal(stage, item.Stage);

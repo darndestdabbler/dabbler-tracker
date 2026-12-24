@@ -13,4 +13,7 @@ public record GateEvidence
 
     /// <summary>The deployments that carry the item.</summary>
     public IReadOnlyList<Deployment> Deployments { get; init; } = [];
+
+    /// <summary>The item's Verify rounds, with their assignments.</summary>
+    public IReadOnlyList<RefinementRound> TestingRounds { get; init; } = [];
 }

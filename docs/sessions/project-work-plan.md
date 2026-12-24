@@ -38,7 +38,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 24 | Spec packs and development runs | no | 2026-12-24 |
 | 25 | Deployments and their gates | no | 2026-12-24 |
 | 26 | Testing forms | no | 2026-12-24 |
-| 27 | Sign-off and the MVP loop | — | not declared |
+| 27 | Sign-off and the MVP loop | no | 2026-12-24 |
 | 28 | The hand-over script | — | not declared |
 | 29 | Packaging | — | not declared |
 | 30 | Release 0.1.0 (release: 0.1.0) | — | not declared |
@@ -230,3 +230,9 @@ Ask people to test what was built, with a form drafted for them and pinned to on
 **Amended after acceptance:**
 
 - 2026-12-24 — step 'screenshots': its files: A file can be attached only to saved answers, so the page has the renderer save them before the first one (claude-code (anthropic, claude-opus-5-6))
+
+### Session 27 — Sign-off and the MVP loop
+
+**Releasable: no.**
+
+Say what testing decides, and prove the whole loop in a browser. Once everyone asked in a testing round has answered, a PM or BA signs the round off through the Api, and what happens follows from the answers. When every criterion passed, the round is accepted. For failed criteria the person chooses: the item goes back to Develop, or each failed criterion becomes an Issue of its own, linked to the item, and the round is accepted. A change request sends the item to Clarify and opens a Clarify round that asks the people who requested the change. Only a round about the item's latest test deployment can be signed off. The list of testing rounds gains what did not pass, with notes and a link to the screenshot, and what was decided, so that the person can see what they sign off. An item then goes from Verify to Deploy only when it was tested in its latest test deployment and every round about that deployment is accepted. The outcome of a sent-back round is a new value in a text column, so there is no migration, and signing off is an Api action with no new Web page, like requesting testing and recording deployments. A Playwright test, MvpLoopTests, then takes one requirement from the intake page to Done against the running app, with one failed testing round that goes back to Develop: people's own steps are made in the pages that exist, and the steps that no page offers yet go to the Api. It drafts the clarification form without AI, so it needs no Claude key.

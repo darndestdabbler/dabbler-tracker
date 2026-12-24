@@ -9,7 +9,8 @@ public enum RefinementOutcome
     Accepted,
     AcceptedWithEdits,
     NoChangeNeeded,
-    Abandoned
+    Abandoned,
+    SentBack
 }
 
 /// <summary>Writes an outcome as its name, and refuses a number, which might name none.</summary>

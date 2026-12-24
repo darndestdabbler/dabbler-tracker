@@ -8,6 +8,8 @@ namespace Dabbler.Tracker.Domain.WorkItems;
 /// </summary>
 public static class Pipeline
 {
+    private const string NoTestDeployment = "No test deployment carries the item since it last went to Develop.";
+
     private static readonly (WorkItemStage From, WorkItemStage To)[] TaskMoves =
     [
         (WorkItemStage.Backlog, WorkItemStage.Develop),
@@ -47,8 +49,8 @@ public static class Pipeline
 
     /// <summary>
     /// Why the item cannot make this move, or null when it can. A move to
-    /// Develop needs the item's revisions loaded, and one to Verify or Done
-    /// its history too.
+    /// Develop needs the item's revisions loaded, and one to Verify, Deploy or
+    /// Done its history too.
     /// </summary>
     public static string? ReasonToRefuse(
         WorkItem item, WorkItemStage to, WorkItemResolution? resolution, string? reason, GateEvidence? evidence = null)
@@ -83,6 +85,7 @@ public static class Pipeline
         return move == FastTrack ? ReasonToRefuseFastTrack(item, reason)
             : move == (WorkItemStage.Clarify, WorkItemStage.Develop) ? ReasonToStayInClarify(item, evidence)
             : move == (WorkItemStage.Develop, WorkItemStage.Verify) ? ReasonToStayInDevelop(item, evidence)
+            : move == (WorkItemStage.Verify, WorkItemStage.Deploy) ? ReasonToStayInVerify(item, evidence)
             : move == (WorkItemStage.Deploy, WorkItemStage.Done) ? ReasonToStayInDeploy(item, evidence)
             : null;
     }
@@ -96,8 +99,7 @@ public static class Pipeline
     {
         var revision = ApprovedRevision(item);
         var run = PassedRuns(item, evidence).OrderBy(r => r.ImportedAtUtc).ThenBy(r => r.Id).LastOrDefault();
-        var deployment = Deployments(item, evidence, DeploymentEnvironment.Test)
-            .OrderBy(d => d.DeployedAtUtc).ThenBy(d => d.Id).LastOrDefault();
+        var deployment = LatestTestDeployment(item, evidence);
         error =
             item.Stage != WorkItemStage.Verify ? "Testing is requested only for an item that is in Verify."
             : ReasonToStayInDevelop(item, evidence)
@@ -145,10 +147,25 @@ public static class Pipeline
 
         if (!Deployments(item, evidence, DeploymentEnvironment.Test).Any())
         {
-            reasons.Add("No test deployment carries the item since it last went to Develop.");
+            reasons.Add(NoTestDeployment);
         }
 
         return reasons.Count == 0 ? null : string.Join(' ', reasons);
+    }
+
+    /// <summary>What was said about an earlier deployment does not count for the latest.</summary>
+    private static string? ReasonToStayInVerify(WorkItem item, GateEvidence evidence)
+    {
+        if (LatestTestDeployment(item, evidence) is not { } deployment)
+        {
+            return NoTestDeployment;
+        }
+
+        var rounds = evidence.TestingRounds.Where(r => r.DeploymentId == deployment.Id).ToList();
+        return rounds.Count == 0 ? $"Nobody was asked to test build {deployment.BuildVersion}, the latest test deployment."
+            : rounds.Any(r => r.Outcome != RefinementOutcome.Accepted)
+                ? $"A testing round of build {deployment.BuildVersion} is not signed off as accepted."
+            : null;
     }
 
     private static string? ReasonToStayInDeploy(WorkItem item, GateEvidence evidence) =>
@@ -171,6 +188,10 @@ public static class Pipeline
     private static IEnumerable<Deployment> Deployments(
         WorkItem item, GateEvidence evidence, DeploymentEnvironment environment) =>
         evidence.Deployments.Where(d => d.Environment == environment && d.DeployedAtUtc >= LastSentToDevelop(item));
+
+    private static Deployment? LatestTestDeployment(WorkItem item, GateEvidence evidence) =>
+        Deployments(item, evidence, DeploymentEnvironment.Test)
+            .OrderBy(d => d.DeployedAtUtc).ThenBy(d => d.Id).LastOrDefault();
 
     private static DateTime? LastSentToDevelop(WorkItem item) =>
         item.Events.Where(e => e.ToStage == WorkItemStage.Develop).Max(e => (DateTime?)e.AtUtc);

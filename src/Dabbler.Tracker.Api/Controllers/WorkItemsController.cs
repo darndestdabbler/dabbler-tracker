@@ -105,14 +105,12 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
 
         var project = await db.Projects.SingleAsync(p => p.Id == projectId, ct);
         var type = Enum.Parse<WorkItemType>(request.Type!.Value.ToString());
-        var items = db.WorkItems.Where(i => i.ProjectId == projectId);
-        var lastNumber = await items.MaxAsync(i => (int?)i.Number, ct) ?? 0;
-        var lastRank = await items.Where(i => i.Type == type).MaxAsync(i => i.PriorityRank, ct) ?? 0;
+        var place = await db.FindNextPlaceAsync(projectId, type, ct);
         var item = WorkItem.Create(
             project,
             type,
-            lastNumber + 1,
-            lastRank + 1,
+            place.Number,
+            place.PriorityRank,
             parent,
             ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
             User.UserId(),
@@ -280,21 +278,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
         return item is null
             ? GateEvidence.None
-            : new GateEvidence
-            {
-                AwaitsAnswers = await AwaitsAnswersAsync(item.Id, ct),
-                Runs = await db.DevelopmentRuns.Where(r => r.WorkItemId == item.Id).ToListAsync(ct),
-                Deployments = await db.Deployments.Where(d => d.Items.Any(i => i.Id == item.Id)).ToListAsync(ct)
-            };
+            : await db.FindGateEvidenceAsync(item.Id, ct);
     }
-
-    private Task<bool> AwaitsAnswersAsync(int workItemId, CancellationToken ct) => (
-        from round in db.RefinementRounds
-        join assignment in db.FormAssignments on round.Id equals assignment.RefinementRoundId
-        where round.WorkItemId == workItemId
-            && round.Kind == RefinementKind.Clarify && round.Outcome == null
-            && !db.FormResponses.Any(r => r.FormAssignmentId == assignment.Id && r.SubmittedAtUtc != null)
-        select assignment).AnyAsync(ct);
 
     /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
     private async Task<ActionResult<WorkItemDto>> ChangeAsync(

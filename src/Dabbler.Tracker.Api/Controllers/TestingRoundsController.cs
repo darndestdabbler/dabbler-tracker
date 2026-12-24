@@ -1,4 +1,5 @@
 using Dabbler.Security.Data;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
@@ -9,6 +10,7 @@ using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FormPurpose = Dabbler.Tracker.Domain.Forms.FormPurpose;
+using SharedRefinementOutcome = Dabbler.Tracker.Shared.WorkItems.RefinementOutcome;
 
 namespace Dabbler.Tracker.Api.Controllers;
 
@@ -19,7 +21,10 @@ namespace Dabbler.Tracker.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/testing-rounds")]
 public class TestingRoundsController(
-    TrackerDbContext db, DabblerSecurityDbContext security, RoundFormSender sender) : ControllerBase
+    TrackerDbContext db,
+    DabblerSecurityDbContext security,
+    RoundFormSender sender,
+    AttachmentLinks links) : ControllerBase
 {
     /// <summary>The item's testing rounds, first to last.</summary>
     [HttpGet]
@@ -46,26 +51,51 @@ public class TestingRoundsController(
         var answeredAt = await db.FormResponses
             .Where(r => assignmentIds.Contains(r.FormAssignmentId) && r.SubmittedAtUtc != null)
             .ToDictionaryAsync(r => r.FormAssignmentId, r => r.SubmittedAtUtc, ct);
-        var userIds = assignments.SelectMany(a => new[] { a.UserId, a.AssignedByUserId }).Distinct().ToList();
+        var userIds = assignments.SelectMany(a => new[] { a.UserId, a.AssignedByUserId })
+            .Concat(rounds.Select(r => r.DecidedByUserId).OfType<int>())
+            .Distinct()
+            .ToList();
         var names = await security.AppUsers.AsNoTracking()
             .Where(user => userIds.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
 
-        return rounds.Select(round =>
+        var images = await (
+            from response in db.FormResponses
+            join attachment in db.Attachments on response.Id equals attachment.FormResponseId
+            where assignmentIds.Contains(response.FormAssignmentId) && attachment.ContentType.StartsWith("image/")
+            select new { response.FormAssignmentId, attachment.Id, attachment.FileName }).ToListAsync(ct);
+        var linksExpireAtUtc = DateTime.UtcNow + AttachmentLinks.ValidFor;
+
+        var listed = new List<TestingRoundDto>();
+        foreach (var round in rounds)
         {
-            // All assignments of a round are pinned to the same deployment.
-            var deployment = deployments[round.Assignments[0].DeploymentId!.Value];
-            return new TestingRoundDto(
+            var deployment = deployments[round.DeploymentId!.Value];
+            var revision = item.Revisions.Single(r => r.Id == round.BaseRevisionId);
+            var findings = TestFindings.Read(await db.ReadAnswersAsync(round, ct), revision);
+            listed.Add(new TestingRoundDto(
                 round.RoundNumber,
-                item.Revisions.Single(r => r.Id == round.BaseRevisionId).RevisionNumber,
+                revision.RevisionNumber,
                 deployment.Id,
                 deployment.BuildVersion,
                 deployment.Url,
                 names[round.RequestedByUserId],
                 round.RequestedAtUtc,
                 round.Assignments.Select(a => new RoundRecipientDto(
-                    names[a.UserId], a.AssignedAtUtc, answeredAt.GetValueOrDefault(a.Id))).ToList());
-        }).ToList();
+                    names[a.UserId], a.AssignedAtUtc, answeredAt.GetValueOrDefault(a.Id))).ToList(),
+                findings.Select(f => new TestFindingDto(
+                    f.Criterion.Text, f.IsChangeRequest, names[f.UserId], f.Notes, LinkTo(f))).ToList(),
+                round.Outcome is { } outcome ? Enum.Parse<SharedRefinementOutcome>(outcome.ToString()) : null,
+                round.DecidedByUserId is { } decidedBy ? names[decidedBy] : null,
+                round.DecidedAtUtc));
+        }
+
+        return listed;
+
+        // Submitting checked that the image is there.
+        string LinkTo(TestFinding finding) => links.Create(
+            images.First(image => image.FormAssignmentId == finding.AssignmentId
+                && image.FileName.Equals(finding.Screenshot, StringComparison.OrdinalIgnoreCase)).Id,
+            linksExpireAtUtc);
     }
 
     /// <summary>
@@ -96,18 +126,14 @@ public class TestingRoundsController(
             return ValidationProblem();
         }
 
-        var evidence = new GateEvidence
-        {
-            Runs = await db.DevelopmentRuns.Where(r => r.WorkItemId == item.Id).ToListAsync(ct),
-            Deployments = await db.Deployments.Where(d => d.Items.Any(i => i.Id == item.Id)).ToListAsync(ct)
-        };
+        var evidence = await db.FindGateEvidenceAsync(item.Id, ct);
         if (Pipeline.FindBuildToTest(item, evidence, out var error) is not { } build)
         {
             return Problem(error, statusCode: StatusCodes.Status409Conflict);
         }
 
         var form = TestingFormDrafter.Draft(item, build.Revision, build.Run.ChangeSummary, build.Deployment);
-        var roundNumber = await TestingRoundsOf(item).CountAsync(ct) + 1;
+        var roundNumber = evidence.TestingRounds.Count + 1;
         RefinementRound round = null!;
         FormVersion version;
         try
