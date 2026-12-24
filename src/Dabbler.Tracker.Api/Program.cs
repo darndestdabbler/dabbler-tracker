@@ -1,0 +1,116 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Dabbler.Security.Extensions;
+using Dabbler.Security.Middleware;
+using Dabbler.Tracker.Api;
+using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Signing;
+using Dabbler.Tracker.Shared;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection connection string is required.");
+var internalApiKey = builder.Configuration["DabblerSecurity:InternalApiKey"]
+    ?? throw new InvalidOperationException("DabblerSecurity:InternalApiKey is required.");
+
+builder.Services.AddDabblerSecurity(options =>
+{
+    options.ConnectionString = connectionString;
+    options.InternalApiKey = internalApiKey;
+    // Sender, SMTP host and port, for the mail that carries a form link.
+    builder.Configuration.GetSection("DabblerSecurity:Email").Bind(options.Email);
+});
+
+// The store Dabbler.Security resolves roles and restrictions from. The Api
+// enforces no restrictions yet, and an absent file reads as an empty one.
+builder.Services.UseJsonFileStore(
+    Path.Combine(builder.Environment.ContentRootPath, "security-config.json"));
+
+builder.Services.AddDbContext<TrackerDbContext>(options => options.UseSqlServer(connectionString));
+
+builder.Services.AddOptions<FormLinkOptions>()
+    .BindConfiguration("FormLinks")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IFormLinkMailer, FormLinkMailer>();
+builder.Services.AddScoped<FormLinkService>();
+
+builder.Services.AddOptions<SigningOptions>()
+    .BindConfiguration(SigningOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<ISignatureService, SignatureService>();
+
+builder.Services.AddSingleton<FormValidator>();
+
+builder.Services.AddOptions<DraftOptions>()
+    .BindConfiguration("Drafts")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHostedService<DraftPurgeJob>();
+
+builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+
+app.UseHttpsRedirection();
+
+// Web's calls carry X-Internal-Api-Key and X-App-User-Id; the middleware
+// signs that user in, and only when both are valid.
+app.UseMiddleware<InternalUserMiddleware>(internalApiKey);
+
+// Every other request is refused, but for the health probe, and for the form
+// links that Web redeems before it knows the user: those need the key alone,
+// whoever is signed in when the link is opened.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/_health")
+        || (path.StartsWithSegments("/" + ApiRoutes.FormLinks) && HasInternalApiKey(context.Request)))
+    {
+        await next(context);
+        return;
+    }
+
+    if (context.User.Identity?.IsAuthenticated != true)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    // A session that a form link opened reaches its one assignment only.
+    if (context.Request.Headers.TryGetValue(ApiHeaders.FormAssignmentId, out var assignmentId)
+        && !(int.TryParse(assignmentId, out var id)
+            && path.StartsWithSegments($"/{ApiRoutes.FormAssignments}/{id}")))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next(context);
+});
+
+app.MapGet("/_health", () => Results.Ok(new { status = "healthy" }));
+
+app.MapGet("/api/me", (ClaimsPrincipal user) => new CurrentUser(
+    user.UserId(),
+    user.FindFirstValue(ClaimTypes.Email)!));
+
+app.MapControllers();
+
+app.Run();
+
+bool HasInternalApiKey(HttpRequest request) => CryptographicOperations.FixedTimeEquals(
+    Encoding.UTF8.GetBytes(request.Headers["X-Internal-Api-Key"].ToString()),
+    Encoding.UTF8.GetBytes(internalApiKey));
+
+namespace Dabbler.Tracker.Api
+{
+    /// <summary>The signed-in user, as the Api sees the user Web forwards.</summary>
+    public record CurrentUser(int Id, string Email);
+}
