@@ -14,4 +14,9 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Both test projects run these: Jint and the browser must agree -->
+    <None Include="..\validation-parity-cases.json" Link="validation-parity-cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

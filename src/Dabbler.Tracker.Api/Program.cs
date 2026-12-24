@@ -45,6 +45,8 @@ builder.Services.AddOptions<SigningOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<ISignatureService, SignatureService>();
 
+builder.Services.AddSingleton<FormValidator>();
+
 builder.Services.AddOptions<DraftOptions>()
     .BindConfiguration("Drafts")
     .ValidateDataAnnotations()

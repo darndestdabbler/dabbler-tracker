@@ -27,8 +27,9 @@ public record RequestOwnFormLinkRequest([Required] string Token, [Required] stri
 
 /// <summary>
 /// An assignment as the person it asks sees it. DefinitionJson is the blank
-/// form; AnswersJson is that form as they last saved it. AnswersJson and
-/// Response are null until they save or submit.
+/// form, whose assignment block says what this copy was issued for; AnswersJson
+/// is that form as they last saved it. AnswersJson and Response are null until
+/// they save or submit.
 /// </summary>
 public record AssignedFormDto(
     int AssignmentId,

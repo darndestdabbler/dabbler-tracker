@@ -25,7 +25,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 11 | Form definitions, versions and assignments | no | 2026-12-23 |
 | 12 | Form links with POST redemption and the 6-digit code | no | 2026-12-23 |
 | 13 | Drafts, signed submission and the purge job | no | 2026-12-23 |
-| 14 | Server-side validation with Jint, and the assignment block | — | not declared |
+| 14 | Server-side validation with Jint, and the assignment block | no | 2026-12-24 |
 | 15 | Work items and revisions | — | not declared |
 | 16 | The pipeline and its history | — | not declared |
 | 17 | The board and the list | — | not declared |
@@ -138,3 +138,9 @@ Add form links: the way a respondent reaches one assigned form without a full si
 **Releasable: no.**
 
 Let the person an assignment asks fill its form in: save a draft, come back to it, and submit it once. Domain gains FormResponse, one per assignment, with the answers as character data and the searchable metadata in columns; submitting signs one canonical JSON object holding the answers and that metadata with the signature service ported in session 5, and nothing changes the response afterwards. The Api maps it with a migration. The table keeps no temporal history, unlike the others, because the purge job must really delete an abandoned draft and a submitted response never changes. form-portal's purge job is ported as a daily background job that deletes drafts not saved for a configurable number of days (180 by default). The Api gets save-draft and submit actions for the assignee, refusing a stale or already submitted copy with 409, and the assignment read returns the form definition and the saved answers. Web's assignment page shows the renderer host page wired to those actions, and a receipt once the form is submitted. Server-side validation of the answers and the assignment block are session 14's.
+
+### Session 14 — Server-side validation with Jint, and the assignment block
+
+**Releasable: no.**
+
+Refuse an invalid submission on the server with the renderer's own rules, and stamp each served form with what it was issued for. The pinned renderer moves to html-json-form-app's renderer-v1.2.0, which holds a DOM-free validation core. The Api links that same file as an embedded resource, takes the core out between its two markers and runs it with Jint on every submit. It takes only the answers from the submission and the rules from the form version it stored, because a submitted file carries its rules with it and they can be edited; it names no locked sections. A failure is a 400 with the field errors and stores nothing; a draft is not checked. A parity suite holds form-and-answer cases with their recorded errors in one file: Dabbler.Tracker.Tests runs them under Jint with no browser, and Dabbler.Tracker.EndToEnd runs the same cases in the pinned renderer in Chromium. The assignment read stamps the assignment block (projectId, assignmentId, formId, formVersion, issuedTo) into the form definition it serves, as information that nothing in the Api reads back.

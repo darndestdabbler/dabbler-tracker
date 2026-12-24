@@ -105,8 +105,25 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         return use(security);
     }
 
+    /// <summary>A form with one required field, and a section whose rows each need an address.</summary>
+    public const string FormWithRules = """
+        {
+          "formTitle": "Contact",
+          "sections": [
+            { "sectionId": "about", "sectionTitle": "About you", "sectionType": "standard", "fields": [
+              { "fieldId": "name", "fieldLabel": "Full name", "fieldType": "text", "required": true } ] },
+            { "sectionId": "references", "sectionTitle": "References", "sectionType": "repeating", "fields": [
+              { "fieldId": "email", "fieldLabel": "Email", "fieldType": "email", "required": true } ] }
+          ]
+        }
+        """;
+
     /// <summary>Asks someone to fill in a form version, or a new form of the project.</summary>
-    public FormAssignment AssignForm(Project project, int userId, int? versionId = null) => Business(db =>
+    public FormAssignment AssignForm(
+        Project project,
+        int userId,
+        int? versionId = null,
+        string definitionJson = """{"formTitle":"Feedback","sections":[{"name":"a"}]}""") => Business(db =>
     {
         if (versionId is null)
         {
@@ -119,7 +136,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
             db.Add(form);
             db.SaveChanges();
 
-            using var definition = JsonDocument.Parse("""{"formTitle":"Feedback","sections":[{"name":"a"}]}""");
+            using var definition = JsonDocument.Parse(definitionJson);
             var version = FormVersion.Publish(
                 form, 1, FormPurpose.Clarify, definition.RootElement, Pm, DateTime.UtcNow, out _)!;
             db.Add(version);

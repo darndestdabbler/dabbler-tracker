@@ -41,4 +41,9 @@
     <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Both test projects run these: Jint and the browser must agree -->
+    <None Include="..\validation-parity-cases.json" Link="validation-parity-cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

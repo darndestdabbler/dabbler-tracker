@@ -132,6 +132,13 @@
       "dateTime": "2026-12-23T11:30:27.090000-05:00",
       "task": "Let the person an assignment asks fill its form in: save a draft, come back to it, and submit it once. Domain gains FormResponse, one per assignment, with the answers as character data and the searchable metadata in columns; submitting signs one canonical JSON object holding the answers and that metadata with the signature service ported in session 5, and nothing changes the response afterwards. The Api maps it with a migration. The table keeps no temporal history, unlike the others, because the purge job must really delete an abandoned draft and a submitted response never changes. form-portal's purge job is ported as a daily background job that deletes drafts not saved for a configurable number of days (180 by default). The Api gets save-draft and submit actions for the assignee, refusing a stale or already submitted copy with 409, and the assignment read returns the form definition and the saved answers. Web's assignment page shows the renderer host page wired to those actions, and a receipt once the form is submitted. Server-side validation of the answers and the assignment block are session 14's.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 14,
+      "dateTime": "2026-12-24T04:31:15.645000-05:00",
+      "task": "Refuse an invalid submission on the server with the renderer's own rules, and stamp each served form with what it was issued for. The pinned renderer moves to html-json-form-app's renderer-v1.2.0, which holds a DOM-free validation core. The Api links that same file as an embedded resource, takes the core out between its two markers and runs it with Jint on every submit. It takes only the answers from the submission and the rules from the form version it stored, because a submitted file carries its rules with it and they can be edited; it names no locked sections. A failure is a 400 with the field errors and stores nothing; a draft is not checked. A parity suite holds form-and-answer cases with their recorded errors in one file: Dabbler.Tracker.Tests runs them under Jint with no browser, and Dabbler.Tracker.EndToEnd runs the same cases in the pinned renderer in Chromium. The assignment read stamps the assignment block (projectId, assignmentId, formId, formVersion, issuedTo) into the form definition it serves, as information that nothing in the Api reads back.",
+      "releasable": false
     }
   ]
 }

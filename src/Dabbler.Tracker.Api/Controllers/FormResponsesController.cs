@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Shared;
@@ -12,24 +14,28 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// <summary>The caller's answer to their own assignment, while they are on its project.</summary>
 [ApiController]
 [Route(ApiRoutes.FormAssignments + "/{assignmentId:int}/response")]
-public class FormResponsesController(TrackerDbContext db, ISignatureService signatures) : ControllerBase
+public class FormResponsesController(
+    TrackerDbContext db, ISignatureService signatures, FormValidator validator) : ControllerBase
 {
-    /// <summary>Keeps the answers so far, to be continued later.</summary>
+    /// <summary>Keeps the answers so far, right or wrong, to be continued later.</summary>
     [HttpPost("save-draft")]
     public Task<ActionResult<FormResponseDto>> SaveDraft(
         int assignmentId, SaveFormResponseRequest request, CancellationToken ct) =>
-        StoreAsync(assignmentId, request, (response, now) => response.SaveDraft(request.Data, now), ct);
+        StoreAsync(assignmentId, request, submit: false, ct);
 
-    /// <summary>Signs the answers. Nothing changes them afterwards.</summary>
+    /// <summary>
+    /// Signs the answers, once they keep the form's rules. Nothing changes
+    /// them afterwards.
+    /// </summary>
     [HttpPost("submit")]
     public Task<ActionResult<FormResponseDto>> Submit(
         int assignmentId, SaveFormResponseRequest request, CancellationToken ct) =>
-        StoreAsync(assignmentId, request, (response, now) => response.Submit(request.Data, now, signatures), ct);
+        StoreAsync(assignmentId, request, submit: true, ct);
 
     private async Task<ActionResult<FormResponseDto>> StoreAsync(
         int assignmentId,
         SaveFormResponseRequest request,
-        Func<FormResponse, DateTime, string?> store,
+        bool submit,
         CancellationToken ct)
     {
         var userId = User.UserId();
@@ -57,10 +63,28 @@ public class FormResponsesController(TrackerDbContext db, ISignatureService sign
             return SavedElsewhere();
         }
 
+        // Answers that are not an object have no fields to check; Submit refuses them.
+        if (submit && request.Data.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var error in validator.Validate(assigned.version.DefinitionJson, request.Data))
+            {
+                ModelState.AddModelError(KeyOf(error), $"{error.Label}: {error.Message}");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem();
+            }
+        }
+
         var isNew = response is null;
         response ??= FormResponse.Start(
             assigned.assignment, assigned.version, assigned.form, User.FindFirstValue(ClaimTypes.Email)!);
-        if (store(response, DateTime.UtcNow) is { } reason)
+        var now = DateTime.UtcNow;
+        var reason = submit
+            ? response.Submit(request.Data, now, signatures)
+            : response.SaveDraft(request.Data, now);
+        if (reason is not null)
         {
             ModelState.AddModelError(nameof(request.Data), reason);
             return ValidationProblem();
@@ -84,6 +108,10 @@ public class FormResponsesController(TrackerDbContext db, ISignatureService sign
 
         return new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc);
     }
+
+    /// <summary>Where the error is, such as "about.name", or "references.1.email" in a second row.</summary>
+    private static string KeyOf(FormFieldError error) => string.Join('.',
+        new[] { error.SectionId, error.TabId, error.RowIndex?.ToString(), error.FieldId }.Where(part => part is not null));
 
     private ObjectResult SavedElsewhere() => Problem(
         "This form was saved in another window since you opened it. Reload the page to continue from there.",

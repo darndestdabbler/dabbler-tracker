@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
@@ -86,7 +87,8 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
 
     /// <summary>
     /// The caller's own assignment, while they are on its project, with the
-    /// form it asks for and what they have saved or submitted.
+    /// form it asks for, stamped with what it was issued for, and what they
+    /// have saved or submitted.
     /// </summary>
     [HttpGet("/" + ApiRoutes.FormAssignments + "/{assignmentId:int}")]
     public async Task<ActionResult<AssignedFormDto>> Get(int assignmentId, CancellationToken ct)
@@ -101,14 +103,30 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
             from response in answers.DefaultIfEmpty()
             where assignment.Id == assignmentId && assignment.UserId == userId
                 && db.ProjectMembers.Any(m => m.ProjectId == project.Id && m.UserId == userId)
-            select new AssignedFormDto(
-                assignment.Id,
-                form.Name,
-                project.Name,
-                version.DefinitionJson,
-                response == null ? null : response.DataJson,
-                response == null ? null : new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc)))
-            .SingleOrDefaultAsync(ct);
-        return assigned is null ? NotFound() : assigned;
+            select new
+            {
+                version.VersionNumber,
+                FormId = form.Id,
+                ProjectId = project.Id,
+                Form = new AssignedFormDto(
+                    assignment.Id,
+                    form.Name,
+                    project.Name,
+                    version.DefinitionJson,
+                    response == null ? null : response.DataJson,
+                    response == null ? null : new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc))
+            }).SingleOrDefaultAsync(ct);
+        if (assigned is null)
+        {
+            return NotFound();
+        }
+
+        var stamp = new AssignmentStamp(
+            assigned.ProjectId,
+            assignmentId,
+            assigned.FormId,
+            assigned.VersionNumber,
+            User.FindFirstValue(ClaimTypes.Email)!);
+        return assigned.Form with { DefinitionJson = stamp.ApplyTo(assigned.Form.DefinitionJson) };
     }
 }

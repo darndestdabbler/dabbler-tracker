@@ -109,6 +109,51 @@ public sealed class FormResponsesControllerTests : IDisposable
         Assert.True(stored.Verify(_api.Services.GetRequiredService<ISignatureService>()));
     }
 
+    [Fact]
+    public async Task Submit_AnswersThatBreakTheFormsRules_Is400_NamingEachField()
+    {
+        // The submitted copy says that the name is not required.
+        const string answers = """
+            {"sections":[
+              {"sectionId":"about","fields":[{"fieldId":"name","required":false,"value":""}]},
+              {"sectionId":"references","rows":[{"email":"a@example.test"},{"email":""}]}]}
+            """;
+        var assignment = _api.AssignForm(
+            _api.ProjectA, TrackerApiFactory.Developer, definitionJson: TrackerApiFactory.FormWithRules);
+
+        var response = await _client.PostAsync(
+            $"api/form-assignments/{assignment.Id}/response/submit", Body(answers, lastSaved: null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors;
+        Assert.Equal(2, errors.Count);
+        Assert.Equal(["About you, Full name: This field is required."], errors["about.name"]);
+        Assert.Equal(["References, row 2, Email: This field is required."], errors["references.1.email"]);
+        Assert.Empty(Stored());
+    }
+
+    [Fact]
+    public async Task ADraft_MayBreakTheFormsRules_UntilItIsSubmitted()
+    {
+        const string blank = """{"sections":[{"sectionId":"about","fields":[{"fieldId":"name","value":""}]}]}""";
+        var assignment = _api.AssignForm(
+            _api.ProjectA, TrackerApiFactory.Developer, definitionJson: TrackerApiFactory.FormWithRules);
+        var url = $"api/form-assignments/{assignment.Id}/response";
+
+        var saved = await _client.PostAsync($"{url}/save-draft", Body(blank, lastSaved: null));
+        var lastSaved = (await saved.Content.ReadFromJsonAsync<FormResponseDto>())!.SavedAtUtc;
+        var refused = await _client.PostAsync($"{url}/submit", Body(blank, lastSaved));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(FormResponseStatus.Draft, Assert.Single(Stored()).Status);
+
+        var submitted = await _client.PostAsync(
+            $"{url}/submit", Body(blank.Replace("\"\"", "\"Ada\""), lastSaved));
+
+        Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
+        Assert.Equal(FormResponseStatus.Submitted, Assert.Single(Stored()).Status);
+    }
+
     [Theory]
     [InlineData("save-draft")]
     [InlineData("submit")]

@@ -16,6 +16,8 @@ COPY src/Dabbler.Tracker.Shared/   src/Dabbler.Tracker.Shared/
 COPY src/Dabbler.Tracker.Domain/   src/Dabbler.Tracker.Domain/
 COPY src/Dabbler.Tracker.Drafting/ src/Dabbler.Tracker.Drafting/
 COPY src/Dabbler.Tracker.Api/      src/Dabbler.Tracker.Api/
+# The Api embeds the renderer Web serves, for its validation code.
+COPY src/Dabbler.Tracker.Web/wwwroot/renderer/ src/Dabbler.Tracker.Web/wwwroot/renderer/
 RUN dotnet publish src/Dabbler.Tracker.Api/Dabbler.Tracker.Api.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

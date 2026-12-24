@@ -201,6 +201,10 @@ The form renderer is a copy of `renderer/index.html` from a tagged [html-json-fo
 pwsh scripts/refresh-renderer.ps1
 ```
 
+The Api embeds the same file. On every submit it runs the renderer's own validation code, the text between the `BEGIN validation core` and `END validation core` lines, with [Jint](https://github.com/sebastienros/jint), and refuses answers that break the rules of the stored form version. A release without those lines fails the Api's tests.
+
+The cases in `tests/validation-parity-cases.json` hold the two to the same answers. `ValidationParityTests` runs them twice: in `Dabbler.Tracker.Tests` with Jint, and in `Dabbler.Tracker.EndToEnd` with the renderer in Chromium.
+
 ## Running tests
 
 ```bash
@@ -228,6 +232,6 @@ pwsh tests/Dabbler.Tracker.EndToEnd/bin/Debug/net10.0/playwright.ps1 install chr
 dotnet test tests/Dabbler.Tracker.EndToEnd/
 ```
 
-`RendererBridgeTests` needs only step 3: it runs the bridge against the pinned renderer with files from disk, with no app or Mailpit running. To run it alone, add `--filter RendererBridgeTests`.
+`RendererBridgeTests` and `ValidationParityTests` need only step 3: they run the pinned renderer with files from disk, with no app or Mailpit running. To run one alone, add `--filter` and its name.
 
 `TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

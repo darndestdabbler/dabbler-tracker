@@ -150,9 +150,12 @@ public sealed class FormAssignmentsControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task Get_ShowsTheAssigneeTheirForm()
+    public async Task Get_ShowsTheAssigneeTheirForm_StampedWithWhatItWasIssuedFor()
     {
-        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer, _version.Id);
+        var definition = $$$"""
+            {"formTitle":"Feedback","sections":[{"name":"a"}],"assignment":{"projectId":{{{_api.ProjectA.Id}}},"assignmentId":{{{assignment.Id}}},"formId":{{{_version.FormDefinitionId}}},"formVersion":1,"issuedTo":"developer@example.test"}}
+            """;
         using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
 
         Assert.Equal(
@@ -160,7 +163,7 @@ public sealed class FormAssignmentsControllerTests : IDisposable
                 assignment.Id,
                 "Feedback",
                 "Project A",
-                """{"formTitle":"Feedback","sections":[{"name":"a"}]}""",
+                definition,
                 AnswersJson: null,
                 Response: null),
             await client.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}"));

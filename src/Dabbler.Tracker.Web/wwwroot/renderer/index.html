@@ -1758,6 +1758,464 @@
     <input id="fallback-file-input" class="sr-only" type="file" accept=".json,.form.json,application/json" aria-label="Open form file" tabindex="-1">
 
     <script>
+        // BEGIN validation core
+        // The one copy of the form rules. This script runs outside a browser
+        // too (a server takes the text between the two marker lines), so it
+        // uses the ECMAScript language only: nothing from the page, no Intl,
+        // console, timers or current time. See renderer/README.md, "The
+        // validation core": the markers and validateForm are a contract.
+        var validationCore = (function () {
+            "use strict";
+
+            const VALUE_FIELD_TYPES = [
+                "text",
+                "textarea",
+                "number",
+                "date",
+                "checkbox",
+                "checkbox-group",
+                "dropdown",
+                "email",
+                "phone",
+                "radio",
+                "time",
+                "datetime",
+                "currency",
+                "richtext"
+            ];
+
+            // Display-only and unsupported types hold no value to validate.
+            function isValueField(field) {
+                return Boolean(field) && VALUE_FIELD_TYPES.includes(field.fieldType);
+            }
+
+            // Checks every section not named in lockedSectionIds. A locked section
+            // is left out altogether: a reference to one of its fields finds nothing.
+            function validateForm(formData, lockedSectionIds = []) {
+                const sections = formData.sections
+                    .filter((section) => !lockedSectionIds.includes(section.sectionId))
+                    .map((section) => ({ section, fields: collectSectionFields(section) }));
+                const fields = sections.flatMap((item) => item.fields);
+                const errors = [];
+                const hiddenFields = [];
+
+                for (const item of sections) {
+                    for (const entry of item.fields) {
+                        const { sectionId, tabId, rowIndex, fieldId } = entry;
+                        if (isFieldHidden(fields, entry)) {
+                            hiddenFields.push({ sectionId, tabId, rowIndex, fieldId });
+                            continue;
+                        }
+                        const error = validateField(fields, entry);
+                        if (error) {
+                            errors.push({ sectionId, tabId, rowIndex, fieldId, ...error });
+                        }
+                    }
+
+                    const boundsError = validateRepeatingBounds(item.section);
+                    if (boundsError) {
+                        errors.push({
+                            sectionId: item.section.sectionId ?? null,
+                            tabId: null,
+                            rowIndex: null,
+                            fieldId: null,
+                            ...boundsError
+                        });
+                    }
+                }
+
+                return { errors, hiddenFields };
+            }
+
+            // The section's value fields in form order, one per row where it repeats.
+            function collectSectionFields(section) {
+                const collect = (fields, tabId, row, rowIndex) => (fields || [])
+                    .filter(isValueField)
+                    .map((field) => ({
+                        sectionId: section.sectionId ?? null,
+                        tabId,
+                        rowIndex,
+                        fieldId: field.fieldId ?? null,
+                        field,
+                        row,
+                        value: row ? row[field.fieldId] : field.value
+                    }));
+
+                switch (section.sectionType) {
+                    case "repeating":
+                        return (section.rows || []).flatMap((row, rowIndex) => collect(section.fields, null, row, rowIndex));
+                    case "tabbed":
+                        return (section.tabs || []).flatMap((tab) => collect(tab.fields, tab.tabId ?? null, null, null));
+                    default:
+                        return collect(section.fields, null, null, null);
+                }
+            }
+
+            // The same row, the same section, anywhere outside a row, then the
+            // first match.
+            function resolveReferencedValue(fields, entry, fieldId) {
+                if (entry.row && Object.prototype.hasOwnProperty.call(entry.row, fieldId)) {
+                    return entry.row[fieldId];
+                }
+
+                const matches = fields.filter((candidate) => candidate.fieldId === fieldId);
+                const topLevel = matches.filter((candidate) => candidate.rowIndex === null);
+                const match = topLevel.find((candidate) => candidate.sectionId === entry.sectionId)
+                    || topLevel[0]
+                    || matches[0];
+                return match ? match.value : undefined;
+            }
+
+            function isFieldHidden(fields, entry) {
+                return entry.field.visible === false || !evaluateVisibleWhen(fields, entry, entry.field.visibleWhen);
+            }
+
+            function evaluateVisibleWhen(fields, entry, rule) {
+                if (!rule || !rule.fieldId) {
+                    return true;
+                }
+
+                const value = resolveReferencedValue(fields, entry, rule.fieldId);
+
+                switch (rule.operator) {
+                    case "equals":
+                        return value === rule.value;
+                    case "notEquals":
+                        return value !== rule.value;
+                    case "in":
+                        return Array.isArray(rule.value) && rule.value.includes(value);
+                    case "notEmpty":
+                        return !isValueEmpty("text", value);
+                    case "empty":
+                        return isValueEmpty("text", value);
+                    default:
+                        return true;
+                }
+            }
+
+            function validateField(fields, entry) {
+                const field = entry.field;
+                const invalid = (message) => ({ kind: "invalid", message });
+                const validation = field.validation || {};
+                const value = entry.value;
+                const empty = isValueEmpty(field.fieldType, value);
+
+                if (field.required && empty) {
+                    return { kind: "required", message: "This field is required." };
+                }
+
+                if (empty) {
+                    return null;
+                }
+
+                if (typeof value === "string") {
+                    // For richtext, length-sensitive validators run against the
+                    // plain-text extraction so users cannot inflate counts with
+                    // empty markup (`<p></p>`, `<strong></strong>`, etc.).
+                    const lengthSubject = field.fieldType === "richtext"
+                        ? extractPlainText(value)
+                        : value;
+
+                    if (validation.minLength !== undefined && lengthSubject.length < Number(validation.minLength)) {
+                        return invalid(`Please enter at least ${validation.minLength} character${Number(validation.minLength) === 1 ? "" : "s"}.`);
+                    }
+
+                    if (validation.maxLength !== undefined && lengthSubject.length > Number(validation.maxLength)) {
+                        return invalid(`Please keep this under ${validation.maxLength} character${Number(validation.maxLength) === 1 ? "" : "s"}.`);
+                    }
+
+                    if (validation.pattern) {
+                        try {
+                            const regex = new RegExp(validation.pattern);
+                            if (!regex.test(lengthSubject)) {
+                                return invalid(validation.patternMessage || "Value does not match the required format.");
+                            }
+                        } catch (error) {
+                            /* Malformed patterns are a schema authoring problem, not a user problem. */
+                        }
+                    }
+                }
+
+                if (field.fieldType === "number" || field.fieldType === "currency") {
+                    if (validation.min !== undefined && Number(value) < Number(validation.min)) {
+                        return invalid(`Value must be at least ${validation.min}.`);
+                    }
+
+                    if (validation.max !== undefined && Number(value) > Number(validation.max)) {
+                        return invalid(`Value must be at most ${validation.max}.`);
+                    }
+                }
+
+                if (field.fieldType === "date" || field.fieldType === "datetime" || field.fieldType === "time") {
+                    if (validation.min !== undefined && value < validation.min) {
+                        return invalid(`Please choose ${validation.min} or later.`);
+                    }
+
+                    if (validation.max !== undefined && value > validation.max) {
+                        return invalid(`Please choose ${validation.max} or earlier.`);
+                    }
+                }
+
+                const notInError = evaluateNotIn(value, validation.notIn, validation.notInMessage);
+                if (notInError) {
+                    return invalid(notInError);
+                }
+
+                if (Array.isArray(validation.oneOfFields) && validation.oneOfFields.length > 0) {
+                    const otherValues = validation.oneOfFields.map((otherFieldId) => resolveReferencedValue(fields, entry, otherFieldId));
+                    const oneOfError = evaluateOneOfFields(value, otherValues, validation.oneOfFieldsMessage);
+                    if (oneOfError) {
+                        return invalid(oneOfError);
+                    }
+                }
+
+                if (typeof validation.crossFieldEquals === "string" && validation.crossFieldEquals.length > 0) {
+                    const otherValue = resolveReferencedValue(fields, entry, validation.crossFieldEquals);
+                    const crossError = evaluateCrossFieldEquals(value, otherValue, validation.crossFieldEqualsMessage);
+                    if (crossError) {
+                        return invalid(crossError);
+                    }
+                }
+
+                if (validation.customRule) {
+                    const message = evaluateCustomRule(fields, entry, validation.customRule, validation.customRuleMessage);
+                    if (message) {
+                        return invalid(message);
+                    }
+                }
+
+                if (Array.isArray(validation.customRules)) {
+                    for (const item of validation.customRules) {
+                        const message = evaluateCustomRule(fields, entry, item.rule, item.message);
+                        if (message) {
+                            return invalid(message);
+                        }
+                    }
+                }
+
+                return null;
+            }
+
+            function evaluateCustomRule(fields, entry, rule, message) {
+                const match = String(rule).match(/^\s*field:([\w-]+)\s*(<=|>=|==|!=|<|>)\s*(?:field:([\w-]+)|(.+?))\s*$/);
+                if (!match) {
+                    return null;
+                }
+
+                const [, leftId, operator, rightId, rightLiteral] = match;
+                const leftValue = resolveReferencedValue(fields, entry, leftId);
+                const rightValue = rightId ? resolveReferencedValue(fields, entry, rightId) : parseCustomRuleLiteral(rightLiteral);
+
+                if (leftValue === null || leftValue === undefined || leftValue === "") {
+                    return null;
+                }
+
+                if (rightValue === null || rightValue === undefined || rightValue === "") {
+                    return null;
+                }
+
+                if (!compareCustomRuleValues(leftValue, rightValue, operator)) {
+                    return message || `The value does not satisfy the rule: ${rule}.`;
+                }
+
+                return null;
+            }
+
+            function parseCustomRuleLiteral(text) {
+                const trimmed = String(text || "").trim();
+                if (trimmed === "true") return true;
+                if (trimmed === "false") return false;
+                if (/^-?\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed);
+
+                if ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+                    (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+                    return trimmed.slice(1, -1);
+                }
+
+                return trimmed;
+            }
+
+            function compareCustomRuleValues(left, right, operator) {
+                const leftNum = Number(left);
+                const rightNum = Number(right);
+                const numeric = !Number.isNaN(leftNum) && !Number.isNaN(rightNum);
+                const l = numeric ? leftNum : left;
+                const r = numeric ? rightNum : right;
+
+                switch (operator) {
+                    case "<": return l < r;
+                    case "<=": return l <= r;
+                    case ">": return l > r;
+                    case ">=": return l >= r;
+                    case "==": return l === r;
+                    case "!=": return l !== r;
+                    default: return true;
+                }
+            }
+
+            function valuesAreEqualForValidation(left, right) {
+                if (Array.isArray(left) || Array.isArray(right)) {
+                    return false;
+                }
+                if (left === null || left === undefined || right === null || right === undefined) {
+                    return false;
+                }
+                return String(left) === String(right);
+            }
+
+            function evaluateNotIn(value, list, message) {
+                if (!Array.isArray(list) || list.length === 0) {
+                    return null;
+                }
+                if (value === null || value === undefined || value === "") {
+                    return null;
+                }
+                if (list.some((forbidden) => valuesAreEqualForValidation(value, forbidden))) {
+                    return message || "This value is not allowed.";
+                }
+                return null;
+            }
+
+            function evaluateOneOfFields(value, otherValues, message) {
+                if (!Array.isArray(otherValues) || otherValues.length === 0) {
+                    return null;
+                }
+                if (value === null || value === undefined || value === "") {
+                    return null;
+                }
+                const anyMatch = otherValues.some((otherValue) => {
+                    if (otherValue === undefined || otherValue === null || otherValue === "") {
+                        return false;
+                    }
+                    return valuesAreEqualForValidation(value, otherValue);
+                });
+                if (anyMatch) {
+                    return null;
+                }
+                return message || "Value must match one of the related fields.";
+            }
+
+            function evaluateCrossFieldEquals(value, otherValue, message) {
+                if (value === null || value === undefined || value === "") {
+                    return null;
+                }
+                if (otherValue === undefined || otherValue === null || otherValue === "") {
+                    return null;
+                }
+                if (valuesAreEqualForValidation(value, otherValue)) {
+                    return null;
+                }
+                return message || "Value must match the related field.";
+            }
+
+            // `minRows` and `maxRows` of a repeating section: null, or { kind, message }.
+            function validateRepeatingBounds(section) {
+                if (!section || section.sectionType !== "repeating") {
+                    return null;
+                }
+                const rowCount = Array.isArray(section.rows) ? section.rows.length : 0;
+                const minRows = Number.isFinite(Number(section.minRows)) ? Math.max(Number(section.minRows), 0) : 0;
+                const maxRows = Number.isFinite(Number(section.maxRows)) ? Number(section.maxRows) : null;
+                if (rowCount < minRows) {
+                    const need = minRows - rowCount;
+                    return {
+                        kind: "below-min",
+                        message: `This section requires at least ${minRows} row${minRows === 1 ? "" : "s"}. Add ${need} more row${need === 1 ? "" : "s"}.`
+                    };
+                }
+                if (maxRows !== null && rowCount > maxRows) {
+                    const over = rowCount - maxRows;
+                    return {
+                        kind: "above-max",
+                        message: `This section allows at most ${maxRows} row${maxRows === 1 ? "" : "s"}. Remove ${over} row${over === 1 ? "" : "s"}.`
+                    };
+                }
+                return null;
+            }
+
+            function isValueEmpty(fieldType, value) {
+                if (value === undefined || value === null) {
+                    return true;
+                }
+
+                if (fieldType === "checkbox") {
+                    return value === false;
+                }
+
+                if (Array.isArray(value)) {
+                    return value.length === 0;
+                }
+
+                if (fieldType === "richtext") {
+                    return isRichtextEmpty(value);
+                }
+
+                return value === "";
+            }
+
+            function isRichtextEmpty(value) {
+                if (value === undefined || value === null) return true;
+                if (typeof value !== "string") return true;
+                return extractPlainText(value) === "";
+            }
+
+            const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: "\u00a0" };
+
+            // HTML reads the numeric references 128 to 159 as Windows-1252.
+            const WINDOWS_1252 = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f"
+                + "\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";
+
+            // The text a reader sees in rich text, which the required, length and
+            // pattern rules are checked against, so empty markup cannot pass for
+            // content. One pass, so a decoded "<" is never taken for a tag. An
+            // unclosed comment or tag runs to the end of the text, as in a browser.
+            function extractPlainText(html) {
+                if (typeof html !== "string") {
+                    return "";
+                }
+
+                const markup = /<!--[\s\S]*?(?:-->|$)|<[a-z\/!?](?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^"'>])*(?:>|$)|&#x([0-9a-f]+);?|&#([0-9]+);?|&(amp|lt|gt|quot|apos|nbsp);/gi;
+                return html
+                    .replace(markup, (match, hex, decimal, name) => {
+                        if (hex || decimal) {
+                            return decodeCodePoint(hex ? parseInt(hex, 16) : parseInt(decimal, 10));
+                        }
+                        if (name) {
+                            return NAMED_ENTITIES[name] || match;
+                        }
+                        // A hard break is a space, so "a<br>b" counts as "a b".
+                        return /^<\/?br[\s\/>]/i.test(match) ? " " : "";
+                    })
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function decodeCodePoint(code) {
+                if (code >= 0x80 && code <= 0x9f) {
+                    return WINDOWS_1252[code - 0x80];
+                }
+                const isCharacter = code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+                return isCharacter ? String.fromCodePoint(code) : "\ufffd";
+            }
+
+            // validateForm is the contract; the rest is for the renderer.
+            return {
+                validateForm,
+                isValueField,
+                isValueEmpty,
+                isRichtextEmpty,
+                extractPlainText,
+                validateRepeatingBounds,
+                valuesAreEqualForValidation,
+                evaluateNotIn,
+                evaluateOneOfFields,
+                evaluateCrossFieldEquals
+            };
+        }());
+        // END validation core
+    </script>
+
+    <script>
         const state = {
             formData: null,
             fileHandle: null,
@@ -1773,8 +2231,8 @@
             navigationEntries: [],
             sectionObserver: null,
             sectionVisibility: new Map(),
-            validationErrors: new Map(),
-            repeatingErrors: new Map(),
+            // What the validation core last returned for formData.
+            validation: { errors: [], hiddenFields: [] },
             contrastWarnings: [],
             authoringWarnings: [],
             fieldsBlurred: new Set(),
@@ -1789,24 +2247,17 @@
 
         let saveToastTimer = null;
 
-        const supportedControlTypes = new Set([
-            "text",
-            "textarea",
-            "number",
-            "date",
-            "checkbox",
-            "checkbox-group",
-            "dropdown",
-            "label",
-            "email",
-            "phone",
-            "radio",
-            "time",
-            "datetime",
-            "currency",
-            "html-block",
-            "richtext"
-        ]);
+        const {
+            isValueField,
+            isValueEmpty,
+            isRichtextEmpty,
+            extractPlainText,
+            validateRepeatingBounds,
+            valuesAreEqualForValidation,
+            evaluateNotIn,
+            evaluateOneOfFields,
+            evaluateCrossFieldEquals
+        } = validationCore;
 
         function isDisplayOnlyField(field) {
             return Boolean(field) && (field.fieldType === "label" || field.fieldType === "html-block");
@@ -1897,15 +2348,11 @@
         }
 
         // ---------------------------------------------------------------
-        // Richtext serialization + plain-text extraction
-        // (controls-and-branding-polish session 1).
+        // Richtext serialization (controls-and-branding-polish session 1).
         //
         // RICHTEXT_ALLOWED is a strict subset of SANITIZER_ALLOWED, chosen so
         // every byte of serializeRichtext output also survives sanitizeAndAppend
-        // unchanged on re-render. extractPlainText is pure (string in, string
-        // out) and load-bearing for the `required` and `maxLength` validators
-        // on richtext fields — running those validators against raw HTML would
-        // let users inflate counts with empty `<p></p>` padding.
+        // unchanged on re-render.
         // ---------------------------------------------------------------
         const RICHTEXT_ALLOWED_TAGS = Object.freeze(["p", "br", "ul", "ol", "li", "strong", "em"]);
         const RICHTEXT_ALLOWED_SET = new Set(RICHTEXT_ALLOWED_TAGS);
@@ -1949,64 +2396,6 @@
             }
             // Anything else: drop the wrapper, keep the inner text-equivalent.
             return inner;
-        }
-
-        function extractPlainText(html) {
-            if (typeof html !== "string" || html.length === 0) {
-                return "";
-            }
-            // Use the platform parser so entities are decoded and nested tags
-            // collapse to their text content. Parsed in a detached fragment
-            // (no DOMPurify involved — the input is the renderer's own
-            // serialized output, not schema-supplied HTML).
-            const doc = (typeof DOMParser !== "undefined")
-                ? new DOMParser().parseFromString(`<!doctype html><body>${html}`, "text/html")
-                : null;
-            if (doc && doc.body) {
-                // Preserve hard breaks as spaces so "a<br>b" counts as "a b".
-                for (const br of doc.body.querySelectorAll("br")) {
-                    br.replaceWith(" ");
-                }
-                return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
-            }
-            // Fallback when DOMParser is unavailable (e.g., older test harness):
-            // strip tags and collapse whitespace.
-            return String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-        }
-
-        function isRichtextEmpty(value) {
-            if (value === undefined || value === null) return true;
-            if (typeof value !== "string") return true;
-            return extractPlainText(value) === "";
-        }
-
-        // Repeating-section bounds validator. Pure function over a section
-        // object; returns null when no error, or a {kind, message} record.
-        // `minRows` and `maxRows` are the existing schema names (the spec's
-        // `repeatingMin`/`repeatingMax` would duplicate them; the proposal §5a
-        // only mandates the inline-error behavior, not new field names).
-        function validateRepeatingBounds(section) {
-            if (!section || section.sectionType !== "repeating") {
-                return null;
-            }
-            const rowCount = Array.isArray(section.rows) ? section.rows.length : 0;
-            const minRows = Number.isFinite(Number(section.minRows)) ? Math.max(Number(section.minRows), 0) : 0;
-            const maxRows = Number.isFinite(Number(section.maxRows)) ? Number(section.maxRows) : null;
-            if (rowCount < minRows) {
-                const need = minRows - rowCount;
-                return {
-                    kind: "below-min",
-                    message: `This section requires at least ${minRows} row${minRows === 1 ? "" : "s"}. Add ${need} more row${need === 1 ? "" : "s"}.`
-                };
-            }
-            if (maxRows !== null && rowCount > maxRows) {
-                const over = rowCount - maxRows;
-                return {
-                    kind: "above-max",
-                    message: `This section allows at most ${maxRows} row${maxRows === 1 ? "" : "s"}. Remove ${over} row${over === 1 ? "" : "s"}.`
-                };
-            }
-            return null;
         }
 
         const topbarFilenameEl = document.getElementById("topbar-filename");
@@ -2662,8 +3051,6 @@
             const formData = state.formData;
             state.fieldRegistry.clear();
             state.registryEntries = [];
-            state.validationErrors.clear();
-            state.repeatingErrors.clear();
             state.navigationEntries = flattenNavigationGroups(formData.navigation && Array.isArray(formData.navigation.groups) ? formData.navigation.groups : []);
             state.sectionVisibility.clear();
 
@@ -2693,9 +3080,7 @@
 
             renderNavigation();
             setupSectionObserver();
-            applyConditionalVisibility();
-            revalidateAllFields();
-            updateValidationSummary();
+            refreshValidationUi();
         }
 
         function renderSection(section) {
@@ -2965,7 +3350,7 @@
                 fieldWrapper.hidden = true;
             }
 
-            if (!supportedControlTypes.has(field.fieldType)) {
+            if (!isDisplayOnlyField(field) && !isValueField(field)) {
                 const label = document.createElement("div");
                 label.className = "field-label";
                 label.textContent = field.fieldLabel || field.fieldId || "Unsupported Field";
@@ -3095,6 +3480,7 @@
                 valueRef,
                 entryKey: buildEntryKey(context, field),
                 isConditionallyHidden: false,
+                error: null,
                 reviewElement: null,
                 followUpElement: null
             };
@@ -3107,8 +3493,19 @@
         }
 
         function buildEntryKey(context, field) {
-            const rowPart = context.rowIndex === null || context.rowIndex === undefined ? "" : `r${context.rowIndex}`;
-            return `${context.section.sectionId || ""}|${context.tabId || ""}|${rowPart}|${field.fieldId || ""}`;
+            return buildLocationKey({
+                sectionId: context.section.sectionId,
+                tabId: context.tabId,
+                rowIndex: context.rowIndex,
+                fieldId: field.fieldId
+            });
+        }
+
+        // The same key for a registry entry and for what the validation core
+        // says about its field.
+        function buildLocationKey({ sectionId, tabId, rowIndex, fieldId }) {
+            const rowPart = rowIndex === null || rowIndex === undefined ? "" : `r${rowIndex}`;
+            return `${sectionId || ""}|${tabId || ""}|${rowPart}|${fieldId || ""}`;
         }
 
         function createFieldControlBundle(context, field, controlId, valueRef) {
@@ -3798,12 +4195,12 @@
                 rowIndex: entry.rowIndex ?? null,
                 field: entry.field,
                 value: entry.valueRef.read(),
-                error: state.validationErrors.get(entry.entryKey) || null,
+                error: entry.error,
                 isConditionallyHidden: entry.isConditionallyHidden,
                 isLocked: isSectionLocked(entry.sectionId)
             }));
 
-            for (const item of collectAttentionItems(descriptors, [...state.repeatingErrors.values()])) {
+            for (const item of collectAttentionItems(descriptors, getRowLimitErrors())) {
                 const match = findNavigationMatch(item.sectionId, item.fieldId, item.tabId);
                 if (match) {
                     state.navigationCounts.set(match.groupId, state.navigationCounts.get(match.groupId) + 1);
@@ -4750,10 +5147,10 @@
                 refreshValidationUi();
 
                 const remaining = countRequiredRemaining();
-                const hasErrors = state.validationErrors.size > 0;
+                const errorCount = state.validation.errors.length - remaining;
                 const aiSuggestedCount = countAiSuggestedFields();
 
-                if (hasErrors || remaining > 0 || aiSuggestedCount > 0) {
+                if (errorCount > 0 || remaining > 0 || aiSuggestedCount > 0) {
                     focusFirstValidationProblem();
                     updateValidationSummary();
                     if (state.host) {
@@ -4762,7 +5159,7 @@
                         const blockedMessage = {
                             type: "renderer.validationBlocked",
                             protocolVersion: 1,
-                            errorCount: state.validationErrors.size,
+                            errorCount,
                             missingRequiredCount: remaining
                         };
                         if (blockedRequestId) blockedMessage.requestId = blockedRequestId;
@@ -4893,129 +5290,44 @@
                 return;
             }
 
+            const lockedSectionIds = state.formData.sections
+                .map((section) => section.sectionId)
+                .filter(isSectionLocked);
+            state.validation = validationCore.validateForm(state.formData, lockedSectionIds);
+
             applyConditionalVisibility();
             revalidateAllFields();
+            revalidateRepeatingBounds();
             updateValidationSummary();
         }
 
         function applyConditionalVisibility() {
+            const hiddenKeys = new Set(state.validation.hiddenFields.map(buildLocationKey));
             for (const entry of state.registryEntries) {
-                const field = entry.field;
-                if (field.visible === false) {
-                    entry.isConditionallyHidden = true;
-                    entry.wrapper.classList.add("is-conditionally-hidden");
-                    continue;
-                }
-
-                if (!field.visibleWhen) {
-                    entry.isConditionallyHidden = false;
-                    entry.wrapper.classList.remove("is-conditionally-hidden");
-                    continue;
-                }
-
-                const hidden = !evaluateVisibleWhen(entry, field.visibleWhen);
-                entry.isConditionallyHidden = hidden;
-                entry.wrapper.classList.toggle("is-conditionally-hidden", hidden);
+                entry.isConditionallyHidden = hiddenKeys.has(entry.entryKey);
+                entry.wrapper.classList.toggle("is-conditionally-hidden", entry.isConditionallyHidden);
             }
-        }
-
-        function evaluateVisibleWhen(entry, rule) {
-            if (!rule || !rule.fieldId) {
-                return true;
-            }
-
-            const value = resolveReferencedValue(entry, rule.fieldId);
-
-            switch (rule.operator) {
-                case "equals":
-                    return value === rule.value;
-                case "notEquals":
-                    return value !== rule.value;
-                case "in":
-                    return Array.isArray(rule.value) && rule.value.includes(value);
-                case "notEmpty":
-                    return !isValueEmpty("text", value);
-                case "empty":
-                    return isValueEmpty("text", value);
-                default:
-                    return true;
-            }
-        }
-
-        function resolveReferencedValue(entry, fieldId) {
-            if (entry.context.row && Object.prototype.hasOwnProperty.call(entry.context.row, fieldId)) {
-                return entry.context.row[fieldId];
-            }
-
-            const entries = state.fieldRegistry.get(fieldId) || [];
-            const topLevelInSection = entries.find((candidate) =>
-                candidate.sectionId === entry.context.section.sectionId &&
-                (candidate.rowIndex === null || candidate.rowIndex === undefined)
-            );
-
-            if (topLevelInSection) {
-                return topLevelInSection.valueRef.read();
-            }
-
-            const anyTopLevel = entries.find((candidate) =>
-                candidate.rowIndex === null || candidate.rowIndex === undefined
-            );
-
-            if (anyTopLevel) {
-                return anyTopLevel.valueRef.read();
-            }
-
-            return entries[0] ? entries[0].valueRef.read() : undefined;
         }
 
         function revalidateAllFields() {
-            state.validationErrors.clear();
-
+            const errorsByKey = new Map(state.validation.errors.map((error) => [buildLocationKey(error), error]));
             for (const entry of state.registryEntries) {
-                const error = validateField(entry);
-                if (error) {
-                    const requiredMissing = entry.field.required && isValueEmpty(entry.field.fieldType, entry.valueRef.read());
-                    if (!requiredMissing) {
-                        state.validationErrors.set(entry.entryKey, error);
-                    }
-                }
-
-                updateFieldErrorDisplay(entry, error);
+                entry.error = errorsByKey.get(entry.entryKey) || null;
+                updateFieldErrorDisplay(entry);
             }
-
-            revalidateRepeatingBounds();
         }
 
         function revalidateRepeatingBounds() {
-            state.repeatingErrors.clear();
-
-            const sections = state.formData && Array.isArray(state.formData.sections)
-                ? state.formData.sections
-                : [];
-
-            for (const section of sections) {
-                if (!section || section.sectionType !== "repeating") continue;
-                if (isSectionLocked(section.sectionId)) continue;
-                const error = validateRepeatingBounds(section);
-                const errorEl = document.querySelector(
-                    `.repeat-bounds-error[data-section-id="${cssEscape(section.sectionId || "")}"]`
-                );
-                if (error) {
-                    state.repeatingErrors.set(section.sectionId || "", {
-                        sectionId: section.sectionId || "",
-                        sectionTitle: section.sectionTitle || "Untitled Section",
-                        kind: error.kind,
-                        message: error.message
-                    });
-                    if (errorEl) {
-                        errorEl.textContent = error.message;
-                        errorEl.hidden = false;
-                    }
-                } else if (errorEl) {
-                    errorEl.textContent = "";
-                    errorEl.hidden = true;
-                }
+            const rowLimitErrors = getRowLimitErrors();
+            for (const errorEl of document.querySelectorAll(".repeat-bounds-error")) {
+                const error = rowLimitErrors.find((item) => (item.sectionId || "") === errorEl.dataset.sectionId);
+                errorEl.textContent = error ? error.message : "";
+                errorEl.hidden = !error;
             }
+        }
+
+        function getRowLimitErrors() {
+            return state.validation.errors.filter((error) => error.kind === "below-min" || error.kind === "above-max");
         }
 
         function cssEscape(value) {
@@ -5023,210 +5335,6 @@
                 return CSS.escape(value);
             }
             return String(value).replace(/["\\]/g, "\\$&");
-        }
-
-        function validateField(entry) {
-            const field = entry.field;
-            if (isDisplayOnlyField(field)) {
-                return null;
-            }
-
-            if (entry.isConditionallyHidden) {
-                return null;
-            }
-
-            const validation = field.validation || {};
-            const value = entry.valueRef.read();
-            const empty = isValueEmpty(field.fieldType, value);
-
-            if (field.required && empty) {
-                return "This field is required.";
-            }
-
-            if (empty) {
-                return null;
-            }
-
-            if (typeof value === "string") {
-                // For richtext, length-sensitive validators run against the
-                // plain-text extraction so users cannot inflate counts with
-                // empty markup (`<p></p>`, `<strong></strong>`, etc.).
-                const lengthSubject = field.fieldType === "richtext"
-                    ? extractPlainText(value)
-                    : value;
-
-                if (validation.minLength !== undefined && lengthSubject.length < Number(validation.minLength)) {
-                    return `Please enter at least ${validation.minLength} character${Number(validation.minLength) === 1 ? "" : "s"}.`;
-                }
-
-                if (validation.maxLength !== undefined && lengthSubject.length > Number(validation.maxLength)) {
-                    return `Please keep this under ${validation.maxLength} character${Number(validation.maxLength) === 1 ? "" : "s"}.`;
-                }
-
-                if (validation.pattern) {
-                    try {
-                        const regex = new RegExp(validation.pattern);
-                        if (!regex.test(lengthSubject)) {
-                            return validation.patternMessage || "Value does not match the required format.";
-                        }
-                    } catch (error) {
-                        /* Malformed patterns are a schema authoring problem, not a user problem. */
-                    }
-                }
-            }
-
-            if (field.fieldType === "number" || field.fieldType === "currency") {
-                if (validation.min !== undefined && Number(value) < Number(validation.min)) {
-                    return `Value must be at least ${validation.min}.`;
-                }
-
-                if (validation.max !== undefined && Number(value) > Number(validation.max)) {
-                    return `Value must be at most ${validation.max}.`;
-                }
-            }
-
-            if (field.fieldType === "date" || field.fieldType === "datetime" || field.fieldType === "time") {
-                if (validation.min !== undefined && value < validation.min) {
-                    return `Please choose ${validation.min} or later.`;
-                }
-
-                if (validation.max !== undefined && value > validation.max) {
-                    return `Please choose ${validation.max} or earlier.`;
-                }
-            }
-
-            const notInError = evaluateNotIn(value, validation.notIn, validation.notInMessage);
-            if (notInError) {
-                return notInError;
-            }
-
-            if (Array.isArray(validation.oneOfFields) && validation.oneOfFields.length > 0) {
-                const otherValues = validation.oneOfFields.map((otherFieldId) => resolveReferencedValue(entry, otherFieldId));
-                const oneOfError = evaluateOneOfFields(value, otherValues, validation.oneOfFieldsMessage);
-                if (oneOfError) {
-                    return oneOfError;
-                }
-            }
-
-            if (typeof validation.crossFieldEquals === "string" && validation.crossFieldEquals.length > 0) {
-                const otherValue = resolveReferencedValue(entry, validation.crossFieldEquals);
-                const crossError = evaluateCrossFieldEquals(value, otherValue, validation.crossFieldEqualsMessage);
-                if (crossError) {
-                    return crossError;
-                }
-            }
-
-            if (validation.customRule) {
-                const message = evaluateCustomRule(entry, validation.customRule, validation.customRuleMessage);
-                if (message) {
-                    return message;
-                }
-            }
-
-            if (Array.isArray(validation.customRules)) {
-                for (const item of validation.customRules) {
-                    const message = evaluateCustomRule(entry, item.rule, item.message);
-                    if (message) {
-                        return message;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        function evaluateCustomRule(entry, rule, message) {
-            const match = String(rule).match(/^\s*field:([\w-]+)\s*(<=|>=|==|!=|<|>)\s*(?:field:([\w-]+)|(.+?))\s*$/);
-            if (!match) {
-                return null;
-            }
-
-            const [, leftId, operator, rightId, rightLiteral] = match;
-            const leftValue = resolveReferencedValue(entry, leftId);
-            const rightValue = rightId ? resolveReferencedValue(entry, rightId) : parseCustomRuleLiteral(rightLiteral);
-
-            if (leftValue === null || leftValue === undefined || leftValue === "") {
-                return null;
-            }
-
-            if (rightValue === null || rightValue === undefined || rightValue === "") {
-                return null;
-            }
-
-            if (!compareCustomRuleValues(leftValue, rightValue, operator)) {
-                return message || `The value does not satisfy the rule: ${rule}.`;
-            }
-
-            return null;
-        }
-
-        function parseCustomRuleLiteral(text) {
-            const trimmed = String(text || "").trim();
-            if (trimmed === "true") return true;
-            if (trimmed === "false") return false;
-            if (/^-?\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed);
-
-            if ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-                (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
-                return trimmed.slice(1, -1);
-            }
-
-            return trimmed;
-        }
-
-        function valuesAreEqualForValidation(left, right) {
-            if (Array.isArray(left) || Array.isArray(right)) {
-                return false;
-            }
-            if (left === null || left === undefined || right === null || right === undefined) {
-                return false;
-            }
-            return String(left) === String(right);
-        }
-
-        function evaluateNotIn(value, list, message) {
-            if (!Array.isArray(list) || list.length === 0) {
-                return null;
-            }
-            if (value === null || value === undefined || value === "") {
-                return null;
-            }
-            if (list.some((forbidden) => valuesAreEqualForValidation(value, forbidden))) {
-                return message || "This value is not allowed.";
-            }
-            return null;
-        }
-
-        function evaluateOneOfFields(value, otherValues, message) {
-            if (!Array.isArray(otherValues) || otherValues.length === 0) {
-                return null;
-            }
-            if (value === null || value === undefined || value === "") {
-                return null;
-            }
-            const anyMatch = otherValues.some((otherValue) => {
-                if (otherValue === undefined || otherValue === null || otherValue === "") {
-                    return false;
-                }
-                return valuesAreEqualForValidation(value, otherValue);
-            });
-            if (anyMatch) {
-                return null;
-            }
-            return message || "Value must match one of the related fields.";
-        }
-
-        function evaluateCrossFieldEquals(value, otherValue, message) {
-            if (value === null || value === undefined || value === "") {
-                return null;
-            }
-            if (otherValue === undefined || otherValue === null || otherValue === "") {
-                return null;
-            }
-            if (valuesAreEqualForValidation(value, otherValue)) {
-                return null;
-            }
-            return message || "Value must match the related field.";
         }
 
         if (typeof window !== "undefined") {
@@ -5238,33 +5346,14 @@
             };
         }
 
-        function compareCustomRuleValues(left, right, operator) {
-            const leftNum = Number(left);
-            const rightNum = Number(right);
-            const numeric = !Number.isNaN(leftNum) && !Number.isNaN(rightNum);
-            const l = numeric ? leftNum : left;
-            const r = numeric ? rightNum : right;
-
-            switch (operator) {
-                case "<": return l < r;
-                case "<=": return l <= r;
-                case ">": return l > r;
-                case ">=": return l >= r;
-                case "==": return l === r;
-                case "!=": return l !== r;
-                default: return true;
-            }
-        }
-
-        function updateFieldErrorDisplay(entry, error) {
-            const shouldShow = Boolean(error) &&
-                !entry.isConditionallyHidden &&
+        function updateFieldErrorDisplay(entry) {
+            const shouldShow = Boolean(entry.error) &&
                 (state.fieldsBlurred.has(entry.entryKey) || state.hasAttemptedSubmit);
 
             entry.wrapper.classList.toggle("is-invalid", shouldShow);
 
             if (shouldShow) {
-                entry.errorElement.textContent = error;
+                entry.errorElement.textContent = entry.error.message;
                 entry.errorElement.hidden = false;
                 entry.focusElement && entry.focusElement.setAttribute && entry.focusElement.setAttribute("aria-invalid", "true");
             } else {
@@ -5275,15 +5364,7 @@
         }
 
         function countRequiredRemaining() {
-            let count = 0;
-            for (const entry of state.registryEntries) {
-                if (entry.isConditionallyHidden) continue;
-                if (!entry.field.required) continue;
-                if (isValueEmpty(entry.field.fieldType, entry.valueRef.read())) {
-                    count += 1;
-                }
-            }
-            return count;
+            return state.validation.errors.filter((error) => error.kind === "required").length;
         }
 
         function updateValidationSummary() {
@@ -5297,8 +5378,7 @@
 
             validationSummary.hidden = false;
             const remaining = countRequiredRemaining();
-            const repeatingErrorCount = state.repeatingErrors.size;
-            const errorCount = state.validationErrors.size + repeatingErrorCount;
+            const errorCount = state.validation.errors.length - remaining;
             const aiSuggestedCount = countAiSuggestedFields();
             const contrastWarningCount = Array.isArray(state.contrastWarnings) ? state.contrastWarnings.length : 0;
             const hasErrors = errorCount > 0;
@@ -5484,13 +5564,13 @@
             const groupsBySection = new Map();
             const sectionOrder = [];
 
-            const ensureGroup = (sectionId, fallbackTitle) => {
+            const ensureGroup = (sectionId) => {
                 const key = sectionId || "_top";
                 if (!groupsBySection.has(key)) {
                     const sectionObj = state.formData && state.formData.sections
                         ? state.formData.sections.find((section) => section.sectionId === sectionId)
                         : null;
-                    const sectionTitle = (sectionObj && sectionObj.sectionTitle) || fallbackTitle || "Untitled Section";
+                    const sectionTitle = (sectionObj && sectionObj.sectionTitle) || "Untitled Section";
                     groupsBySection.set(key, {
                         sectionId: sectionId || "",
                         sectionTitle,
@@ -5502,31 +5582,21 @@
             };
 
             for (const entry of state.registryEntries) {
-                if (entry.isConditionallyHidden) continue;
-                if (isDisplayOnlyField(entry.field)) continue;
+                if (!entry.error) continue;
 
-                const hasError = state.validationErrors.has(entry.entryKey);
-                const isRequiredMissing = entry.field.required && isValueEmpty(entry.field.fieldType, entry.valueRef.read());
-
-                if (!hasError && !isRequiredMissing) continue;
-
-                const message = hasError
-                    ? state.validationErrors.get(entry.entryKey)
-                    : "This field is required.";
-
-                const group = ensureGroup(entry.sectionId, "");
+                const group = ensureGroup(entry.sectionId);
                 group.issues.push({
                     entry,
                     entryKey: entry.entryKey,
                     label: entry.field.fieldLabel || entry.field.fieldId || "Field",
                     isRequired: Boolean(entry.field.required),
                     rowIndex: entry.rowIndex,
-                    message
+                    message: entry.error.message
                 });
             }
 
-            for (const repeatError of state.repeatingErrors.values()) {
-                const group = ensureGroup(repeatError.sectionId, repeatError.sectionTitle);
+            for (const repeatError of getRowLimitErrors()) {
+                const group = ensureGroup(repeatError.sectionId);
                 group.issues.push({
                     entry: null,
                     entryKey: `repeating:${repeatError.sectionId}`,
@@ -5700,7 +5770,7 @@
                 activateTab(entry.context.section.sectionId, entry.context.tabId, false);
             }
 
-            updateFieldErrorDisplay(entry, state.validationErrors.get(entry.entryKey) || (entry.field.required && isValueEmpty(entry.field.fieldType, entry.valueRef.read()) ? "This field is required." : null));
+            updateFieldErrorDisplay(entry);
 
             if (entry.focusElement) {
                 focusElementAfterScroll(entry.focusElement);
@@ -5713,11 +5783,9 @@
             for (const entry of state.registryEntries) {
                 if (entry.isConditionallyHidden) continue;
 
-                const hasError = state.validationErrors.has(entry.entryKey);
-                const requiredEmpty = entry.field.required && isValueEmpty(entry.field.fieldType, entry.valueRef.read());
                 const isAiSuggested = entry.field.requiresHumanReview === true;
 
-                if (!hasError && !requiredEmpty && !isAiSuggested) continue;
+                if (!entry.error && !isAiSuggested) continue;
 
                 if (entry.context.tabId) {
                     activateTab(entry.context.section.sectionId, entry.context.tabId, false);
@@ -5730,6 +5798,12 @@
                 }
 
                 return;
+            }
+
+            // No field has a problem, so a row limit is what blocks.
+            const [rowLimitError] = getRowLimitErrors();
+            if (rowLimitError) {
+                focusPrefillIssue({ sectionId: rowLimitError.sectionId });
             }
         }
 
@@ -6141,26 +6215,6 @@
                 default:
                     return "Section";
             }
-        }
-
-        function isValueEmpty(fieldType, value) {
-            if (value === undefined || value === null) {
-                return true;
-            }
-
-            if (fieldType === "checkbox") {
-                return value === false;
-            }
-
-            if (Array.isArray(value)) {
-                return value.length === 0;
-            }
-
-            if (fieldType === "richtext") {
-                return isRichtextEmpty(value);
-            }
-
-            return value === "";
         }
 
         function buildRepeatingSummary(section) {
