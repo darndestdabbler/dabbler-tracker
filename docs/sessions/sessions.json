@@ -312,9 +312,9 @@
     {
       "number": 15,
       "title": "Work items and revisions",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T05:41:20.017000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T05:53:27.016000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
