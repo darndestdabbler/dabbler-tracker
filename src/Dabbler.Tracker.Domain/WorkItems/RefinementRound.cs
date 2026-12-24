@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Dabbler.Tracker.Domain.Forms;
 
 namespace Dabbler.Tracker.Domain.WorkItems;
@@ -47,6 +48,12 @@ public class RefinementRound
     public int RequestedByUserId { get; private init; }
 
     public DateTime RequestedAtUtc { get; private init; }
+
+    /// <summary>
+    /// The <c>.form.json</c> definition drafted for this round, for a PM or BA
+    /// to review; null until there is one.
+    /// </summary>
+    public string? DraftDefinitionJson { get; private set; }
 
     /// <summary>
     /// The forms sent for this round, each with its response, when the round
@@ -102,6 +109,36 @@ public class RefinementRound
                 RequestedByUserId = userId,
                 RequestedAtUtc = atUtc
             };
+    }
+
+    /// <summary>
+    /// Why the round takes no draft; null when it does. Needs the round's
+    /// assignments loaded.
+    /// </summary>
+    public string? ReasonToRefuseDraft() =>
+        Outcome is not null ? AlreadyDecided
+        : _assignments.Count > 0 ? "The form of this round was already sent."
+        : null;
+
+    /// <summary>
+    /// Keeps the definition as the round's draft form, in place of an earlier
+    /// one. Returns what is wrong with it, or nothing when it did. A round for
+    /// which <see cref="ReasonToRefuseDraft"/> has a reason keeps what it has.
+    /// </summary>
+    public IReadOnlyList<string> SaveDraft(JsonElement definition)
+    {
+        if (ReasonToRefuseDraft() is { } reason)
+        {
+            return [reason];
+        }
+
+        var errors = FormDefinitionValidator.ValidateClarifyDraft(definition);
+        if (errors.Count == 0)
+        {
+            DraftDefinitionJson = definition.GetRawText();
+        }
+
+        return errors;
     }
 
     /// <summary>

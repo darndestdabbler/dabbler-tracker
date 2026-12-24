@@ -229,6 +229,8 @@ public class TrackerDbContext(
             round.Property(r => r.Reason).HasMaxLength(RefinementRound.MaxReasonLength);
             // A round decided from a copy that was still open is refused.
             round.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            // Drafting takes a while: a draft saved meanwhile is not overwritten.
+            round.Property(r => r.DraftDefinitionJson).IsConcurrencyToken();
             round.HasOne<WorkItem>().WithMany().HasForeignKey(r => r.WorkItemId);
             // SQL Server allows only one cascading path between two tables.
             round.HasOne<WorkItemRevision>().WithMany().HasForeignKey(r => r.BaseRevisionId)

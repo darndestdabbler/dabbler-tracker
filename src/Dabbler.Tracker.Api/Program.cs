@@ -9,6 +9,7 @@ using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Api.Users;
 using Dabbler.Tracker.Domain.Signing;
+using Dabbler.Tracker.Drafting;
 using Dabbler.Tracker.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,6 +63,13 @@ builder.Services.AddOptions<AttachmentOptions>()
 builder.Services.AddSingleton<IAttachmentStore, FileSystemAttachmentStore>();
 
 builder.Services.AddScoped<PiiDeletionService>();
+
+// Read from the environment and not from the configuration, which a file could
+// set. The SDK has its own time limit, longer than HttpClient's.
+builder.Services
+    .AddHttpClient<IFormDrafter, ClaudeFormDrafter>(http =>
+        new ClaudeFormDrafter(http, Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+    .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();

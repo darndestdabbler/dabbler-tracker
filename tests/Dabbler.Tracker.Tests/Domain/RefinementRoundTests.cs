@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Xunit;
@@ -99,6 +100,45 @@ public sealed class RefinementRoundTests
         Assert.Null(round.ProposedRevisionId);
         Assert.Equal((RefinementOutcome.NoChangeNeeded, 10), (round.Outcome, round.DecidedByUserId));
     }
+
+    [Fact]
+    public void SaveDraft_KeepsAValidDefinition_InPlaceOfTheOneBefore()
+    {
+        var round = Open();
+
+        Assert.Empty(round.SaveDraft(Draft("First", questions: 3)));
+        Assert.Empty(round.SaveDraft(Draft("Second", questions: 4)));
+        Assert.Contains("has 2", Assert.Single(round.SaveDraft(Draft("Third", questions: 2))));
+
+        Assert.Equal(Draft("Second", questions: 4).GetRawText(), round.DraftDefinitionJson);
+    }
+
+    [Fact]
+    public void SaveDraft_IsRefused_OnceTheRoundIsDecided()
+    {
+        var round = Open();
+        Assert.Null(round.ReasonToRefuseDraft());
+        round.Decide(RefinementOutcome.Abandoned, 10, Now);
+
+        Assert.Equal("This round was already decided.", round.ReasonToRefuseDraft());
+        Assert.Equal(["This round was already decided."], round.SaveDraft(Draft("Late", questions: 3)));
+        Assert.Null(round.DraftDefinitionJson);
+    }
+
+    private static JsonElement Draft(string title, int questions) => JsonSerializer.SerializeToElement(new
+    {
+        formTitle = title,
+        sections = new[]
+        {
+            new
+            {
+                sectionId = "questions",
+                sectionType = "standard",
+                fields = Enumerable.Range(1, questions).Select(
+                    n => new { fieldId = $"q{n}", fieldLabel = $"Question {n}", fieldType = "text" })
+            }
+        }
+    });
 
     private static RefinementRound Open() =>
         RefinementRound.RequestClarification(Item(WorkItemStage.Clarify), 1, [11], null, 10, Now, out _)!;

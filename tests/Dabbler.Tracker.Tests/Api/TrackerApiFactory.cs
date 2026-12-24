@@ -6,6 +6,7 @@ using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Drafting;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -77,6 +78,9 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
 
     /// <summary>The form links the Api mailed.</summary>
     public SentFormLinks Mailer { get; } = new();
+
+    /// <summary>Drafts in place of the Claude API.</summary>
+    public FakeFormDrafter Drafter { get; } = new();
 
     /// <summary>The stored bytes of attachments, as paths such as "1/0f8f...".</summary>
     public List<string> StoredFiles() => Directory
@@ -174,6 +178,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
                 ActivatorUtilities.CreateInstance<TrackerDbContext>(provider, options));
             services.AddScoped(_ => CreateSecurityContext());
             services.AddSingleton<IFormLinkMailer>(Mailer);
+            services.AddSingleton<IFormDrafter>(Drafter);
         });
 
     protected override void Dispose(bool disposing)
@@ -225,6 +230,24 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         {
             Sent.Add((email, url));
             return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>Answers with a set draft, and keeps what it was asked.</summary>
+    public sealed class FakeFormDrafter : IFormDrafter
+    {
+        public List<FormDraftRequest> Requests { get; } = [];
+
+        public FormDraft Draft { get; set; } = new(null, "No draft was set.");
+
+        /// <summary>Runs while the draft is being made.</summary>
+        public Action Meanwhile { get; set; } = () => { };
+
+        public Task<FormDraft> DraftAsync(FormDraftRequest request, CancellationToken ct)
+        {
+            Requests.Add(request);
+            Meanwhile();
+            return Task.FromResult(Draft);
         }
     }
 

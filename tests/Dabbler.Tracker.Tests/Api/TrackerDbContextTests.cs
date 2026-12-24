@@ -175,6 +175,55 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
     }
 
+    [Fact]
+    public async Task RefinementRounds_KeepTheirDraft_AndRefuseOneMadeFromAStaleCopy()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var round = await OpenRoundAsync(first);
+        var stale = await second.RefinementRounds.SingleAsync();
+
+        Assert.Empty(round.SaveDraft(Draft("First")));
+        await first.SaveChangesAsync();
+        Assert.Empty(stale.SaveDraft(Draft("Second")));
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        Assert.Equal(Draft("First").GetRawText(), (await again.RefinementRounds.SingleAsync()).DraftDefinitionJson);
+    }
+
+    [Fact]
+    public async Task RefinementRounds_WhoseFormWasSent_TakeNoDraft()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var opened = await OpenRoundAsync(db);
+        (await db.FormAssignments.SingleAsync()).RefinementRoundId = opened.Id;
+        await db.SaveChangesAsync();
+
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var round = await again.RefinementRounds.Include(r => r.Assignments).SingleAsync();
+
+        Assert.Equal(["The form of this round was already sent."], round.SaveDraft(Draft("Late")));
+        Assert.Null(round.DraftDefinitionJson);
+    }
+
+    private static JsonElement Draft(string title) => JsonSerializer.SerializeToElement(new
+    {
+        formTitle = title,
+        sections = new[]
+        {
+            new
+            {
+                sectionId = "questions",
+                sectionType = "standard",
+                fields = Enumerable.Range(1, 3).Select(
+                    n => new { fieldId = $"q{n}", fieldLabel = $"Question {n}", fieldType = "text" })
+            }
+        }
+    });
+
     /// <summary>Saves the first round of the organization's item, which it moves to Clarify.</summary>
     private static async Task<RefinementRound> OpenRoundAsync(TrackerDbContext db)
     {

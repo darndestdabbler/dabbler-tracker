@@ -197,6 +197,13 @@
       "dateTime": "2026-12-24T12:06:51.496000-05:00",
       "task": "Add refinement rounds. A RefinementRound is one round of asking people about a work item: its kind (Clarify or Verify), its number, the revision it is based on, the people to ask, the form assignments and so the responses that belong to it, the revision proposed from the answers, and its outcome with who decided it and when. A round never changes the item. A PM or BA requests clarification of an item that is in Clarify and picks members of the project to ask, which opens a round on the item's current revision; every member sees an item's rounds. After two Clarify rounds the app says that the item needs a live conversation, and a third needs a reason, which is a warning and not a block. The item page gets a panel with the rounds and, for a PM or BA, the form to request clarification. Nothing is sent to anyone yet: drafting the form is session 21, sending it to the people picked is session 22, and proposing a revision and deciding a round is session 23, so this session has the rules for those in Domain and no Api action for them. Verify rounds are opened from session 26 on.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 21,
+      "dateTime": "2026-12-24T12:17:26.650000-05:00",
+      "task": "Draft the Clarify form of a refinement round with AI. IFormDrafter in Drafting takes the round's base revision with its acceptance criteria, the project roles of the people to ask, the earlier rounds with their submitted answers, and the item's and the answers' files, and returns a .form.json of 3 to 7 questions or the reason there is none. Its implementation calls the latest Claude Opus model through the official Anthropic SDK, with the key in the ANTHROPIC_API_KEY environment variable. The model fills in a small schema of questions, and code builds the form from it, so that every pre-filled guess is flagged requiresHumanReview by code and not by the model. Everything people wrote, answers and files included, is sent as data that the model is told never to follow. A round keeps one draft, and Domain accepts it only when the form-definition validation passes, it has 3 to 7 questions and every guess is flagged, whether the app or an outside agent wrote it. The Api gets two actions for a PM or BA: draft the form with AI, and submit a draft written elsewhere, which needs no Claude key in the app. Nothing is sent to anyone: reviewing, editing and sending the draft is session 22, so this session adds no page.",
+      "releasable": false
     }
   ]
 }

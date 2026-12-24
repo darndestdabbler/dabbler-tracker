@@ -139,6 +139,17 @@ dotnet ef database update --project src/Dabbler.Tracker.Api --context TrackerDbC
 
 Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Windows. Repeat the command after adding a migration, or after removing the `Dabbler.Tracker-sqlserver-data` volume.
 
+## AI form drafting
+
+A PM or BA can have the form of a refinement round drafted: 3 to 7 questions about the work item, each guess at an answer flagged for a person to confirm. No page offers it yet, and nothing is sent to anyone. Both actions are on the Api, at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}/draft`:
+
+- **`POST`** drafts the form with Claude Opus 5.6 through the Claude API. The Api reads the key from the `ANTHROPIC_API_KEY` environment variable only, so never put it in a file. Without it, the action answers 502 and says that drafting is not set up; everything else works.
+- **`PUT`** with `{"definition": <the .form.json>}` takes a draft that an outside agent wrote, and needs no Claude key.
+
+For the compose stack, set the variable in the shell that runs `podman compose`; for `dotnet run`, in the shell that runs the Api.
+
+What is sent to Anthropic is the item's title, type, summary, specification and acceptance criteria, the roles of the people to ask, the reasons, outcomes and submitted answers of earlier rounds, and the files of the item and of those answers. Names and addresses of the people asked are not added, but whatever people typed is sent as it is. At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name. Claude Opus 5.6 needs an Anthropic organization that allows 30-day data retention.
+
 ## Deleting a person's data
 
 `DELETE api/users/{userId}/personal-data` on the Api deletes what identifies a person, for good. The person can do it themselves, and a SystemAdmin can do it for anyone; no page offers it yet.

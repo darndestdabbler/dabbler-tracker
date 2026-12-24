@@ -617,6 +617,10 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int?>("DecidedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("DraftDefinitionJson")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
