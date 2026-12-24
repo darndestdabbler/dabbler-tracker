@@ -1,0 +1,161 @@
+@* Shows a form in the pinned renderer, inside an iframe, and hands what the
+   person saves or submits to the page around it. That page fetches the form and
+   stores the answers. Ported from form-portal's form-fill page. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (!Preview)
+{
+    <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+        <MudButton Variant="Variant.Outlined"
+                   Disabled="@(!_loaded || _saving)"
+                   OnClick="@(() => RequestAsync("requestSaveDraft"))">Save draft</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!_loaded || _saving)"
+                   OnClick="@(() => RequestAsync("requestSubmit"))">Submit</MudButton>
+    </MudStack>
+}
+
+@if (_draftVersion is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-2" role="alert" data-testid="version-mismatch">
+        This draft was started on version @_draftVersion of the form, which is now
+        version @_currentVersion. Your saved answers are kept, but answers to fields
+        that no longer exist may not appear, and new required fields may need filling
+        in before you submit.
+    </MudAlert>
+}
+
+@if (_message is not null)
+{
+    <MudAlert Severity="@_severity" Class="mb-2" role="alert" data-testid="renderer-message">@_message</MudAlert>
+}
+
+<iframe @ref="_iframe"
+        title="Form"
+        src="renderer/index.html?embedded=1"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
+        style="width:100%;height:78vh;border:1px solid var(--mud-palette-lines-default);border-radius:4px;background:#fff"></iframe>
+
+@code {
+    /// <summary>The form definition, as JSON text.</summary>
+    [Parameter, EditorRequired] public string DefinitionJson { get; set; } = "";
+
+    /// <summary>Only shows the form: nothing that is filled in can be saved or submitted.</summary>
+    [Parameter] public bool Preview { get; set; }
+
+    /// <summary>The draft to resume, as JSON text; null for a blank form.</summary>
+    [Parameter] public string? DraftJson { get; set; }
+
+    /// <summary>The form version the draft was started on.</summary>
+    [Parameter] public string? DraftFormVersion { get; set; }
+
+    /// <summary>Receives the form as JSON text when a draft is saved.</summary>
+    [Parameter] public EventCallback<string> OnDraftSaved { get; set; }
+
+    /// <summary>Receives the form as JSON text once it passes the renderer's validation and is submitted.</summary>
+    [Parameter] public EventCallback<string> OnSubmitted { get; set; }
+
+    private ElementReference _iframe;
+    private DotNetObjectReference<RendererHost>? _self;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _host;
+
+    private bool _loaded;
+    private bool _saving;
+    private string? _currentVersion;
+    private string? _draftVersion;
+    private string? _message;
+    private Severity _severity;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _self = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/renderer-bridge.js");
+        _host = await _module.InvokeAsync<IJSObjectReference>("createHost", _iframe, _self);
+    }
+
+    private async Task RequestAsync(string request)
+    {
+        _message = null;
+        await _host!.InvokeVoidAsync(request);
+    }
+
+    [JSInvokable]
+    public async Task RendererReady() =>
+        await _host!.InvokeVoidAsync("loadForm", DefinitionJson, DraftJson, DraftFormVersion);
+
+    /// <summary>The versions are given only when the draft was started on another one.</summary>
+    [JSInvokable]
+    public void FormLoaded(string? currentVersion, string? draftVersion)
+    {
+        _loaded = true;
+        _currentVersion = currentVersion;
+        _draftVersion = draftVersion;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task DraftSaved(string formJson) => HandOverAsync(OnDraftSaved, formJson);
+
+    [JSInvokable]
+    public Task Submitted(string formJson) => HandOverAsync(OnSubmitted, formJson);
+
+    [JSInvokable]
+    public void ValidationBlocked(int errorCount, int missingRequiredCount) =>
+        // The renderer also blocks a submit while suggested answers wait for
+        // review, and then both counts are zero.
+        ShowMessage(Severity.Warning, errorCount == 0 && missingRequiredCount == 0
+            ? "Not submitted: some suggested answers still need your review."
+            : $"Not submitted. Errors: {errorCount}. Required fields missing: {missingRequiredCount}.");
+
+    [JSInvokable]
+    public void RendererError(string code, string message) =>
+        ShowMessage(Severity.Error, $"The form reported an error ({code}): {message}");
+
+    /// <summary>Keeps the buttons disabled until the page has stored the form.</summary>
+    private async Task HandOverAsync(EventCallback<string> callback, string formJson)
+    {
+        _saving = true;
+        StateHasChanged();
+        try
+        {
+            await callback.InvokeAsync(formJson);
+        }
+        finally
+        {
+            _saving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowMessage(Severity severity, string message)
+    {
+        _severity = severity;
+        _message = message;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_host is not null)
+            {
+                await _host.InvokeVoidAsync("dispose");
+                await _host.DisposeAsync();
+            }
+
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser has gone, and the bridge with it.
+        }
+
+        _self?.Dispose();
+    }
+}

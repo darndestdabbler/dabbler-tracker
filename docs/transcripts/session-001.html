@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 001 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 001 transcript</h1>
+<p class="stamp">Rendered 2026-12-22T16:33:47.201Z by dabbler-ai-router 3.45.0 at b503e1f690821c03657ab3eb9562a98fd04e55ec.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-22T11:20:42.338-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 1: Author or import the solution plan</h3>
+<ol><li>Register.</li><li>Read what this repository holds. The brief is the prompt this session was started with, or <code>docs/planning/brief.md</code>. The plan's substance is the person's: do not search neighbouring directories for one, and do not draft one from the folder name or the code.</li><li>In one message, ask the person who started the session what the repository and the brief do not already answer:</li></ol>
+<ul><li><strong>The purpose:</strong> what the work is for, and what it should produce.</li><li><strong>The general direction:</strong> new work or work on something that exists, the approach, and any technology they prefer.</li><li><strong>The major constraints:</strong> for example, that all communication with the database goes through an API layer.</li><li><strong>The main guidance:</strong> documents to read -- written requirements, a sample architecture, an example of the document wanted -- standards or online guidance to follow, and anything to research first.</li></ul>
+<p>Take the answer in whatever form it comes: a paragraph, a list, a pasted document. Ask a follow-up only where the purpose calls for it, and a few at most: these questions are not a checklist to complete. What they did not say is recorded as not said, for a later session to settle. With no brief at all, that one message is how the brief is asked for: declare <code>docs/planning/brief.md</code> as the first step's file in the work plan, and write their answer to it when that step is asked for.</p>
+<ol><li>Then create — or import — <code>docs/planning/solution-plan.md</code>: the purpose and the direction, stated so a reader can act on them; the constraints, in their words; the guidance, and what you took from each document you read; what the repository holds today; and the areas of work with their key deliverables, each scoped to a handful of focused AI sessions. A plan that already records a *Production split* keeps it, as a constraint they stated. A repository that already has <code>docs/planning/project-plan.md</code> amends that file instead.</li></ol>
+<p>The framework then verifies the work cross-provider, runs the suites as the run of record and closes the session. These are the framework's, not steps to plan.</p>
+<p>This session writes the plan and nothing else: it creates, edits or deletes no code, project, build file, test, <code>dabbler.yaml</code> suite or packaging.</p>
+<p><strong>Creates:</strong> <code>docs/planning/solution-plan.md</code>. A later revision is just another plan session that amends the same file.</p>
+<h2>Work Plan</h2>
+<p>Import the existing docs/planning/solution-plan.md (draft v0.5, written from the product owner's brief, the outside review in docs/planning/outside-review.md and the person's decisions D1-D5 and Q1-Q7) as this repository's solution plan, keeping its substance. The person confirmed the import as described. Amend only what session 1 asks for and the plan lacks: correct the stale header (the repository is now a git repository bootstrapped for dabbler); add a section on what the repository holds today; add a guidance section saying what was taken from outside-review.md (the brief verbatim and the Astra and Carbon reviews); state the constraints as the person gave them; give each increment a rough count of focused AI sessions; and record what the person did not say (for example hosting target and CI provider) as not said, for a later session to settle. No code, project, build file, test, dabbler.yaml suite or packaging is touched.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/5c23c4b2a433ab2f8e697cb4f3e7ad0aa07a9705"><code>5c23c4b2a433ab2f8e697cb4f3e7ad0aa07a9705</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Import solution plan</td><td><p>Amend docs/planning/solution-plan.md in place: update the status header so it no longer says the repo is not a git repo or not bootstrapped; add a 'What the repository holds today' section (the dabbler bootstrap files, dabbler.yaml with posture greenfield and no suite, the two planning documents, the session plan; no source code); add a 'Guidance' section naming outside-review.md and what was taken from it (the brief, each reviewer's advice adopted or not); add a 'Constraints' section in the person's words drawn from D1-D5 and the brief; add a rough session count per increment in the increments table; add a 'Not said' list of matters the person has not settled. Keep every decision and the rest of the plan's substance unchanged.</p></td><td><span class="mono">docs/planning/solution-plan.md</span></td><td><code>git grep -q --all-match -e ## What the repository holds today -e ## Guidance -e ## Constraints -e Not said -- docs/planning/solution-plan.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:20:42]</span> <span class="muted">run-started</span> session=001 mode=pull</div>
+<div class="line"><span class="at">[16:20:49]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:24:08]</span> <span class="muted">run-resumed</span> session=001 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:24:08]</span> <span class="muted">answer-taken</span> seq=1 steps=1</div>
+<div class="line"><span class="at">[16:24:09]</span> <span class="muted">plan-accepted</span> steps=[&quot;import-solution-plan&quot;]</div>
+<div class="line"><span class="at">[16:24:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:24:27]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=import-solution-plan</div>
+<div class="line"><span class="at">[16:26:16]</span> <span class="muted">run-resumed</span> session=001 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:26:16]</span> <span class="muted">answer-taken</span> seq=2 step=import-solution-plan status=done notes=Imported solution-plan.md; updated header; added repository-today, constraints, guidance and not-said sections; session estimates per increment</div>
+<div class="line"><span class="at">[16:26:34]</span> <span class="muted">check-started</span> step=import-solution-plan argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--all-match&quot;,&quot;-e&quot;,&quot;## What the repository holds today&quot;,&quot;-e&quot;,&quot;## Guidance&quot;,&quot;-e&quot;,&quot;## Constraints&quot;,&quot;-e&quot;,&quot;Not said&quot;,&quot;--&quot;,&quot;docs/planning/solution-plan.md&quot;]</div>
+<div class="line"><span class="at">[16:26:46]</span> <span class="muted">check-ended</span> step=import-solution-plan argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--all-match&quot;,&quot;-e&quot;,&quot;## What the repository holds today&quot;,&quot;-e&quot;,&quot;## Guidance&quot;,&quot;-e&quot;,&quot;## Constraints&quot;,&quot;-e&quot;,&quot;Not said&quot;,&quot;--&quot;,&quot;docs/planning/solution-plan.md&quot;] outcome=<span class="good">passed</span> seconds=13</div>
+<div class="line"><span class="at">[16:26:56]</span> <span class="muted">report-accepted</span> seq=2 step=import-solution-plan files=[&quot;docs/planning/solution-plan.md&quot;] notes=Imported solution-plan.md; updated header; added repository-today, constraints, guidance and not-said sections; session estimates per increment</div>
+<div class="line"><span class="at">[16:26:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:26:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:27:09]</span> <span class="muted">job-started</span> name=verification pid=61176 log=.dabbler/runs/s1/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:30:13]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s1/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:30:13]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:30:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:30:13]</span> <span class="muted">run-of-record-none</span> reason=no suite declared; nothing to run</div>
+<div class="line"><span class="at">[16:30:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:30:42]</span> <span class="muted">committing</span> subject=Session 1: Author or import the solution plan</div>
+<div class="line"><span class="at">[16:30:56]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:31:28]</span> <span class="muted">landed</span> commit=5c23c4b2a433ab2f8e697cb4f3e7ad0aa07a9705</div>
+<div class="line"><span class="at">[16:31:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:31:36]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:31:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:31:49]</span> <span class="muted">job-started</span> name=close pid=27360 log=.dabbler/runs/s1/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:33:47]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s1/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:33:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:33:47]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** Sections 1–14 use numbered headings (`## 1.` through `## 14.`) and `§N` cross-references, whereas the four newly added sections (`## What the repository holds today`, `## Constraints`, `## Guidance`, `## Not said`) are unnumbered; numbering them `## 15.`–`## 18.` would keep section references uniform across the plan.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** The header retains `Status: DRAFT v0.6. ... Everything else is a proposal for the person to approve, amend or reject.` directly above `Imported: 2026-12-22, as this repository's solution plan in session 1, which the person confirmed.`; clarifying that the imported plan is confirmed for Session 2's breakdown while lower-level design proposals remain editable would remove any ambiguity about approval state.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<p>No test run was recorded.</p>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
