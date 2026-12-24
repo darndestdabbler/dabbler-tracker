@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 007 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 007 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T09:25:51.395Z by dabbler-ai-router 3.46.0 at d6bc2aee2202725d7e51c963dedcb25896b7b392.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T04:03:25.528-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 7: The pinned renderer, its host page and the bridge</h3>
+<ol><li>Register.</li><li>Read form-portal's <code>renderer-coupling.md</code>. Ask the person which tagged html-json-form-app release to pin first (*Not said*), then write <code>scripts/refresh-renderer.ps1</code>, which copies that tag's <code>index.html</code> into <code>src/Dabbler.Tracker.Web/wwwroot/renderer/</code>, and run it once to commit the pinned copy.</li><li>Port the renderer host page and the <code>postMessage</code> bridge (protocol version 1) into Web, with bUnit tests as <code>RendererHostTests.cs</code> and bridge message tests as <code>RendererBridgeTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Pin the html-json-form-app renderer and port form-portal's renderer host and postMessage bridge (protocol version 1) into Web. The person chose the first pin: a new tag, renderer-v1.1.0, on html-json-form-app's current master (192d19e), because its only existing tag lacks the draft-restore fix and the December security and accessibility work. scripts/refresh-renderer.ps1 copies that tag's renderer/index.html, byte for byte, into src/Dabbler.Tracker.Web/wwwroot/renderer/, and is run once. The bridge is ported as a JavaScript module and tested in Playwright against the pinned renderer itself, with files served from disk by request interception, so those tests need a browser but no running app. The host is ported as a Blazor component, RendererHost, that takes the form definition and an optional draft as parameters and hands saved and submitted data to its parent through callbacks, tested with bUnit. It gets no route yet: the Api has no form to serve until session 10 and nowhere to save one until session 12, which wires it.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/fc76e4c09ad763978c0eeca7b83ce7b6edb84f1b"><code>fc76e4c09ad763978c0eeca7b83ce7b6edb84f1b</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Pinned renderer</td><td><p>Create and push the tag renderer-v1.1.0 on html-json-form-app's master (192d19e), as the person approved. Write scripts/refresh-renderer.ps1, which copies a tag's renderer/index.html byte for byte from the sibling html-json-form-app into Web's wwwroot/renderer/, with the pinned tag as its default, and run it once. Say in the README how to refresh the pin, and record the person's choice of pin in the solution plan, where it is listed as not said.</p></td><td></td><td><code>powershell -NoProfile -Command $pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output &quot;pinned $pinned, tagged $tagged&quot;; exit 1 }</code></td><td>yes</td></tr>
+<tr><td>Renderer bridge</td><td><p>Port form-portal's form-fill-host.js into Web as the postMessage bridge module (protocol version 1). Test it in Playwright against the pinned renderer, with every file served from disk by request interception: the handshake, loading a form, resuming a draft from an older version, save draft, submit, a blocked submit, a renderer error, and messages ignored from another window or with another protocol version. Say in the README that these tests need no running app.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/wwwroot/js/renderer-bridge.js</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/RendererBridgeTests.cs</span><br><span class="mono">README.md</span></td><td><code>dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --filter FullyQualifiedName~RendererBridgeTests</code></td><td>yes</td></tr>
+<tr><td>Renderer host</td><td><p>Port form-portal's form-fill page into Web as the RendererHost component: the iframe on the pinned renderer, Save draft and Submit buttons, the older-version banner, the blocked-submit and error messages, and callbacks that hand saved and submitted data to the parent. Raise the SignalR message limit in Program.cs so a saved form over the 32 KB default does not drop the circuit. Test the component with bUnit.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Program.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/RendererHostTests.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RendererHostTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[09:03:25]</span> <span class="muted">run-started</span> session=007 mode=pull</div>
+<div class="line"><span class="at">[09:03:25]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[09:13:09]</span> <span class="muted">run-resumed</span> session=007 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:13:09]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[09:13:09]</span> <span class="muted">plan-rejected</span> seq=1 rejection=1 reasons=[&quot;[plan-check-program] step 'pinned-renderer' declares a check this machine cannot run: a check is a program and its arguments, spawned with no shell, and 'pwsh' is not a program here. Name the interpreter that owns it (`powershell -NoProfile -Command ...`, `cmd /c ...`, `sh -c ...`), or a program this machine has.&quot;]</div>
+<div class="line"><span class="at">[09:13:09]</span> <span class="muted">instruction-issued</span> seq=2 kind=rejection step=plan reasons=1</div>
+<div class="line"><span class="at">[09:13:35]</span> <span class="muted">run-resumed</span> session=007 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:13:35]</span> <span class="muted">answer-taken</span> seq=2 steps=3</div>
+<div class="line"><span class="at">[09:13:35]</span> <span class="muted">plan-accepted</span> steps=[&quot;pinned-renderer&quot;,&quot;renderer-bridge&quot;,&quot;renderer-host&quot;]</div>
+<div class="line"><span class="at">[09:13:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[09:13:35]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=pinned-renderer</div>
+<div class="line"><span class="at">[09:14:01]</span> <span class="muted">run-resumed</span> session=007 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:14:01]</span> <span class="muted">answer-taken</span> seq=3 step=pinned-renderer status=done notes=Tagged html-json-form-app 192d19e as renderer-v1.1.0, pushed the tag, and pinned its renderer/index.html; the copy's blob hash equals the tag's.</div>
+<div class="line"><span class="at">[09:14:02]</span> <span class="muted">check-started</span> step=pinned-renderer argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output \&quot;pinned $pinned, tagged $tagged\&quot;; exit 1 }&quot;]</div>
+<div class="line"><span class="at">[09:14:02]</span> <span class="muted">check-ended</span> step=pinned-renderer argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output \&quot;pinned $pinned, tagged $tagged\&quot;; exit 1 }&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[09:14:02]</span> <span class="muted">report-accepted</span> seq=3 step=pinned-renderer files=[] notes=Tagged html-json-form-app 192d19e as renderer-v1.1.0, pushed the tag, and pinned its renderer/index.html; the copy's blob hash equals the tag's.</div>
+<div class="line"><span class="at">[09:14:02]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=renderer-bridge</div>
+<div class="line"><span class="at">[09:16:35]</span> <span class="muted">run-resumed</span> session=007 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:16:35]</span> <span class="muted">answer-taken</span> seq=4 step=renderer-bridge status=done notes=Ported the bridge and tested it against the pinned renderer in Chromium with no app running; removing any one of the source, origin, version or dispose guards fails its test.</div>
+<div class="line"><span class="at">[09:16:35]</span> <span class="muted">check-started</span> step=renderer-bridge argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;]</div>
+<div class="line"><span class="at">[09:16:50]</span> <span class="muted">check-ended</span> step=renderer-bridge argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;] outcome=<span class="good">passed</span> seconds=15</div>
+<div class="line"><span class="at">[09:16:50]</span> <span class="muted">report-accepted</span> seq=4 step=renderer-bridge files=[&quot;src/Dabbler.Tracker.Web/wwwroot/js/renderer-bridge.js&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/RendererBridgeTests.cs&quot;,&quot;README.md&quot;] notes=Ported the bridge and tested it against the pinned renderer in Chromium with no app running; removing any one of the source, origin, version or dispose guards fails its test.</div>
+<div class="line"><span class="at">[09:16:50]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=renderer-host</div>
+<div class="line"><span class="at">[09:18:39]</span> <span class="muted">run-resumed</span> session=007 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:18:39]</span> <span class="muted">answer-taken</span> seq=5 step=renderer-host status=done notes=Ported the fill page as the RendererHost component. Also run once with the real bridge and renderer in a scratch Blazor app: a 100 KB form saves and submits with the 1 MB limit, and drops the circuit at the default.</div>
+<div class="line"><span class="at">[09:18:39]</span> <span class="muted">check-started</span> step=renderer-host argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererHostTests&quot;]</div>
+<div class="line"><span class="at">[09:18:44]</span> <span class="muted">check-ended</span> step=renderer-host argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererHostTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[09:18:44]</span> <span class="muted">report-accepted</span> seq=5 step=renderer-host files=[&quot;src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor&quot;,&quot;src/Dabbler.Tracker.Web/Program.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/RendererHostTests.cs&quot;] notes=Ported the fill page as the RendererHost component. Also run once with the real bridge and renderer in a scratch Blazor app: a 100 KB form saves and submits with the 1 MB limit, and drops the circuit at the default.</div>
+<div class="line"><span class="at">[09:18:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[09:18:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[09:18:45]</span> <span class="muted">job-started</span> name=verification pid=40236 log=.dabbler/runs/s7/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:23:36]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s7/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:23:36]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[09:23:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[09:23:36]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[09:23:36]</span> <span class="muted">job-started</span> name=run of record: tracker pid=44112 log=.dabbler/runs/s7/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[09:23:42]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s7/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[09:23:42]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[09:23:42]</span> <span class="muted">job-started</span> name=run of record: e2e pid=17136 log=.dabbler/runs/s7/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:23:59]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="bad">1</span> log=.dabbler/runs/s7/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:23:59]</span> <span class="muted">tests-failed</span> command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[09:23:59]</span> <span class="muted">check-started</span> step=reading argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output \&quot;pinned $pinned, tagged $tagged\&quot;; exit 1 }&quot;] owner=pinned-renderer</div>
+<div class="line"><span class="at">[09:23:59]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output \&quot;pinned $pinned, tagged $tagged\&quot;; exit 1 }&quot;] owner=pinned-renderer outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[09:23:59]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;] owner=renderer-bridge</div>
+<div class="line"><span class="at">[09:24:13]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;] owner=renderer-bridge outcome=<span class="good">passed</span> seconds=14</div>
+<div class="line"><span class="at">[09:24:13]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererHostTests&quot;] owner=renderer-host</div>
+<div class="line"><span class="at">[09:24:18]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererHostTests&quot;] owner=renderer-host outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[09:24:18]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=fix-run-of-record</div>
+<div class="line"><span class="at">[09:25:07]</span> <span class="muted">run-resumed</span> session=007 phase=<span class="milestone">run-of-record</span> mode=pull</div>
+<div class="line"><span class="at">[09:25:07]</span> <span class="muted">answer-taken</span> seq=6 step=fix-run-of-record status=done notes=No change: the cause was outside the tree. LoginTests needs the Api, Web and Mailpit running (README, Browser tests) and none were; all three are now running and the whole e2e suite passes, 12 of 12.</div>
+<div class="line"><span class="at">[09:25:08]</span> <span class="muted">check-started</span> step=fix-run-of-record argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output \&quot;pinned $pinned, tagged $tagged\&quot;; exit 1 }&quot;] owner=pinned-renderer</div>
+<div class="line"><span class="at">[09:25:08]</span> <span class="muted">check-ended</span> step=fix-run-of-record argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$pinned = git hash-object src/Dabbler.Tracker.Web/wwwroot/renderer/index.html; $tagged = git -C ../html-json-form-app rev-parse renderer-v1.1.0:renderer/index.html; if (-not $pinned -or $pinned -ne $tagged) { Write-Output \&quot;pinned $pinned, tagged $tagged\&quot;; exit 1 }&quot;] owner=pinned-renderer outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[09:25:08]</span> <span class="muted">check-started</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;] owner=renderer-bridge</div>
+<div class="line"><span class="at">[09:25:22]</span> <span class="muted">check-ended</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;] owner=renderer-bridge outcome=<span class="good">passed</span> seconds=14</div>
+<div class="line"><span class="at">[09:25:22]</span> <span class="muted">check-started</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererHostTests&quot;] owner=renderer-host</div>
+<div class="line"><span class="at">[09:25:26]</span> <span class="muted">check-ended</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererHostTests&quot;] owner=renderer-host outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[09:25:26]</span> <span class="muted">report-accepted</span> seq=6 step=fix-run-of-record files=[] notes=No change: the cause was outside the tree. LoginTests needs the Api, Web and Mailpit running (README, Browser tests) and none were; all three are now running and the whole e2e suite passes, 12 of 12.</div>
+<div class="line"><span class="at">[09:25:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[09:25:27]</span> <span class="muted">run-of-record-standing</span> suite=tracker reason=fresh, green, recorded 2026-12-23T04:23:42.155000-05:00</div>
+<div class="line"><span class="at">[09:25:27]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[09:25:27]</span> <span class="muted">job-started</span> name=run of record: e2e pid=43316 log=.dabbler/runs/s7/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:25:43]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s7/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:25:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[09:25:43]</span> <span class="muted">committing</span> subject=Session 7: The pinned renderer, its host page and the bridge</div>
+<div class="line"><span class="at">[09:25:44]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[09:25:46]</span> <span class="muted">landed</span> commit=fc76e4c09ad763978c0eeca7b83ce7b6edb84f1b</div>
+<div class="line"><span class="at">[09:25:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[09:25:46]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[09:25:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[09:25:46]</span> <span class="muted">job-started</span> name=close pid=33044 log=.dabbler/runs/s7/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:25:51]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s7/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:25:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[09:25:51]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td><details><summary>6 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `tests/Dabbler.Tracker.Tests/RendererHostTests.cs`, `_message = null;` inside `RendererHost.RequestAsync` is unpinned — deleting that line leaves all bUnit tests passing. Case to add: starting from `RenderHost()` after `FormLoaded(null, null)` and `ValidationBlocked(1, 1)` (so `[data-testid=renderer-message]` is present), click `Button(host, &quot;Submit&quot;)` (or `&quot;Save draft&quot;`) and assert `host.FindAll(&quot;[data-testid=renderer-message]&quot;)` is empty rather than leaving the stale validation banner on screen.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `tests/Dabbler.Tracker.EndToEnd/RendererBridgeTests.cs`, `LoadForm` is tested with no draft (`null`) and with a cross-version draft (`&quot;2.0&quot;` vs `&quot;1.0&quot;`), but never with a same-version draft. Case to add: starting from an initialized page after `RendererReady`, call `LoadFormAsync(Form(&quot;1.0&quot;), Form(&quot;1.0&quot;, name: &quot;Ada&quot;), &quot;1.0&quot;)` and assert `NameField` has value `&quot;Ada&quot;` while both `FormLoaded` version arguments (`args[0].GetString()` and `args[1].GetString()`) are `null` so no false version-mismatch warning appears.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `tests/Dabbler.Tracker.EndToEnd/RendererBridgeTests.cs`, `RequestSaveDraft_HandsOverTheFormAsItStands` fills the required `&quot;Full name&quot;` field before calling `host.requestSaveDraft()`, so it does not verify that draft-saving bypasses required-field validation. Case to add: starting from `await LoadFormAsync(Form(&quot;1.0&quot;))` with `NameField` left empty, evaluate `() =&gt; host.requestSaveDraft()` and assert `WaitForCallAsync(&quot;DraftSaved&quot;)` returns JSON with `&quot;status&quot;: &quot;in-progress&quot;` and `&quot;value&quot;: &quot;&quot;` while `CalledMethodsAsync()` does not contain `&quot;ValidationBlocked&quot;`.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** `RendererHost.razor` ships `&lt;iframe ... sandbox=&quot;allow-scripts allow-same-origin allow-forms allow-modals&quot;&gt;`, whereas `RendererBridgeTests.HostPage` omits the `sandbox` attribute on `#renderer` (and bUnit does not enforce browser iframe sandboxing). Adding the shipped `sandbox` attribute to `#renderer` in `HostPage` would exercise the real sandbox policy against the pinned renderer at least once.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor`, if the component is disposed or the circuit disconnects while `OnAfterRenderAsync` is awaiting `import` or `createHost`, `OnAfterRenderAsync` does not catch `JSDisconnectedException` or check a `_disposed` flag (which can pass a disposed `_self` to `createHost` or leak the `window` `'message'` listener if `_host` is assigned after `DisposeAsync` ran), and `DisposeAsync` does not clear `_host`/`_module`/`_self` to make disposal idempotent.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** In `scripts/refresh-renderer.ps1`, `cmd /c &quot;git ... &gt; &quot;&quot;$target&quot;&quot;&quot;` relies on Windows `cmd.exe` (even though `README.md` documents `pwsh scripts/refresh-renderer.ps1`) and truncates `wwwroot/renderer/index.html` to 0 bytes before `git cat-file` runs if the blob path is missing from the tag; writing to a temporary file first (or streaming stdout via `[System.Diagnostics.Process]`) avoids both.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>5s</td><td>53</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="bad">failed</span></td><td>16s</td><td></td><td></td><td></td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>15s</td><td>12</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

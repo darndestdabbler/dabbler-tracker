@@ -1,0 +1,103 @@
+/* Dabbler.Tracker — minimal application styles */
+/* Platform styles come from MudBlazor and Dabbler.Security.Blazor */
+
+html, body {
+    font-family: 'Roboto', Helvetica, Arial, sans-serif;
+}
+
+#blazor-error-ui {
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
+
+/* What MarkdownRenderer shows */
+.markdown-body {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+    .markdown-body h1, .markdown-body h2, .markdown-body h3,
+    .markdown-body h4, .markdown-body h5, .markdown-body h6 {
+        font-weight: 600;
+        margin: 1em 0 0.5em;
+    }
+
+    .markdown-body h1 { font-size: 1.5em; }
+    .markdown-body h2 { font-size: 1.3em; }
+    .markdown-body h3 { font-size: 1.15em; }
+
+    .markdown-body p, .markdown-body ul, .markdown-body ol {
+        margin: 0.5em 0;
+    }
+
+    .markdown-body ul, .markdown-body ol {
+        padding-left: 2em;
+    }
+
+    .markdown-body table {
+        border-collapse: collapse;
+        margin: 0.75em 0;
+    }
+
+    .markdown-body th, .markdown-body td {
+        border: 1px solid var(--mud-palette-lines-default);
+        padding: 6px 12px;
+        text-align: left;
+    }
+
+    .markdown-body th, .markdown-body pre, .markdown-body code {
+        background: var(--mud-palette-background-gray);
+    }
+
+    .markdown-body code {
+        border-radius: 3px;
+        font-family: 'Cascadia Code', Consolas, monospace;
+        font-size: 0.9em;
+        padding: 2px 4px;
+    }
+
+    .markdown-body pre {
+        border-radius: 4px;
+        margin: 0.75em 0;
+        overflow-x: auto;
+        padding: 12px;
+    }
+
+        .markdown-body pre code {
+            padding: 0;
+        }
+
+    .markdown-body blockquote {
+        border-left: 4px solid var(--mud-palette-lines-default);
+        color: var(--mud-palette-text-secondary);
+        margin: 0.75em 0;
+        padding: 0.5em 1em;
+    }
+
+    .markdown-body img {
+        max-width: 100%;
+    }
+
+    .markdown-body a {
+        color: var(--mud-palette-primary);
+        text-decoration: underline;
+    }
+
+.markdown-viewer {
+    max-height: 70vh;
+    overflow-y: auto;
+}
