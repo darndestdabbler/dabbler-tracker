@@ -1,5 +1,5 @@
 {
-  "dabbler.reviewerModel": "gemini-4-neon",
+  "dabbler.reviewerModel": "gemini-4-helium",
   "dabbler.auxiliaryModel": "gpt-6.2-sol",
   "dabbler.authoringModel": "claude-opus-5-6",
   "dabbler.mechanicModel": "claude-fable-5-2",
