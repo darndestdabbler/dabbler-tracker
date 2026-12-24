@@ -816,7 +816,7 @@ it, §7.1).
 |---|---|---|
 | Web | IIS site package | `dotnet publish src/Dabbler.Tracker.Web -c Release -o {output}/web` |
 | Api | IIS site package | `dotnet publish src/Dabbler.Tracker.Api -c Release -o {output}/api` |
-| Database | Idempotent SQL migration script | `dotnet ef migrations script --idempotent --project src/Dabbler.Tracker.Api -o {output}/tracker-database.sql` |
+| Database | Idempotent SQL migration script | `dotnet ef migrations script --idempotent --project src/Dabbler.Tracker.Api --context TrackerDbContext -o {output}/tracker-database.sql` |
 
 Domain, Shared and Drafting are not handed over on their own: they ship
 inside the Web and Api packages. The pinned renderer ships inside Web's

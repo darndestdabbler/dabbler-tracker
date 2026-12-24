@@ -293,6 +293,25 @@ And these in `src/Dabbler.Tracker.Api/appsettings.json`:
 | `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms and file links there on first use; without it, their signatures can no longer be verified |
 | `Attachments.Directory` | A folder that is kept and backed up. The Api stores attachments there, in a folder for each organization |
 
+## Handing over a release
+
+`scripts/handover.ps1` writes everything a release hands over into one folder. Give it a new or empty folder and the version:
+
+```bash
+# Once per clone: install the pinned dotnet-ef
+dotnet tool restore
+
+pwsh scripts/handover.ps1 -Output ../tracker-0.1.0 -Version 0.1.0
+```
+
+| Output | What it is |
+|--------|------------|
+| `web/` | The IIS site package of Web, with the pinned renderer |
+| `api/` | The IIS site package of the Api |
+| `tracker-database.sql` | The Api's migrations as one SQL script, for Tracker's own tables. It is idempotent: on a database that already has some of the migrations, it applies only the rest. Web creates the security tables itself at startup |
+
+The script needs no database. The two packages carry the settings files of this repository, so replace the settings [above](#before-you-deploy-to-production) before you deploy them.
+
 ## What's included
 
 | Feature | Location |
