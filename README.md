@@ -147,7 +147,7 @@ Sending publishes the form, asks each recipient to fill it in, and mails each th
 
 The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}/draft`:
 
-- **`POST`** drafts the form with Claude Opus 5.6 through the Claude API. The Api reads the key from the `ANTHROPIC_API_KEY` environment variable only, so never put it in a file. Without it, the action answers 502 and says that drafting is not set up; everything else works.
+- **`POST`** drafts the form with Claude Opus 5.6 through the Claude API. The Api reads the key from the `DABBLER_ANTHROPIC_API_KEY` environment variable only, so never put it in a file. Without it, the action answers 502 and says that drafting is not set up; everything else works.
 - **`PUT`** with `{"definition": <the .form.json>}` takes a draft that an outside agent wrote, and needs no Claude key.
 
 ### Proposed revisions and approval

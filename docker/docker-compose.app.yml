@@ -30,7 +30,7 @@ services:
       DabblerSecurity__Email__SmtpPort: "1025"
       DabblerSecurity__Email__SmtpEnableSsl: "false"
       # For AI drafting of forms. Without it, drafting says that it is not set up.
-      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      DABBLER_ANTHROPIC_API_KEY: "${DABBLER_ANTHROPIC_API_KEY:-}"
     volumes:
       # The signing key. Without it, no earlier submission could be verified.
       - api-keys:/app/keys

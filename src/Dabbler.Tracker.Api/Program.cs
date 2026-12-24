@@ -68,11 +68,11 @@ builder.Services.AddScoped<PiiDeletionService>();
 // set. The SDK has its own time limit, longer than HttpClient's.
 builder.Services
     .AddHttpClient<IFormDrafter, ClaudeFormDrafter>(http =>
-        new ClaudeFormDrafter(http, Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+        new ClaudeFormDrafter(http, Environment.GetEnvironmentVariable("DABBLER_ANTHROPIC_API_KEY")))
     .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
 builder.Services
     .AddHttpClient<IRevisionSynthesizer, ClaudeRevisionSynthesizer>(http =>
-        new ClaudeRevisionSynthesizer(http, Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+        new ClaudeRevisionSynthesizer(http, Environment.GetEnvironmentVariable("DABBLER_ANTHROPIC_API_KEY")))
     .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
 
 builder.Services.AddControllers();
