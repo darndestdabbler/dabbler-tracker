@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 023 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 023 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T18:26:57.493Z by dabbler-ai-router 3.47.0 at a06f3d31477e05b2da5307d4148bdcee9fd645e4.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T13:05:39.855-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 23: Proposed revisions and approval</h3>
+<ol><li>Register.</li><li>Implement <code>IRevisionSynthesizer</code> in Drafting: the base revision plus the answers into a proposed revision, each change linked to the answer behind it, built against the newer revision when the item changed meanwhile. Tests in <code>ClaudeRevisionSynthesizerTests.cs</code> with a fake HTTP handler.</li><li>Add the Web diff page and the Api's *approve revision* action (approve, approve with edits, no change needed), and the Clarify → Develop gate. Tests in <code>ApproveRevisionTests.cs</code> and <code>ProposedRevisionPageTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Turn the answers of a Clarify round into a proposed revision that a PM or BA approves. Drafting gets IRevisionSynthesizer: Claude reads the item's current revision and the submitted answers, and returns changes to numbered lines and criteria, each naming the answers behind it; code applies them, so a change without an answer or outside the text is refused. When the item changed while people were answering, the proposal is built on the newer revision and Claude also sees the one that was asked about. The proposal is kept on the round as a list of unchanged and changed parts, which is also the diff that a new Web page shows, with the answers beside each change. On it a PM or BA approves the proposal, edits it first, or records that no change is needed; the Api saves the new revision, approves it, adds that to the item's history and closes the round, all in one save. A proposal made before the item's latest revision has to be made again. The Clarify to Develop gate then holds an item until every form of its open rounds is submitted, with every suggested answer confirmed, and its current revision is approved and has an acceptance criterion.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/8aeaf07e6d052f58da2dae8bcfb44e4ed81e8036"><code>8aeaf07e6d052f58da2dae8bcfb44e4ed81e8036</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Claude request</td><td><p>Move what every request to Claude shares out of ClaudeFormDrafter into an internal ClaudeRequest: the model, the untrusted data in a tool result, the answer schema, and the failures with their reasons. The drafter behaves as before, with failure texts that fit both uses. Move the tests' fake Claude to a file of its own.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ClaudeFormDrafterTests</code></td><td>yes</td></tr>
+<tr><td>Round approval</td><td><p>Add RevisionProposal to Domain, the unchanged and changed parts of a specification and its criteria with the answers behind each change, and keep it on RefinementRound. Add the round's approval of a proposal, as it is or with edits, and of the current revision without a change; each approves the item's revision, records an Approved event and closes the round. Map the proposal and add a migration.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RevisionProposalTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~PipelineTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTransitionsTests</code></td><td>yes</td></tr>
+<tr><td>Synthesizer</td><td><p>Add IRevisionSynthesizer and ClaudeRevisionSynthesizer to Drafting. Each change that Claude returns names the lines or the criterion it replaces and the answers behind it, and one that names none, or does not fit the current revision, fails the proposal with the reason. Tests in ClaudeRevisionSynthesizerTests.cs with the fake HTTP handler, including an item that changed since the questions were asked.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ClaudeRevisionSynthesizerTests</code></td><td>yes</td></tr>
+<tr><td>Approve action</td><td><p>Add the Api's actions on a round, for a PM or BA: read its proposal, make one from the submitted answers, approve the content on the page, and record that no change is needed. The question texts come from the stored form version. A stale RowVersion, an outdated proposal and a decided round are 409. Tests in ApproveRevisionTests.cs, including that nobody reaches a round across organizations, and AnswerReaderTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ApproveRevisionTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AnswerReaderTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemsControllerTests</code></td><td>yes</td></tr>
+<tr><td>Develop gate</td><td><p>Add the Clarify to Develop gate to the pipeline: no form of an undecided round still waits for its answer, and the current revision is approved and has an acceptance criterion. Refuse to submit a form while a suggested answer in it is not confirmed, so that every submitted answer is. Tests in ApproveRevisionTests.cs, PipelineTests.cs and FormResponseTests.cs, with the tests that made this move freely updated.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~PipelineTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormResponseTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ApproveRevisionTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTransitionsTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormResponsesControllerTests</code></td><td>yes</td></tr>
+<tr><td>Diff page</td><td><p>Add the page at /projects/{id}/items/{number}/rounds/{roundNumber}/proposal: the diff of the specification and the criteria with the answers behind each change, and Propose with AI, Approve, Edit and No change needed. Link to it from the rounds panel. bUnit tests in ProposedRevisionPageTests.cs, with ItemPageTests.cs updated. Bring the README up to date, then try the page in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ProposedRevisionPageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[18:05:39]</span> <span class="muted">run-started</span> session=023 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[18:05:39]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[18:09:39]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[18:09:39]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[18:09:39]</span> <span class="muted">plan-accepted</span> steps=[&quot;claude-request&quot;,&quot;round-approval&quot;,&quot;synthesizer&quot;,&quot;approve-action&quot;,&quot;develop-gate&quot;,&quot;diff-page&quot;]</div>
+<div class="line"><span class="at">[18:09:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[18:09:40]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=claude-request</div>
+<div class="line"><span class="at">[18:10:35]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:10:35]</span> <span class="muted">answer-taken</span> seq=2 step=claude-request status=done notes=Shared Claude request extracted; the drafter's requests and tests are otherwise unchanged</div>
+<div class="line"><span class="at">[18:10:36]</span> <span class="muted">check-started</span> step=claude-request argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClaudeFormDrafterTests&quot;]</div>
+<div class="line"><span class="at">[18:10:44]</span> <span class="muted">check-ended</span> step=claude-request argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClaudeFormDrafterTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[18:10:45]</span> <span class="muted">report-accepted</span> seq=2 step=claude-request files=[] notes=Shared Claude request extracted; the drafter's requests and tests are otherwise unchanged</div>
+<div class="line"><span class="at">[18:10:45]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=round-approval</div>
+<div class="line"><span class="at">[18:12:17]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:12:17]</span> <span class="muted">answer-taken</span> seq=3 step=round-approval status=done notes=Proposal kept on the round, approval with and without edits or change, Approved event, migration AddRoundProposal</div>
+<div class="line"><span class="at">[18:12:18]</span> <span class="muted">check-started</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RevisionProposalTests&quot;]</div>
+<div class="line"><span class="at">[18:12:24]</span> <span class="muted">check-ended</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RevisionProposalTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:12:24]</span> <span class="muted">check-started</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;]</div>
+<div class="line"><span class="at">[18:12:29]</span> <span class="muted">check-ended</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:12:29]</span> <span class="muted">check-started</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[18:12:34]</span> <span class="muted">check-ended</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[18:12:34]</span> <span class="muted">check-started</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;]</div>
+<div class="line"><span class="at">[18:12:39]</span> <span class="muted">check-ended</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[18:12:39]</span> <span class="muted">check-started</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[18:12:47]</span> <span class="muted">check-ended</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[18:12:47]</span> <span class="muted">check-started</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;]</div>
+<div class="line"><span class="at">[18:12:55]</span> <span class="muted">check-ended</span> step=round-approval argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[18:12:56]</span> <span class="muted">report-accepted</span> seq=3 step=round-approval files=[] notes=Proposal kept on the round, approval with and without edits or change, Approved event, migration AddRoundProposal</div>
+<div class="line"><span class="at">[18:12:56]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=synthesizer</div>
+<div class="line"><span class="at">[18:14:11]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:14:11]</span> <span class="muted">answer-taken</span> seq=4 step=synthesizer status=done notes=Changes name lines or criteria and the answers behind them; code applies and checks them</div>
+<div class="line"><span class="at">[18:14:12]</span> <span class="muted">check-started</span> step=synthesizer argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClaudeRevisionSynthesizerTests&quot;]</div>
+<div class="line"><span class="at">[18:14:18]</span> <span class="muted">check-ended</span> step=synthesizer argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClaudeRevisionSynthesizerTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:14:18]</span> <span class="muted">report-accepted</span> seq=4 step=synthesizer files=[] notes=Changes name lines or criteria and the answers behind them; code applies and checks them</div>
+<div class="line"><span class="at">[18:14:18]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=approve-action</div>
+<div class="line"><span class="at">[18:16:20]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:16:20]</span> <span class="muted">answer-taken</span> seq=5 step=approve-action status=done notes=Read, propose, approve and no-change-needed on a round, for a PM or BA</div>
+<div class="line"><span class="at">[18:16:21]</span> <span class="muted">check-started</span> step=approve-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApproveRevisionTests&quot;]</div>
+<div class="line"><span class="at">[18:16:31]</span> <span class="muted">check-ended</span> step=approve-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApproveRevisionTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[18:16:31]</span> <span class="muted">check-started</span> step=approve-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AnswerReaderTests&quot;]</div>
+<div class="line"><span class="at">[18:16:36]</span> <span class="muted">check-ended</span> step=approve-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AnswerReaderTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[18:16:36]</span> <span class="muted">check-started</span> step=approve-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;]</div>
+<div class="line"><span class="at">[18:16:44]</span> <span class="muted">check-ended</span> step=approve-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[18:16:45]</span> <span class="muted">report-accepted</span> seq=5 step=approve-action files=[] notes=Read, propose, approve and no-change-needed on a round, for a PM or BA</div>
+<div class="line"><span class="at">[18:16:45]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=develop-gate</div>
+<div class="line"><span class="at">[18:18:03]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:18:03]</span> <span class="muted">answer-taken</span> seq=6 step=develop-gate status=done notes=Clarify to Develop needs every open round's answers and an approved current revision with a criterion; unconfirmed suggestions cannot be submitted</div>
+<div class="line"><span class="at">[18:18:04]</span> <span class="muted">check-started</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;]</div>
+<div class="line"><span class="at">[18:18:10]</span> <span class="muted">check-ended</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[18:18:10]</span> <span class="muted">check-started</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[18:18:15]</span> <span class="muted">check-ended</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[18:18:15]</span> <span class="muted">check-started</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponseTests&quot;]</div>
+<div class="line"><span class="at">[18:18:21]</span> <span class="muted">check-ended</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponseTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[18:18:21]</span> <span class="muted">check-started</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApproveRevisionTests&quot;]</div>
+<div class="line"><span class="at">[18:18:33]</span> <span class="muted">check-ended</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApproveRevisionTests&quot;] outcome=<span class="good">passed</span> seconds=12</div>
+<div class="line"><span class="at">[18:18:33]</span> <span class="muted">check-started</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;]</div>
+<div class="line"><span class="at">[18:18:42]</span> <span class="muted">check-ended</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[18:18:42]</span> <span class="muted">check-started</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests&quot;]</div>
+<div class="line"><span class="at">[18:18:52]</span> <span class="muted">check-ended</span> step=develop-gate argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[18:18:52]</span> <span class="muted">report-accepted</span> seq=6 step=develop-gate files=[] notes=Clarify to Develop needs every open round's answers and an approved current revision with a criterion; unconfirmed suggestions cannot be submitted</div>
+<div class="line"><span class="at">[18:18:52]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=diff-page</div>
+<div class="line"><span class="at">[18:22:19]</span> <span class="muted">run-resumed</span> session=023 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:22:19]</span> <span class="muted">answer-taken</span> seq=7 step=diff-page status=done notes=Diff page with approve, edit, propose again and no change needed; tried in the running app on desktop and phone width, with the proposal put in the database because no Claude key is set</div>
+<div class="line"><span class="at">[18:22:19]</span> <span class="muted">check-started</span> step=diff-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProposedRevisionPageTests&quot;]</div>
+<div class="line"><span class="at">[18:22:25]</span> <span class="muted">check-ended</span> step=diff-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProposedRevisionPageTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:22:25]</span> <span class="muted">check-started</span> step=diff-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[18:22:31]</span> <span class="muted">check-ended</span> step=diff-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:22:31]</span> <span class="muted">report-accepted</span> seq=7 step=diff-page files=[] notes=Diff page with approve, edit, propose again and no change needed; tried in the running app on desktop and phone width, with the proposal put in the database because no Claude key is set</div>
+<div class="line"><span class="at">[18:22:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:22:32]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:22:33]</span> <span class="muted">job-started</span> name=verification pid=27172 log=.dabbler/runs/s23/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:25:43]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s23/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:25:43]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:25:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:25:43]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[18:25:44]</span> <span class="muted">job-started</span> name=run of record: tracker pid=28376 log=.dabbler/runs/s23/driver/jobs/run-of-record-tracker.log usual=0:16</div>
+<div class="line"><span class="at">[18:26:07]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s23/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[18:26:07]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[18:26:07]</span> <span class="muted">job-started</span> name=run of record: e2e pid=38044 log=.dabbler/runs/s23/driver/jobs/run-of-record-e2e.log usual=0:22</div>
+<div class="line"><span class="at">[18:26:33]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s23/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[18:26:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:26:35]</span> <span class="muted">committing</span> subject=Session 23: Proposed revisions and approval</div>
+<div class="line"><span class="at">[18:26:37]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">landed</span> commit=8aeaf07e6d052f58da2dae8bcfb44e4ed81e8036</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:26:41]</span> <span class="muted">job-started</span> name=close pid=53188 log=.dabbler/runs/s23/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:26:57]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s23/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:26:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:26:57]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>18 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `WorkItemsController.Transition` (`src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs`) runs `AwaitsAnswersAsync` unconditionally on every transition, even when `to != WorkItemStage.Develop` (where `Pipeline.ReasonToRefuse` ignores `awaitsAnswers`). Computing `to == WorkItemStage.Develop &amp;&amp; await AwaitsAnswersAsync(projectId, number, ct)` avoids an unnecessary join query on all other transitions.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `ProposedRevisionPage.razor` uses `OnInitializedAsync` rather than `OnParametersSetAsync` to load the item and round; if a navigation ever changes `ProjectId`, `Number`, or `RoundNumber` without unmounting the component, it would not reload. Also, no Web timeline component was touched in this diff after adding `TimelineEntryKind.Approved` — worth verifying that the timeline view renders `Approved` explicitly rather than falling into a wildcard switch arm.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit (proposed test case — `tests/Dabbler.Tracker.Tests/ItemPageTests.cs`):**</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Precondition:** `ItemPageTests` with `Answer(Requirement, ...)` returning a `TimelineEntryDto` whose `Kind` is `TimelineEntryKind.Approved`, `UserName` is `&quot;pm&quot;`, and `Reason` is `&quot;Revision 2&quot;`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Input:** `RenderPage(Requirement)`.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Expectation:** The rendered timeline displays that `pm` approved `&quot;Revision 2&quot;` rather than a fallback label from another `TimelineEntryKind` (cannot tell from this diff whether the Web timeline component handles `Approved` or falls through).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (proposed test case — `tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs`):**</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Precondition:** `ApproveRevisionTests` fixture where the PM's assignment (`_assignmentIds[1]`) is not yet submitted and the revision is not yet approved.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Input:** `POST api/form-assignments/{_assignmentIds[1]}/response/submit` with `requiresHumanReview: true` on field `q1`, followed by `POST {Item}/transition` to `WorkItemStage.Develop`; then resubmit with `requiresHumanReview: false`, propose/approve, and transition again.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Expectation:** Today `FormResponseTests` checks `requiresHumanReview: true` only in domain isolation, while `ApproveRevisionTests` submits unflagged forms; this pins the full Api submit-refusal and Clarify → Develop gate behavior end-to-end.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Nit (proposed test case — `tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs`):**</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Precondition:** `ApproveRevisionTests` fixture where Round 1 is proposed and approved via `POST {Round}/approve` with `criteria: []` (removing all acceptance criteria), leaving revision 2 approved with 0 criteria and no open rounds.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Input:** `POST {Item}/transition` to `WorkItemStage.Develop`.</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>**Expectation:** Returns `409 Conflict` with `&quot;The current revision has no acceptance criteria.&quot;` (`PipelineTests` pins this in the domain, while `ApproveRevisionTests` only exercises the missing-answer and unapproved branches through the Api).</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Nit (proposed test case — `tests/Dabbler.Tracker.Tests/Drafting/ClaudeRevisionSynthesizerTests.cs`):**</td><td>not answered</td></tr>
+<tr><td>15</td><td><strong>minor</strong></td><td>**Precondition:** Default 4-line specification (`&quot;# Export\n\nAs a file\nOnce a day&quot;`).</td><td>not answered</td></tr>
+<tr><td>16</td><td><strong>minor</strong></td><td>**Input:** `ClaudeChanges([Lines(1, 0, &quot;Preamble&quot;, 1), Lines(3, 0, &quot;Format:&quot;, 2), Lines(3, 0, &quot;Details:&quot;, 3)], [], &quot;&quot;)`.</td><td>not answered</td></tr>
+<tr><td>17</td><td><strong>minor</strong></td><td>**Expectation:** Inserts before line 1 and inserts two distinct answer-linked parts before line 3 without dropping surrounding lines, yielding `&quot;Preamble\n# Export\n\nFormat:\nDetails:\nAs a file\nOnce a day&quot;` from `ApplyTo` (current tests only exercise inserting at `lineCount + 1` or on an empty specification).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>22s</td><td>787</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>25s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
