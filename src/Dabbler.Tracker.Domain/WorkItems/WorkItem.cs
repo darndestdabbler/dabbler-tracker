@@ -167,9 +167,9 @@ public class WorkItem
     }
 
     /// <summary>
-    /// Moves the item to another stage, which needs its revisions loaded.
-    /// Returns why not, or null when it did. For <paramref name="awaitsAnswers"/>
-    /// see <see cref="Pipeline.ReasonToRefuse"/>.
+    /// Moves the item to another stage, which needs loaded what
+    /// <see cref="Pipeline.ReasonToRefuse"/> does. Returns why not, or null
+    /// when it did.
     /// </summary>
     public string? Transition(
         WorkItemStage to,
@@ -177,9 +177,9 @@ public class WorkItem
         string? reason,
         int userId,
         DateTime atUtc,
-        bool awaitsAnswers = false)
+        GateEvidence? evidence = null)
     {
-        if (Pipeline.ReasonToRefuse(this, to, resolution, reason, awaitsAnswers) is { } error)
+        if (Pipeline.ReasonToRefuse(this, to, resolution, reason, evidence) is { } error)
         {
             return error;
         }
@@ -266,6 +266,14 @@ public class WorkItem
             userId,
             atUtc,
             $"Run {run.RunId} {run.Outcome.ToString().ToLowerInvariant()}, on revision {revision.RevisionNumber}");
+
+    /// <summary>Adds a deployment that carries the item to the history, as <see cref="RecordImport"/> does a run.</summary>
+    internal void RecordDeployment(Deployment deployment, int userId, DateTime atUtc) =>
+        AddEvent(
+            WorkItemEventKind.Deployed,
+            userId,
+            atUtc,
+            $"Build {deployment.BuildVersion} to {deployment.Environment}");
 
     private string? ReasonToRefuseFlag(string? current, string flag, string reason) =>
         current is not null ? $"The item is already {flag}."

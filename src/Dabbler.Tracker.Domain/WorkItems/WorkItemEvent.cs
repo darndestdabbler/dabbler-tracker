@@ -48,5 +48,8 @@ public enum WorkItemEventKind
     Approved,
 
     /// <summary>Someone imported a development run, which the reason names.</summary>
-    Imported
+    Imported,
+
+    /// <summary>Someone recorded a deployment that carries the item, which the reason names.</summary>
+    Deployed
 }

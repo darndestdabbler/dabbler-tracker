@@ -50,6 +50,8 @@ public class TrackerDbContext(
 
     public DbSet<DevelopmentRun> DevelopmentRuns => Set<DevelopmentRun>();
 
+    public DbSet<Deployment> Deployments => Set<Deployment>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     // The query filters read these two again for each query.
@@ -265,6 +267,25 @@ public class TrackerDbContext(
             run.HasIndex(r => r.OrganizationId);
             run.HasQueryFilter(r =>
                 SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: a deployment never changes.
+        modelBuilder.Entity<Deployment>(deployment =>
+        {
+            deployment.Property(d => d.Environment).HasConversion<string>().HasMaxLength(20);
+            deployment.Property(d => d.Url).HasMaxLength(Deployment.MaxUrlLength);
+            deployment.Property(d => d.BuildVersion).HasMaxLength(Deployment.MaxBuildVersionLength);
+            deployment.Property(d => d.CommitSha).HasMaxLength(64);
+            deployment.HasOne<Project>().WithMany().HasForeignKey(d => d.ProjectId);
+            // SQL Server allows only one cascading path between two tables.
+            deployment.HasMany(d => d.Items).WithMany().UsingEntity(
+                "DeploymentItems",
+                carried => carried.HasOne(typeof(WorkItem)).WithMany().HasForeignKey("WorkItemId")
+                    .OnDelete(DeleteBehavior.Restrict),
+                carried => carried.HasOne(typeof(Deployment)).WithMany().HasForeignKey("DeploymentId"));
+            deployment.HasIndex(d => d.OrganizationId);
+            deployment.HasQueryFilter(d =>
+                SeesAllOrganizations || d.OrganizationId == ActiveOrganizationId);
         });
 
         // No history: an attachment never changes, and history would keep the

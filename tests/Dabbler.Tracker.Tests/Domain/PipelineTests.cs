@@ -69,23 +69,83 @@ public sealed class PipelineTests
         const string noAnswer = "Someone has not answered a clarification round that is still open.";
         const string notApproved = "The current revision is not approved.";
         const string noCriteria = "The current revision has no acceptance criteria.";
+        var awaiting = new GateEvidence { AwaitsAnswers = true };
         var item = Item(WorkItemType.Issue);
         item.Transition(Clarify, null, null, 10, Now);
 
         Assert.Equal(
             $"{noAnswer} {notApproved} {noCriteria}",
-            Pipeline.ReasonToRefuse(item, Develop, null, null, awaitsAnswers: true));
+            Pipeline.ReasonToRefuse(item, Develop, null, null, awaiting));
         item.ApproveCurrentRevision(10, Now);
         Assert.Equal(noCriteria, Pipeline.ReasonToRefuse(item, Develop, null, null));
         item.Edit(new WorkItemContent("Export", "", "", [(null, "Exports")]), 10, Now);
         Assert.Equal(notApproved, Pipeline.ReasonToRefuse(item, Develop, null, null));
         item.ApproveCurrentRevision(10, Now);
-        Assert.Equal(noAnswer, Pipeline.ReasonToRefuse(item, Develop, null, null, awaitsAnswers: true));
+        Assert.Equal(noAnswer, Pipeline.ReasonToRefuse(item, Develop, null, null, awaiting));
         Assert.Null(Pipeline.ReasonToRefuse(item, Develop, null, null));
 
         // Nobody has to answer for an item that is closed.
-        Assert.Null(Pipeline.ReasonToRefuse(item, Closed, WorkItemResolution.WontDo, null, awaitsAnswers: true));
+        Assert.Null(Pipeline.ReasonToRefuse(item, Closed, WorkItemResolution.WontDo, null, awaiting));
     }
+
+    [Fact]
+    public void DevelopToVerify_NeedsAPassedRunWithCommits_AndATestDeployment()
+    {
+        const string noRun =
+            "No development run of the approved revision has passed, with commits, since the item last went to Develop.";
+        const string noDeployment = "No test deployment carries the item since it last went to Develop.";
+        var item = ItemIn(Develop, WorkItemType.Requirement);
+
+        Assert.Equal($"{noRun} {noDeployment}", Refusal([], []));
+        Assert.Equal(noRun, Refusal(
+            [Run(Now, DevelopmentRunOutcome.Failed), Run(Now, commits: [])], [Deployed(DeploymentEnvironment.Test, Now)]));
+        Assert.Equal(noDeployment, Refusal([Run(Now)], [Deployed(DeploymentEnvironment.Production, Now)]));
+        Assert.Null(Refusal(
+            [Run(Now), Run(Now, DevelopmentRunOutcome.Failed)], [Deployed(DeploymentEnvironment.Test, Now)]));
+
+        string? Refusal(IReadOnlyList<DevelopmentRun> runs, IReadOnlyList<Deployment> deployments) =>
+            Pipeline.ReasonToRefuse(
+                item, Verify, null, null, new GateEvidence { Runs = runs, Deployments = deployments });
+    }
+
+    [Fact]
+    public void AnItemThatWasSentBackToDevelop_NeedsANewRun_AndANewDeployment()
+    {
+        var item = ItemIn(Verify, WorkItemType.Issue);
+        var sentBack = Now.AddHours(1);
+        Assert.Null(item.Transition(Develop, null, "It fails", 10, sentBack));
+
+        var refusal = Pipeline.ReasonToRefuse(item, Verify, null, null, Enough);
+        Assert.Contains("No development run", refusal);
+        Assert.Contains("No test deployment", refusal);
+
+        var again = new GateEvidence
+        {
+            Runs = [Run(sentBack)],
+            Deployments =
+                [Deployed(DeploymentEnvironment.Test, sentBack), Deployed(DeploymentEnvironment.Production, Now)]
+        };
+        Assert.Null(item.Transition(Verify, null, null, 10, sentBack, again));
+        Assert.Null(item.Transition(Deploy, null, null, 10, sentBack, again));
+        Assert.NotNull(Pipeline.ReasonToRefuse(item, Done, null, null, again));
+    }
+
+    [Fact]
+    public void DeployToDone_NeedsAProductionDeployment()
+    {
+        var item = ItemIn(Deploy, WorkItemType.Issue);
+
+        Assert.Equal(
+            "No production deployment carries the item since it last went to Develop.",
+            Pipeline.ReasonToRefuse(
+                item, Done, null, null, new GateEvidence { Deployments = [Deployed(DeploymentEnvironment.Test, Now)] }));
+        Assert.Null(Pipeline.ReasonToRefuse(
+            item, Done, null, null, new GateEvidence { Deployments = [Deployed(DeploymentEnvironment.Production, Now)] }));
+    }
+
+    [Fact]
+    public void ATask_NeedsNoRunAndNoDeployment() =>
+        Assert.Null(Pipeline.ReasonToRefuse(ItemIn(Develop, WorkItemType.Task), Done, null, null));
 
     [Fact]
     public void AResolution_IsForClosing_AndClosingNeedsOne()
@@ -134,6 +194,39 @@ public sealed class PipelineTests
     public void IsFinal_OnlyWhenTheItemHasEnded(WorkItemStage stage, bool expected) =>
         Assert.Equal(expected, Pipeline.IsFinal(stage));
 
+    /// <summary>What an item that was never sent back needs for every gate.</summary>
+    private static GateEvidence Enough => new()
+    {
+        Runs = [Run(Now)],
+        Deployments = [Deployed(DeploymentEnvironment.Test, Now), Deployed(DeploymentEnvironment.Production, Now)]
+    };
+
+    // Nothing here is saved, so every revision has the id 0, and a run made
+    // for one item is as good for another.
+    private static DevelopmentRun Run(
+        DateTime importedAtUtc,
+        DevelopmentRunOutcome outcome = DevelopmentRunOutcome.Passed,
+        IReadOnlyList<string>? commits = null)
+    {
+        var item = ItemIn(Develop, WorkItemType.Issue);
+        return DevelopmentRun.Import(
+            item,
+            item.CorrelationIdOf(item.CurrentRevision),
+            new DevelopmentRunResults(
+                "s25", "acme/website", [25], outcome, "Verified", "main", commits ?? ["78dd8ee"], "Exports"),
+            10,
+            importedAtUtc,
+            out _)!;
+    }
+
+    private static Deployment Deployed(DeploymentEnvironment environment, DateTime atUtc) => Deployment.Record(
+        Website,
+        new DeploymentDetails(environment, "https://example.com", "1.4.2", "78dd8ee", atUtc),
+        [Item(WorkItemType.Issue)],
+        10,
+        atUtc,
+        out _)!;
+
     /// <summary>Every move that an item with all it needs is not refused.</summary>
     private static List<(WorkItemStage, WorkItemStage)> AllowedMoves(WorkItemType type)
     {
@@ -144,7 +237,7 @@ public sealed class PipelineTests
             let item = ItemIn(start, type)
             from to in stages
             where Pipeline.ReasonToRefuse(
-                item, to, to == Closed ? WorkItemResolution.Rejected : null, "Because") is null
+                item, to, to == Closed ? WorkItemResolution.Rejected : null, "Because", Enough) is null
             select (start, to)).ToList();
     }
 
@@ -163,7 +256,8 @@ public sealed class PipelineTests
         foreach (var next in path.TakeWhile(_ => item.Stage != stage))
         {
             Assert.Null(item.Transition(
-                next, next == Closed ? WorkItemResolution.Rejected : null, "Because", 10, Now));
+                next, next == Closed ? WorkItemResolution.Rejected : null, "Because", 10, Now,
+                item.Stage is Develop or Deploy ? Enough : null));
         }
 
         Assert.Equal(stage, item.Stage);

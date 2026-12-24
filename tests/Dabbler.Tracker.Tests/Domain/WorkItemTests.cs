@@ -16,6 +16,32 @@ public sealed class WorkItemTests
 
     private static WorkItem Requirement() => Create(WorkItemType.Requirement, null, out _)!;
 
+    /// <summary>What an item in Develop needs to go to Verify.</summary>
+    private static GateEvidence Built(WorkItem item) => new()
+    {
+        Runs =
+        [
+            DevelopmentRun.Import(
+                item,
+                item.CorrelationIdOf(item.CurrentRevision),
+                new DevelopmentRunResults(
+                    "s25", "acme/website", [25], DevelopmentRunOutcome.Passed, "Verified", "main", ["78dd8ee"], "Exports"),
+                11,
+                Now,
+                out _)!
+        ],
+        Deployments =
+        [
+            Deployment.Record(
+                Website,
+                new DeploymentDetails(DeploymentEnvironment.Test, "https://example.com", "1.4.2", "78dd8ee", Now),
+                [item],
+                11,
+                Now,
+                out _)!
+        ]
+    };
+
     [Fact]
     public void Create_MakesTheItem_UnderTheProjectsOrganization_WithItsFirstRevision()
     {
@@ -187,9 +213,9 @@ public sealed class WorkItemTests
         item.Edit(new WorkItemContent("Export", "", "", [(null, "It is a file")]), 11, Now);
         item.Transition(WorkItemStage.Clarify, null, null, 11, Now);
         item.ApproveCurrentRevision(11, Now);
-        Assert.NotNull(item.Transition(WorkItemStage.Develop, null, null, 11, Now, awaitsAnswers: true));
+        Assert.NotNull(item.Transition(WorkItemStage.Develop, null, null, 11, Now, new GateEvidence { AwaitsAnswers = true }));
         Assert.Null(item.Transition(WorkItemStage.Develop, null, null, 11, Now));
-        item.Transition(WorkItemStage.Verify, null, null, 11, Now);
+        Assert.Null(item.Transition(WorkItemStage.Verify, null, null, 11, Now, Built(item)));
 
         Assert.Null(item.Transition(WorkItemStage.Develop, null, "It fails", 11, Now));
         Assert.Equal(2, item.ApprovedRevisionNumber);

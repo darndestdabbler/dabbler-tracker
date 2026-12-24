@@ -117,6 +117,72 @@ public sealed class WorkItemTransitionsTests : IDisposable
     }
 
     [Fact]
+    public async Task Transition_ToVerifyAndDone_NeedsARunOfTheApprovedRevision_AndTheItemsDeployments()
+    {
+        const string noRun =
+            "No development run of the approved revision has passed, with commits, since the item last went to Develop.";
+        const string noTest = "No test deployment carries the item since it last went to Develop.";
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var item = await CreateAsync(client, criteria: "Exports");
+        var other = await CreateAsync(client);
+        await ReadAsync(await client.PutAsJsonAsync(
+            Url(item), new EditWorkItemRequest(item.RowVersion, "Export", "", "As CSV", [new(null, "Exports")])));
+        _api.Business(db =>
+        {
+            db.WorkItems.IgnoreQueryFilters().Single(i => i.Number == item.Number)
+                .ApproveCurrentRevision(TrackerApiFactory.Pm, DateTime.UtcNow);
+            return db.SaveChanges();
+        });
+        await GoAsync(WorkItemStage.Develop, "Clear bug");
+
+        // Neither a run of an older revision nor another item's deployment is enough.
+        await ImportAsync("s25-a", revisionNumber: 1);
+        await DeployAsync(DeploymentEnvironment.Test, other);
+        await AssertRefusedAsync($"{noRun} {noTest}", await MoveAsync(client, item, WorkItemStage.Verify));
+
+        await ImportAsync("s25-b", revisionNumber: 2);
+        await AssertRefusedAsync(noTest, await MoveAsync(client, item, WorkItemStage.Verify));
+        await DeployAsync(DeploymentEnvironment.Test, item, other);
+        await GoAsync(WorkItemStage.Verify);
+
+        // Sent back, it starts again.
+        await GoAsync(WorkItemStage.Develop, "It fails");
+        await AssertRefusedAsync($"{noRun} {noTest}", await MoveAsync(client, item, WorkItemStage.Verify));
+        await ImportAsync("s25-c", revisionNumber: 2);
+        await DeployAsync(DeploymentEnvironment.Test, item);
+        await GoAsync(WorkItemStage.Verify);
+
+        await GoAsync(WorkItemStage.Deploy);
+        await AssertRefusedAsync(
+            "No production deployment carries the item since it last went to Develop.",
+            await MoveAsync(client, item, WorkItemStage.Done));
+        await DeployAsync(DeploymentEnvironment.Production, item);
+        await GoAsync(WorkItemStage.Done);
+
+        async Task GoAsync(WorkItemStage to, string? reason = null)
+        {
+            item = (await client.GetFromJsonAsync<WorkItemDto>(Url(item)))!;
+            item = await ReadAsync(await MoveAsync(client, item, to, reason));
+            Assert.Equal(to, item.Stage);
+        }
+
+        async Task ImportAsync(string runId, int revisionNumber) => (await client.PostAsJsonAsync(
+            Url(item, "development-runs"),
+            new ImportDevelopmentRunRequest(
+                $"p{_api.ProjectA.Id}-{item.Key}-r{revisionNumber}", runId, "acme/website", [25],
+                DevelopmentRunOutcome.Passed, "Verified", "main", ["78dd8ee"], "Exports CSV")))
+            .EnsureSuccessStatusCode();
+
+        async Task DeployAsync(DeploymentEnvironment environment, params WorkItemDto[] items) =>
+            (await client.PostAsJsonAsync(
+                $"api/projects/{_api.ProjectA.Id}/deployments",
+                new RecordDeploymentRequest(
+                    environment, "https://example.com", "1.4.2", "78dd8ee", DateTimeOffset.UtcNow,
+                    items.Select(i => i.Number).ToList())))
+                .EnsureSuccessStatusCode();
+    }
+
+    [Fact]
     public async Task Defer_KeepsTheItemInItsStage_UntilResume()
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);

@@ -47,12 +47,13 @@ public static class Pipeline
 
     /// <summary>
     /// Why the item cannot make this move, or null when it can. A move to
-    /// Develop needs the item's revisions loaded. <paramref name="awaitsAnswers"/>
-    /// says that a form of one of its undecided Clarify rounds is not submitted yet.
+    /// Develop needs the item's revisions loaded, and one to Verify or Done
+    /// its history too.
     /// </summary>
     public static string? ReasonToRefuse(
-        WorkItem item, WorkItemStage to, WorkItemResolution? resolution, string? reason, bool awaitsAnswers = false)
+        WorkItem item, WorkItemStage to, WorkItemResolution? resolution, string? reason, GateEvidence? evidence = null)
     {
+        evidence ??= GateEvidence.None;
         var move = (From: item.Stage, To: to);
         if (item.DeferredReason is not null)
         {
@@ -80,7 +81,9 @@ public static class Pipeline
         }
 
         return move == FastTrack ? ReasonToRefuseFastTrack(item, reason)
-            : move == (WorkItemStage.Clarify, WorkItemStage.Develop) ? ReasonToStayInClarify(item, awaitsAnswers)
+            : move == (WorkItemStage.Clarify, WorkItemStage.Develop) ? ReasonToStayInClarify(item, evidence)
+            : move == (WorkItemStage.Develop, WorkItemStage.Verify) ? ReasonToStayInDevelop(item, evidence)
+            : move == (WorkItemStage.Deploy, WorkItemStage.Done) ? ReasonToStayInDeploy(item, evidence)
             : null;
     }
 
@@ -92,10 +95,10 @@ public static class Pipeline
                 || move == FastTrack
                 || (move.To == WorkItemStage.Closed && !IsFinal(move.From));
 
-    private static string? ReasonToStayInClarify(WorkItem item, bool awaitsAnswers)
+    private static string? ReasonToStayInClarify(WorkItem item, GateEvidence evidence)
     {
         var reasons = new List<string>();
-        if (awaitsAnswers)
+        if (evidence.AwaitsAnswers)
         {
             reasons.Add("Someone has not answered a clarification round that is still open.");
         }
@@ -112,6 +115,40 @@ public static class Pipeline
 
         return reasons.Count == 0 ? null : string.Join(' ', reasons);
     }
+
+    private static string? ReasonToStayInDevelop(WorkItem item, GateEvidence evidence)
+    {
+        var reasons = new List<string>();
+        var approved = item.Revisions.SingleOrDefault(r => r.RevisionNumber == item.ApprovedRevisionNumber);
+        if (!evidence.Runs.Any(run =>
+            run.WorkItemRevisionId == approved?.Id
+            && run.Outcome == DevelopmentRunOutcome.Passed
+            && run.CommitShas.Count > 0
+            && run.ImportedAtUtc >= LastSentToDevelop(item)))
+        {
+            reasons.Add(
+                "No development run of the approved revision has passed, with commits, since the item last went to Develop.");
+        }
+
+        if (!IsDeployed(item, evidence, DeploymentEnvironment.Test))
+        {
+            reasons.Add("No test deployment carries the item since it last went to Develop.");
+        }
+
+        return reasons.Count == 0 ? null : string.Join(' ', reasons);
+    }
+
+    private static string? ReasonToStayInDeploy(WorkItem item, GateEvidence evidence) =>
+        IsDeployed(item, evidence, DeploymentEnvironment.Production)
+            ? null
+            : "No production deployment carries the item since it last went to Develop.";
+
+    /// <summary>A deployment from before the item was sent back does not have what was changed since.</summary>
+    private static bool IsDeployed(WorkItem item, GateEvidence evidence, DeploymentEnvironment environment) =>
+        evidence.Deployments.Any(d => d.Environment == environment && d.DeployedAtUtc >= LastSentToDevelop(item));
+
+    private static DateTime? LastSentToDevelop(WorkItem item) =>
+        item.Events.Where(e => e.ToStage == WorkItemStage.Develop).Max(e => (DateTime?)e.AtUtc);
 
     private static string? ReasonToRefuseFastTrack(WorkItem item, string? reason) =>
         item.ApprovedRevisionNumber != item.CurrentRevisionNumber

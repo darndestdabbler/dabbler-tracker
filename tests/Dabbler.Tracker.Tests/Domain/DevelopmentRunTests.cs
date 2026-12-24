@@ -67,7 +67,7 @@ public sealed class DevelopmentRunTests
     {
         var item = InDevelop();
         Assert.Null(DevelopmentRun.ReasonToRefuse(item));
-        item.Transition(WorkItemStage.Verify, null, null, 11, Now);
+        Assert.Null(item.Transition(WorkItemStage.Clarify, null, "A gap", 11, Now));
 
         Assert.NotNull(DevelopmentRun.ReasonToRefuse(item));
         Assert.Null(DevelopmentRun.Import(item, "p3-REQ-12-r1", Results, 11, Now, out var error));

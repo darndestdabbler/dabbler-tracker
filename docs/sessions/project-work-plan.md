@@ -36,7 +36,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 22 | Review and send | no | 2026-12-24 |
 | 23 | Proposed revisions and approval | no | 2026-12-24 |
 | 24 | Spec packs and development runs | no | 2026-12-24 |
-| 25 | Deployments and their gates | — | not declared |
+| 25 | Deployments and their gates | no | 2026-12-24 |
 | 26 | Testing forms | — | not declared |
 | 27 | Sign-off and the MVP loop | — | not declared |
 | 28 | The hand-over script | — | not declared |
@@ -214,3 +214,9 @@ Turn the answers of a Clarify round into a proposed revision that a PM or BA app
 **Releasable: no.**
 
 Exchange work with dabbler by hand: a spec pack goes out, and a development run comes back. For an item in Develop, the Api exports a spec pack as JSON and as Markdown: the target repository, the item, its approved revision with the specification and acceptance criteria, the clarification answers that revision was built from, and links to the files. A task, which nobody approves, is exported at its current revision. Each link is signed with the Api's existing signing key, works for 7 days without signing in, and goes through Web, because no browser or agent can reach the Api. The pack's correlation id names the item's revision, so it is the same on every export and needs no table. DevelopmentRun records the results: repository, session numbers, a stable run id, outcome, verdict summary, branch, commits and change summary. A PM, BA or developer imports it with the pack's correlation id, which pins it to the revision it was built from; a run id is taken once per item, and the import shows in the item's timeline. The session adds Api actions and no new Web page.
+
+### Session 25 — Deployments and their gates
+
+**Releasable: no.**
+
+Record deployments, and let the pipeline ask for them. A Deployment belongs to a project and says which environment it went to (test or production), its URL, build version, commit SHA and time, and which of the project's items it carries. Naming the items is what ties a deployment to an item: the app has no repository to work out from a commit what is in a build. A PM, BA or developer records one through the Api, every member can list them, nothing changes one afterwards, and it shows in the timeline of each item it carries. Two gates follow. A requirement or an issue goes from Develop to Verify only with a passed development run of its approved revision, with commits, and a test deployment that carries it. It goes from Deploy to Done only with a production deployment that carries it. For both gates only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. Tasks keep having no gates. The session adds Api actions and no new Web page; the app records deployments and does not run them.

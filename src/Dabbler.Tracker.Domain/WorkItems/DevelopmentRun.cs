@@ -9,6 +9,8 @@ public class DevelopmentRun
     public const int MaxRunIdLength = 100;
     public const int MaxNameLength = 200;
 
+    internal const string ShaRule = "A commit is named by its SHA: 7 to 64 hexadecimal digits.";
+
     private DevelopmentRun()
     {
     }
@@ -68,12 +70,12 @@ public class DevelopmentRun
         out string? error)
     {
         var revision = item.Revisions.SingleOrDefault(r => item.CorrelationIdOf(r) == correlationId.Trim());
-        var commits = results.CommitShas.Select(sha => sha.Trim().ToLowerInvariant()).ToList();
+        var commits = results.CommitShas.Select(NormalizeSha).ToList();
         error = ReasonToRefuse(item)
             ?? (revision is null ? $"The correlation id is not one of {item.Key}'s."
                 : results.SessionNumbers.Count == 0 || results.SessionNumbers.Any(number => number < 1)
                     ? "A run needs the numbers of its sessions, which start at 1."
-                : !commits.All(IsSha) ? "A commit is named by its SHA: 7 to 64 hexadecimal digits."
+                : !commits.All(IsSha) ? ShaRule
                 : null);
         if (error is not null)
         {
@@ -100,7 +102,9 @@ public class DevelopmentRun
         return run;
     }
 
-    private static bool IsSha(string sha) => sha.Length is >= 7 and <= 64 && sha.All(char.IsAsciiHexDigit);
+    internal static string NormalizeSha(string sha) => sha.Trim().ToLowerInvariant();
+
+    internal static bool IsSha(string sha) => sha.Length is >= 7 and <= 64 && sha.All(char.IsAsciiHexDigit);
 }
 
 /// <summary>What dabbler reports about a run.</summary>

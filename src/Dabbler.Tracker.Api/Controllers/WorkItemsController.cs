@@ -176,14 +176,14 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         WorkItemResolution? resolution = request.Resolution is { } value
             ? Enum.Parse<WorkItemResolution>(value.ToString())
             : null;
-        var awaitsAnswers = await AwaitsAnswersAsync(projectId, number, ct);
+        var evidence = await FindEvidenceAsync(projectId, number, ct);
         return await ChangeAsync(
             projectId,
             number,
             request.RowVersion,
             (item, member) => RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
                 ?? NotNow(item.Transition(
-                    to, resolution, request.Reason, member.UserId, DateTime.UtcNow, awaitsAnswers)),
+                    to, resolution, request.Reason, member.UserId, DateTime.UtcNow, evidence)),
             ct);
     }
 
@@ -270,12 +270,28 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         return new GridCompositeFilter { Filters = filters };
     }
 
-    /// <summary>Whether a form of one of the item's undecided Clarify rounds is not submitted yet.</summary>
-    private Task<bool> AwaitsAnswersAsync(int projectId, int number, CancellationToken ct) => (
-        from item in db.WorkItems
-        join round in db.RefinementRounds on item.Id equals round.WorkItemId
+    /// <summary>
+    /// What the pipeline's gates look at. It loads the item's history into the
+    /// context as well, where the item that is moved gets it from.
+    /// </summary>
+    private async Task<GateEvidence> FindEvidenceAsync(int projectId, int number, CancellationToken ct)
+    {
+        var item = await db.WorkItems.Include(i => i.Events)
+            .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
+        return item is null
+            ? GateEvidence.None
+            : new GateEvidence
+            {
+                AwaitsAnswers = await AwaitsAnswersAsync(item.Id, ct),
+                Runs = await db.DevelopmentRuns.Where(r => r.WorkItemId == item.Id).ToListAsync(ct),
+                Deployments = await db.Deployments.Where(d => d.Items.Any(i => i.Id == item.Id)).ToListAsync(ct)
+            };
+    }
+
+    private Task<bool> AwaitsAnswersAsync(int workItemId, CancellationToken ct) => (
+        from round in db.RefinementRounds
         join assignment in db.FormAssignments on round.Id equals assignment.RefinementRoundId
-        where item.ProjectId == projectId && item.Number == number
+        where round.WorkItemId == workItemId
             && round.Kind == RefinementKind.Clarify && round.Outcome == null
             && !db.FormResponses.Any(r => r.FormAssignmentId == assignment.Id && r.SubmittedAtUtc != null)
         select assignment).AnyAsync(ct);

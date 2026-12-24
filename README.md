@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds and development runs, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -188,6 +188,32 @@ For now the exchange is by hand, through the Api: a spec pack goes out, and the 
 `correlationId` comes from the spec pack and says which revision was developed. `runId` is a name you choose and keep for the run: an item takes each one once, and a run cannot be changed afterwards. `outcome` is `Passed`, when dabbler's checks and review passed, or `Failed`; `commitShas` may be empty.
 
 The links in a pack work for 7 days, for anyone who has them, without signing in. Export the pack again for new ones. They are signed with the key in `Signing.KeyDirectory` and point to `FormLinks.WebBaseUrl`.
+
+## Deployments and the moves that need them
+
+Tracker does not deploy anything: whatever does, or a person, records it. A PM, BA or developer of the project can do that with `POST api/projects/{projectId}/deployments`, and `GET` lists the project's deployments for every member, the latest first. No page offers it yet.
+
+```json
+{
+  "environment": "Test",
+  "url": "https://test.example.com",
+  "buildVersion": "1.4.2",
+  "commitSha": "78dd8ee",
+  "deployedAt": "2026-12-24T14:30:00-05:00",
+  "itemNumbers": [12, 40]
+}
+```
+
+`environment` is `Test` or `Production`. `itemNumbers` says which items have their work in the build, because Tracker has no repository to work that out from; the deployment shows in the timeline of each. `deployedAt` cannot be in the future. A deployment cannot be changed afterwards: record it again when something was wrong.
+
+A requirement or an issue needs these for two of its moves:
+
+| Move | What it needs |
+|------|---------------|
+| Develop to Verify | a passed development run of the approved revision, with commits, and a `Test` deployment that carries the item |
+| Deploy to Done | a `Production` deployment that carries the item |
+
+Only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. A run counts from when it was imported, and a deployment from its `deployedAt`. Tasks need neither.
 
 ## Deleting a person's data
 

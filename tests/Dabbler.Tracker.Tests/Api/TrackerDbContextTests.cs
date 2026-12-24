@@ -322,6 +322,34 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
     }
 
     [Fact]
+    public async Task Deployments_AreSeenInTheirOrganizationOnly_WithTheItemsTheyCarry()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        using var transaction = await db.Database.BeginTransactionAsync();
+        var item = await db.WorkItems.SingleAsync();
+        foreach (var environment in Enum.GetValues<DeploymentEnvironment>())
+        {
+            db.Add(Deployment.Record(
+                fixture.ProjectA,
+                new DeploymentDetails(environment, "https://example.com", "1.4.2", "78dd8ee", DateTime.UtcNow),
+                [item],
+                10,
+                DateTime.UtcNow,
+                out _)!);
+        }
+
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var deployments = await db.Deployments.Include(d => d.Items).OrderBy(d => d.Id).ToListAsync();
+        Assert.Equal(
+            [DeploymentEnvironment.Test, DeploymentEnvironment.Production], deployments.Select(d => d.Environment));
+        Assert.All(deployments, d => Assert.Equal(item.Id, Assert.Single(d.Items).Id));
+        using var other = fixture.CreateContext(TrackerDbFixture.OrganizationB);
+        Assert.Empty(await other.Deployments.ToListAsync());
+    }
+
+    [Fact]
     public async Task Comments_AnsweredFromAStaleCopy_AreRefused()
     {
         using var own = new TrackerDbFixture();
