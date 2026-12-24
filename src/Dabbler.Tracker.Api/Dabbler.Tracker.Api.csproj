@@ -7,6 +7,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Dabbler.Api.Querying" Version="2.0.2" />
     <PackageReference Include="Dabbler.Security" Version="2.0.2" />
     <!-- Runs the renderer's validation code (FormValidator) -->
     <PackageReference Include="Jint" Version="4.18.2" />

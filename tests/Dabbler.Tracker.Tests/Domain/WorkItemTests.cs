@@ -114,6 +114,10 @@ public sealed class WorkItemTests
     }
 
     [Fact]
+    public void NormalizeTags_LeavesOutBlankOnes_AndRepeats() =>
+        Assert.Equal(["ui", "reports"], WorkItem.NormalizeTags([" UI ", null, "Reports", " ", "ui"]));
+
+    [Fact]
     public void SetTags_WithATagThatIsTooLong_IsRefused_AndChangesNothing()
     {
         var item = Requirement();

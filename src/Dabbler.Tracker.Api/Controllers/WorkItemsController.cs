@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using Dabbler.Api.Querying;
+using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -23,25 +25,43 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items")]
-public class WorkItemsController(TrackerDbContext db) : ControllerBase
+public class WorkItemsController(TrackerDbContext db, DabblerSecurityDbContext security) : ControllerBase
 {
     private static readonly ProjectRole[] PmOrBa = [ProjectRole.PM, ProjectRole.BA];
 
     private static readonly ProjectRole[] PmBaOrDeveloper = [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
 
-    /// <summary>The project's items, type by type, each in its order of priority.</summary>
+    /// <summary>The project's items that match the query, type by type, each in its order of priority.</summary>
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<WorkItemSummaryDto>>> List(int projectId, CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<WorkItemSummaryDto>>> List(
+        int projectId, [FromQuery] WorkItemQuery query, CancellationToken ct)
     {
         if (await db.FindMembershipAsync(projectId, User, ct) is null)
         {
             return NotFound();
         }
 
-        var items = await db.WorkItems.AsNoTracking().Where(i => i.ProjectId == projectId).ToListAsync(ct);
+        var matching = db.WorkItems.AsNoTracking()
+            .Where(i => i.ProjectId == projectId)
+            .ApplyGridCompositeFilter(ToFilter(query, User.UserId()));
+        foreach (var tag in WorkItem.NormalizeTags(query.Tags ?? []))
+        {
+            matching = matching.Where(i => i.Tags.Contains(tag));
+        }
+
+        var items = await matching.ToListAsync(ct);
         return items
             .OrderBy(i => i.Type).ThenBy(i => i.PriorityRank).ThenBy(i => i.Number)
-            .Select(i => new WorkItemSummaryDto(i.Number, i.Key, ToShared(i.Type), i.Title, i.PriorityRank, i.Tags))
+            .Select(i => new WorkItemSummaryDto(
+                i.Number,
+                i.Key,
+                ToShared(i.Type),
+                i.Title,
+                ToShared(i.Stage)!.Value,
+                i.BlockedReason,
+                i.DeferredReason,
+                i.PriorityRank,
+                i.Tags))
             .ToList();
     }
 
@@ -69,11 +89,17 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             return NotFound();
         }
 
+        var userIds = item.Events.Select(e => e.UserId).ToList();
+        var names = await security.AppUsers.AsNoTracking()
+            .Where(user => userIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
+
         return item.Events
             .OrderBy(e => e.Id)
             .Select(e => new WorkItemEventDto(
                 Enum.Parse<SharedWorkItemEventKind>(e.Kind.ToString()),
                 e.UserId,
+                names[e.UserId],
                 e.AtUtc,
                 e.Reason,
                 ToShared(e.FromStage),
@@ -229,6 +255,43 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             (item, member) => RefuseUnless(member, PmOrBa)
                 ?? NotNow(item.Resume(request.Reason, member.UserId, DateTime.UtcNow)),
             ct);
+
+    /// <summary>All that the query asks for but its tags, which a grid filter cannot look for in a collection.</summary>
+    private static GridCompositeFilter ToFilter(WorkItemQuery query, int userId)
+    {
+        var filters = new List<GridQueryFilter>();
+        if (query.Mine)
+        {
+            filters.Add(new(nameof(WorkItem.ReporterUserId), "Equals", userId));
+        }
+
+        if (query.Type is { } type)
+        {
+            filters.Add(new(nameof(WorkItem.Type), "Equals", type.ToString()));
+        }
+
+        if (query.Stage is { } stage)
+        {
+            filters.Add(new(nameof(WorkItem.Stage), "Equals", stage.ToString()));
+        }
+
+        if (query.PriorityFrom is { } from)
+        {
+            filters.Add(new(nameof(WorkItem.PriorityRank), "GreaterThanOrEqual", from));
+        }
+
+        if (query.PriorityTo is { } to)
+        {
+            filters.Add(new(nameof(WorkItem.PriorityRank), "LessThanOrEqual", to));
+        }
+
+        if (!query.IncludeDeferred)
+        {
+            filters.Add(new(nameof(WorkItem.DeferredReason), "IsEmpty", null));
+        }
+
+        return new GridCompositeFilter { Filters = filters };
+    }
 
     /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
     private async Task<ActionResult<WorkItemDto>> ChangeAsync(

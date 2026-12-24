@@ -12,13 +12,13 @@ public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
 {
     private readonly Dictionary<string, Func<HttpResponseMessage>> _answers = [];
 
-    /// <summary>Every request so far, as "METHOD path body".</summary>
+    /// <summary>Every request so far, as "METHOD path?query body".</summary>
     public List<string> Requests { get; } = [];
 
     /// <summary>Makes every request fail, as when the Api is down.</summary>
     public bool IsDown { get; set; }
 
-    /// <summary>Answers a request, such as "GET api/projects", from now on.</summary>
+    /// <summary>Answers a request, such as "GET api/projects", whatever its query, from now on.</summary>
     public void Answer(string request, object? body = null, HttpStatusCode status = HttpStatusCode.OK) =>
         _answers[request] = () => new HttpResponseMessage(status)
         {
@@ -45,7 +45,7 @@ public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
 
         var key = $"{request.Method} {request.RequestUri!.AbsolutePath.TrimStart('/')}";
         var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
-        Requests.Add($"{key} {body}".TrimEnd());
+        Requests.Add($"{key}{request.RequestUri.Query} {body}".TrimEnd());
 
         return _answers.TryGetValue(key, out var answer)
             ? answer()

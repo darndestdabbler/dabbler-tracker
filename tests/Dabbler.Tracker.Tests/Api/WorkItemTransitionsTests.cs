@@ -42,7 +42,20 @@ public sealed class WorkItemTransitionsTests : IDisposable
                     WorkItemStage.Develop, WorkItemStage.Clarify)
             ],
             events.Select(e => (e.Kind, e.UserId, e.Reason, e.FromStage, e.ToStage)));
+        Assert.Equal(["developer", "pm", "developer", "developer"], events.Select(e => e.UserName));
         Assert.All(events, e => Assert.InRange(e.AtUtc, before, DateTime.UtcNow));
+    }
+
+    [Fact]
+    public async Task TheHistory_StillNamesSomeoneWhoHasLeftTheProject()
+    {
+        using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        var item = await CreateAsync(developer);
+        _api.Business(db => db.ProjectMembers.IgnoreQueryFilters()
+            .Where(m => m.UserId == TrackerApiFactory.Developer).ExecuteDelete());
+
+        Assert.Equal("developer", Assert.Single(await EventsAsync(pm, item)).UserName);
     }
 
     [Fact]

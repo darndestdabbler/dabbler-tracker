@@ -28,7 +28,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 14 | Server-side validation with Jint, and the assignment block | no | 2026-12-24 |
 | 15 | Work items and revisions | no | 2026-12-24 |
 | 16 | The pipeline and its history | no | 2026-12-24 |
-| 17 | The board and the list | — | not declared |
+| 17 | The board and the list | no | 2026-12-24 |
 | 18 | Intake and attachments | — | not declared |
 | 19 | Comments, item links and PII deletion | — | not declared |
 | 20 | Refinement rounds | — | not declared |
@@ -156,3 +156,9 @@ Add work items and their revisions, and the Markdown rendering that will show th
 **Releasable: no.**
 
 Add the pipeline that work items move through, and the history of what happened to them. A requirement or an issue goes Backlog, Clarify, Develop, Verify, Deploy, Done, or is Closed as rejected, won't do, a duplicate or cannot reproduce; a task goes Backlog, Develop, Done only. Done and Closed have no move out. Verify may go back to Develop, and Develop or Verify back to Clarify, always with a reason; going back to Clarify marks the item's approval stale. The fast track takes an item from Backlog straight to Develop, with a reason, when its current revision is approved and has an acceptance criterion; no Api action approves a revision until session 23, so until then only Domain can show it. A PM or BA takes a requirement or issue out of Backlog and closes one; a Developer may make the other moves too. The gates that need rounds, runs, deployments or sign-offs come with those sessions. Blocked and Deferred are flags with a reason: a blocked item may still move, a deferred one keeps its stage until a PM or BA resumes it. WorkItemEvent is the append-only history: its kind, who, when, the reason, and the stages of a move. The Api gets the transition, defer and resume actions, the block and unblock actions that the two blocked kinds of event need, and a read of an item's history; a refusal by the pipeline is a 409 with its reason. Web pages come in session 17.
+
+### Session 17 — The board and the list
+
+**Releasable: no.**
+
+Show a project's work items on a board and in a list, and one item on a page of its own. The Api's item list takes a query: my submissions, type, stage, a range of priority ranks, and tags, where an item matches only when it carries every tag asked for. Deferred items are left out unless the query asks for them. The Web board has one column for each stage, with Blocked and the tags on each card, and the same page shows the same items as a table; both are narrowed with DeclarativeFilterPanel, a My submissions switch and a Show deferred switch, and the page's address carries all of it, so that a reload, a shared link or the Back button shows the same items. The item page shows the item's current revision with its specification rendered as Markdown, its tags and its history, with the names of the people in it. The pages only read: creating, editing and moving items from Web come in later sessions.

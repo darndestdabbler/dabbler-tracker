@@ -131,14 +131,17 @@ public class WorkItem
     public string? Edit(WorkItemContent content, int editedByUserId, DateTime editedAtUtc) =>
         AddRevision(CurrentRevision, content, editedByUserId, editedAtUtc);
 
+    /// <summary>The tags as an item keeps them: trimmed, in lower case, each one once, and no blank ones.</summary>
+    public static List<string> NormalizeTags(IEnumerable<string?> tags) => tags
+        .Where(tag => !string.IsNullOrWhiteSpace(tag))
+        .Select(tag => tag!.Trim().ToLowerInvariant())
+        .Distinct()
+        .ToList();
+
     /// <summary>Replaces the tags. Returns why not, or null when it did.</summary>
     public string? SetTags(IEnumerable<string> tags)
     {
-        var normalized = tags
-            .Select(tag => tag.Trim().ToLowerInvariant())
-            .Where(tag => tag.Length > 0)
-            .Distinct()
-            .ToList();
+        var normalized = NormalizeTags(tags);
         if (normalized.Any(tag => tag.Length > MaxTagLength))
         {
             return $"A tag has at most {MaxTagLength} characters.";

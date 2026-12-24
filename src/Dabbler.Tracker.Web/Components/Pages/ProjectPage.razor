@@ -20,6 +20,9 @@
         {
             <MudChip T="string" Size="Size.Small" data-testid="archived">Archived</MudChip>
         }
+        <MudSpacer />
+        <MudButton Href="@($"/projects/{ProjectId}/board")" Variant="Variant.Filled" Color="Color.Primary"
+                   data-testid="work-items">Work items</MudButton>
     </MudStack>
 
     @if (IsPm)
