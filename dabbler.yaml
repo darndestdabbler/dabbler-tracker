@@ -1,0 +1,53 @@
+# dabbler.yaml -- what this repository declares about itself.
+#
+# Tracked, unlike local-overrides.yaml, because CI reads these facts and so
+# does the next machine to pick up a session. Precedence is the packaged
+# router-config.yaml, then this file, then local-overrides.yaml. Providers,
+# models, roles and transports are deliberately absent: those are
+# distribution facts, and a repository that restated them here would fork
+# the model registry in order to say how to run a test suite.
+schema_version: 1
+posture: greenfield  # no tracked source or build file when bootstrap ran: the framework lays out new projects. Changing this word to maintenance changes it.
+
+# tracker: the xUnit and bUnit suite -- no network, no browser, no API key.
+# e2e: the Playwright tests in tests/Dabbler.Tracker.EndToEnd, which need
+# Mailpit, the Api and Web running and Playwright's browser installed
+# (README, "Browser tests").
+testing:
+  suites:
+    - name: tracker
+      command: dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m
+      expensive: true
+      covers: ["."]
+      test_roots: [tests]
+      test_glob: "*Tests.cs"
+    - name: e2e
+      command: dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m
+      expensive: true
+      covers: [src, tests/Dabbler.Tracker.EndToEnd]
+
+# Step (f) of the lifecycle: pack, then push to a feed. A session that
+# declared itself releasable publishes through these -- both argv, never
+# shell strings, and `push` naming the credential rather than holding it.
+# The feed here is a folder on disk, which takes no credential, so there is
+# no `secret`. `dabbler packaging --rehearse --version <version>` runs the
+# pack and pushes nothing.
+#
+# The push runs once for each file in {output} and is given no folder, so
+# the hand-over goes in as one zip. It is written to TEMP first, which the
+# framework makes for this command and removes after it.
+packaging:
+  pack:
+    argv:
+      - pwsh
+      - -NoProfile
+      - -Command
+      - |
+        $ErrorActionPreference = 'Stop'
+        $handover = Join-Path $env:TEMP 'handover'
+        ./scripts/handover.ps1 -Output $handover -Version '{version}'
+        Compress-Archive -Path "$handover/*" -DestinationPath '{output}/dabbler-tracker-{version}.zip'
+  push:
+    argv: ["pwsh", "-NoProfile", "-Command",
+           "Copy-Item -LiteralPath '{artifact}' -Destination '{feed}' -ErrorAction Stop"]
+    feed: 'D:\Releases\dabbler-tracker'
