@@ -1,0 +1,205 @@
+using System.Security.Claims;
+using Dabbler.Security.Authorization;
+using Dabbler.Security.Services;
+using Dabbler.Tracker.Domain.Forms;
+using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.WorkItems;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Dabbler.Tracker.Api.Data;
+
+/// <summary>
+/// Tracker's business data. Every query is limited to the signed-in user's
+/// active organization, unless one of their roles may see all of them; with
+/// no user or no active organization, it returns nothing.
+/// </summary>
+public class TrackerDbContext(
+    DbContextOptions<TrackerDbContext> options,
+    IHttpContextAccessor httpContextAccessor,
+    OrganizationScopeFilter organizationScope,
+    IBakedInRoleProvider bakedInRoles) : DbContext(options)
+{
+    public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+
+    public DbSet<FormDefinition> FormDefinitions => Set<FormDefinition>();
+
+    public DbSet<FormVersion> FormVersions => Set<FormVersion>();
+
+    public DbSet<FormAssignment> FormAssignments => Set<FormAssignment>();
+
+    public DbSet<FormLink> FormLinks => Set<FormLink>();
+
+    public DbSet<FormResponse> FormResponses => Set<FormResponse>();
+
+    public DbSet<WorkItem> WorkItems => Set<WorkItem>();
+
+    public DbSet<WorkItemRevision> WorkItemRevisions => Set<WorkItemRevision>();
+
+    public DbSet<WorkItemEvent> WorkItemEvents => Set<WorkItemEvent>();
+
+    // The query filters read these two again for each query.
+
+    /// <summary>The organization the signed-in user is working in, if any.</summary>
+    public int? ActiveOrganizationId =>
+        int.TryParse(
+            User?.FindFirstValue(UserSessionContextConstants.ActiveOrganizationIdClaimType),
+            out var id)
+            ? id
+            : null;
+
+    private bool SeesAllOrganizations =>
+        User is { } user && organizationScope.CanBypassOrganizationScope(
+            user.FindAll(ClaimTypes.Role).Select(role => role.Value), bakedInRoles);
+
+    private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Project>(project =>
+        {
+            KeepHistory(project, "Projects");
+            project.Property(p => p.Name).HasMaxLength(200);
+            project.HasIndex(p => p.OrganizationId);
+            project.HasQueryFilter(p =>
+                SeesAllOrganizations || p.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<ProjectMember>(member =>
+        {
+            KeepHistory(member, "ProjectMembers");
+            member.PrimitiveCollection(m => m.Roles)
+                .ElementType(role => role.HasConversion<string>());
+            member.HasOne<Project>().WithMany().HasForeignKey(m => m.ProjectId);
+            member.HasIndex(m => new { m.ProjectId, m.UserId }).IsUnique();
+            member.HasIndex(m => m.OrganizationId);
+            member.HasQueryFilter(m =>
+                SeesAllOrganizations || m.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormDefinition>(form =>
+        {
+            KeepHistory(form, "FormDefinitions");
+            form.Property(f => f.Name).HasMaxLength(200);
+            form.HasOne<Project>().WithMany().HasForeignKey(f => f.ProjectId);
+            form.HasIndex(f => f.OrganizationId);
+            form.HasQueryFilter(f =>
+                SeesAllOrganizations || f.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormVersion>(version =>
+        {
+            KeepHistory(version, "FormVersions");
+            version.Property(v => v.Purpose).HasConversion<string>().HasMaxLength(20);
+            version.HasOne<FormDefinition>().WithMany().HasForeignKey(v => v.FormDefinitionId);
+            version.HasIndex(v => new { v.FormDefinitionId, v.VersionNumber }).IsUnique();
+            version.HasIndex(v => v.OrganizationId);
+            version.HasQueryFilter(v =>
+                SeesAllOrganizations || v.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormAssignment>(assignment =>
+        {
+            KeepHistory(assignment, "FormAssignments");
+            assignment.HasOne<FormVersion>().WithMany().HasForeignKey(a => a.FormVersionId);
+            assignment.HasIndex(a => a.OrganizationId);
+            assignment.HasQueryFilter(a =>
+                SeesAllOrganizations || a.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<FormLink>(link =>
+        {
+            KeepHistory(link, "FormLinks");
+            link.Property(l => l.TokenHash).HasMaxLength(32);
+            link.HasOne<FormAssignment>().WithMany().HasForeignKey(l => l.FormAssignmentId);
+            link.HasIndex(l => l.TokenHash).IsUnique();
+            link.HasIndex(l => l.OrganizationId);
+            link.HasQueryFilter(l =>
+                SeesAllOrganizations || l.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: it would keep the drafts that DraftPurgeJob deletes, and
+        // a submitted response never changes.
+        modelBuilder.Entity<FormResponse>(response =>
+        {
+            response.Property(r => r.UserEmail).HasMaxLength(320);
+            response.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            response.Property(r => r.Signature).HasMaxLength(100);
+            response.Property(r => r.KeyId).HasMaxLength(20);
+            // Every save changes it, so a draft saved from a stale copy cannot
+            // replace a newer one, or a submitted response.
+            response.Property(r => r.SavedAtUtc).IsConcurrencyToken();
+            response.HasOne<FormAssignment>().WithMany().HasForeignKey(r => r.FormAssignmentId);
+            response.HasIndex(r => r.FormAssignmentId).IsUnique();
+            response.HasIndex(r => r.OrganizationId);
+            response.HasQueryFilter(r =>
+                SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<WorkItem>(item =>
+        {
+            KeepHistory(item, "WorkItems");
+            item.Property(i => i.Type).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.Title).HasMaxLength(200);
+            item.Property(i => i.Stage).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.Resolution).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.BlockedReason).HasMaxLength(WorkItemEvent.MaxReasonLength);
+            item.Property(i => i.DeferredReason).HasMaxLength(WorkItemEvent.MaxReasonLength);
+            // The item counts its own changes: SQLite has no rowversion column.
+            item.Property(i => i.RowVersion).IsConcurrencyToken();
+            item.Ignore(i => i.CurrentRevision);
+            item.HasOne<Project>().WithMany().HasForeignKey(i => i.ProjectId);
+            item.HasOne<WorkItem>().WithMany().HasForeignKey(i => i.ParentItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            item.HasMany(i => i.Revisions).WithOne().HasForeignKey(r => r.WorkItemId);
+            item.HasMany(i => i.Events).WithOne().HasForeignKey(e => e.WorkItemId);
+            item.HasIndex(i => new { i.ProjectId, i.Number }).IsUnique();
+            item.HasIndex(i => i.OrganizationId);
+            item.HasQueryFilter(i =>
+                SeesAllOrganizations || i.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: a revision never changes.
+        modelBuilder.Entity<WorkItemRevision>(revision =>
+        {
+            revision.OwnsMany(r => r.AcceptanceCriteria, criterion => criterion.ToJson());
+            revision.HasIndex(r => new { r.WorkItemId, r.RevisionNumber }).IsUnique();
+            revision.HasIndex(r => r.OrganizationId);
+            revision.HasQueryFilter(r =>
+                SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: it is one, and an event never changes.
+        modelBuilder.Entity<WorkItemEvent>(happened =>
+        {
+            happened.Property(e => e.Kind).HasConversion<string>().HasMaxLength(20);
+            happened.Property(e => e.Reason).HasMaxLength(WorkItemEvent.MaxReasonLength);
+            happened.Property(e => e.FromStage).HasConversion<string>().HasMaxLength(20);
+            happened.Property(e => e.ToStage).HasConversion<string>().HasMaxLength(20);
+            happened.HasIndex(e => e.OrganizationId);
+            happened.HasQueryFilter(e =>
+                SeesAllOrganizations || e.OrganizationId == ActiveOrganizationId);
+        });
+    }
+
+    /// <summary>
+    /// Makes the table temporal, with the platform's SysStart and SysEnd
+    /// columns. SQLite, which the tests use, has no temporal tables.
+    /// </summary>
+    private void KeepHistory<T>(EntityTypeBuilder<T> entity, string table) where T : class
+    {
+        if (!Database.IsSqlServer())
+        {
+            return;
+        }
+
+        entity.ToTable(table, t => t.IsTemporal(period =>
+        {
+            period.HasPeriodStart("SysStart");
+            period.HasPeriodEnd("SysEnd");
+            period.UseHistoryTable(table, "history");
+        }));
+    }
+}
