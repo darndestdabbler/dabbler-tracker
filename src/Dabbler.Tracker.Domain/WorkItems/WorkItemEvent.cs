@@ -1,0 +1,49 @@
+namespace Dabbler.Tracker.Domain.WorkItems;
+
+/// <summary>
+/// One thing that happened to an item. Events are only ever added: nothing
+/// changes or removes one.
+/// </summary>
+public class WorkItemEvent
+{
+    public const int MaxReasonLength = 1000;
+
+    internal WorkItemEvent()
+    {
+    }
+
+    public int Id { get; private init; }
+
+    /// <summary>The item's organization.</summary>
+    public int OrganizationId { get; internal init; }
+
+    public int WorkItemId { get; private init; }
+
+    public WorkItemEventKind Kind { get; internal init; }
+
+    /// <summary>The Dabbler.Security user who did it.</summary>
+    public int UserId { get; internal init; }
+
+    public DateTime AtUtc { get; internal init; }
+
+    public string? Reason { get; internal init; }
+
+    /// <summary>The stage a move left; null for every other kind.</summary>
+    public WorkItemStage? FromStage { get; internal init; }
+
+    /// <summary>The stage a move went to; null for every other kind.</summary>
+    public WorkItemStage? ToStage { get; internal init; }
+}
+
+public enum WorkItemEventKind
+{
+    Created,
+    Transitioned,
+    Blocked,
+    Unblocked,
+    Deferred,
+    Resumed,
+
+    /// <summary>A PM or BA approved a revision, which the reason names.</summary>
+    Approved
+}

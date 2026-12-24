@@ -1,0 +1,121 @@
+using Dabbler.Tracker.Domain.Projects;
+
+namespace Dabbler.Tracker.Domain.WorkItems;
+
+/// <summary>
+/// The moves between stages: which there are, who may make each, and what
+/// must hold first.
+/// </summary>
+public static class Pipeline
+{
+    private static readonly (WorkItemStage From, WorkItemStage To)[] TaskMoves =
+    [
+        (WorkItemStage.Backlog, WorkItemStage.Develop),
+        (WorkItemStage.Develop, WorkItemStage.Done)
+    ];
+
+    private static readonly (WorkItemStage From, WorkItemStage To)[] ForwardMoves =
+    [
+        (WorkItemStage.Backlog, WorkItemStage.Clarify),
+        (WorkItemStage.Clarify, WorkItemStage.Develop),
+        (WorkItemStage.Develop, WorkItemStage.Verify),
+        (WorkItemStage.Verify, WorkItemStage.Deploy),
+        (WorkItemStage.Deploy, WorkItemStage.Done)
+    ];
+
+    private static readonly (WorkItemStage From, WorkItemStage To)[] BackwardMoves =
+    [
+        (WorkItemStage.Develop, WorkItemStage.Clarify),
+        (WorkItemStage.Verify, WorkItemStage.Clarify),
+        (WorkItemStage.Verify, WorkItemStage.Develop)
+    ];
+
+    private static readonly (WorkItemStage From, WorkItemStage To) FastTrack =
+        (WorkItemStage.Backlog, WorkItemStage.Develop);
+
+    /// <summary>Whether an item in this stage has ended.</summary>
+    public static bool IsFinal(WorkItemStage stage) => stage is WorkItemStage.Done or WorkItemStage.Closed;
+
+    /// <summary>
+    /// The project roles that may make a move. A PM or BA decides that a
+    /// requirement or an issue is taken up, or closed.
+    /// </summary>
+    public static IReadOnlyList<ProjectRole> RolesFor(WorkItemType type, WorkItemStage from, WorkItemStage to) =>
+        type != WorkItemType.Task && (from == WorkItemStage.Backlog || to == WorkItemStage.Closed)
+            ? [ProjectRole.PM, ProjectRole.BA]
+            : [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
+
+    /// <summary>
+    /// Why the item cannot make this move, or null when it can. A move to
+    /// Develop needs the item's revisions loaded. <paramref name="awaitsAnswers"/>
+    /// says that a form of one of its undecided Clarify rounds is not submitted yet.
+    /// </summary>
+    public static string? ReasonToRefuse(
+        WorkItem item, WorkItemStage to, WorkItemResolution? resolution, string? reason, bool awaitsAnswers = false)
+    {
+        var move = (From: item.Stage, To: to);
+        if (item.DeferredReason is not null)
+        {
+            return "The item is deferred. Resume it before moving it to another stage.";
+        }
+
+        if (!Exists(item.Type, move))
+        {
+            return $"{item.Key} cannot go from {move.From} to {move.To}.";
+        }
+
+        if ((to == WorkItemStage.Closed) != (resolution is not null))
+        {
+            return resolution is null ? "Closing an item needs a resolution." : "Only a closed item has a resolution.";
+        }
+
+        if (item.Type == WorkItemType.Task)
+        {
+            return null;
+        }
+
+        if (BackwardMoves.Contains(move) && string.IsNullOrWhiteSpace(reason))
+        {
+            return $"Going back from {move.From} to {move.To} needs a reason.";
+        }
+
+        return move == FastTrack ? ReasonToRefuseFastTrack(item, reason)
+            : move == (WorkItemStage.Clarify, WorkItemStage.Develop) ? ReasonToStayInClarify(item, awaitsAnswers)
+            : null;
+    }
+
+    private static bool Exists(WorkItemType type, (WorkItemStage From, WorkItemStage To) move) =>
+        type == WorkItemType.Task
+            ? TaskMoves.Contains(move)
+            : ForwardMoves.Contains(move)
+                || BackwardMoves.Contains(move)
+                || move == FastTrack
+                || (move.To == WorkItemStage.Closed && !IsFinal(move.From));
+
+    private static string? ReasonToStayInClarify(WorkItem item, bool awaitsAnswers)
+    {
+        var reasons = new List<string>();
+        if (awaitsAnswers)
+        {
+            reasons.Add("Someone has not answered a clarification round that is still open.");
+        }
+
+        if (item.ApprovedRevisionNumber != item.CurrentRevisionNumber)
+        {
+            reasons.Add("The current revision is not approved.");
+        }
+
+        if (item.CurrentRevision.AcceptanceCriteria.Count == 0)
+        {
+            reasons.Add("The current revision has no acceptance criteria.");
+        }
+
+        return reasons.Count == 0 ? null : string.Join(' ', reasons);
+    }
+
+    private static string? ReasonToRefuseFastTrack(WorkItem item, string? reason) =>
+        item.ApprovedRevisionNumber != item.CurrentRevisionNumber
+            || item.CurrentRevision.AcceptanceCriteria.Count == 0
+            ? "Only an item whose current revision has approved acceptance criteria can skip Clarify."
+            : string.IsNullOrWhiteSpace(reason) ? "Skipping Clarify needs a reason." : null;
+}

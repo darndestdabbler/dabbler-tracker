@@ -1,0 +1,150 @@
+@* One work item: what it asks for now, what happened to it, and what was said about it. *@
+@page "/projects/{ProjectId:int}/items/{Number:int}"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+
+<PageTitle>@(_item is null ? "Work item" : $"{_item.Key} {_item.Title}") — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}/board")">All work items</MudLink>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+else if (_item is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the work item" />
+}
+else
+{
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4 item-title">@_item.Key @_item.Title</MudText>
+    <MudText Typo="Typo.subtitle1" data-testid="facts">@string.Join(" · ", Facts(_item))</MudText>
+    @if (_item.ParentNumber is { } parent)
+    {
+        <MudLink Href="@($"/projects/{ProjectId}/items/{parent}")" data-testid="parent">Part of item @parent</MudLink>
+    }
+
+    <div class="my-2">
+        @foreach (var tag in _item.Tags)
+        {
+            <MudChip @key="tag" T="string" Size="Size.Small" Variant="Variant.Outlined" data-testid="tag">@tag</MudChip>
+        }
+    </div>
+
+    @if (_item.BlockedReason is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="blocked">Blocked: @_item.BlockedReason</MudAlert>
+    }
+    @if (_item.DeferredReason is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-2" data-testid="deferred">Deferred: @_item.DeferredReason</MudAlert>
+    }
+
+    <MudPaper Class="pa-4 mb-4">
+        @if (!string.IsNullOrWhiteSpace(_item.CurrentRevision.Summary))
+        {
+            <MudText Typo="Typo.h6" HtmlTag="h2">Summary</MudText>
+            <MudText Class="mb-4" data-testid="summary">@_item.CurrentRevision.Summary</MudText>
+        }
+
+        <MudText Typo="Typo.h6" HtmlTag="h2">Specification</MudText>
+        <div class="mb-4" data-testid="specification">
+            @if (string.IsNullOrWhiteSpace(_item.CurrentRevision.SpecificationMarkdown))
+            {
+                <MudText>Nothing is written yet.</MudText>
+            }
+            else
+            {
+                <MarkdownRenderer Content="@_item.CurrentRevision.SpecificationMarkdown"
+                                  Title="@($"{_item.Key} specification")" />
+            }
+        </div>
+
+        <MudText Typo="Typo.h6" HtmlTag="h2">Acceptance criteria</MudText>
+        @if (_item.CurrentRevision.AcceptanceCriteria.Count == 0)
+        {
+            <MudText>There are none yet.</MudText>
+        }
+        else
+        {
+            <ul class="item-list" data-testid="criteria">
+                @foreach (var criterion in _item.CurrentRevision.AcceptanceCriteria)
+                {
+                    <li @key="criterion.Id">@criterion.Text</li>
+                }
+            </ul>
+        }
+
+        <MudText Typo="Typo.caption" Class="d-block mt-4" data-testid="revision">
+            Revision @_item.CurrentRevision.RevisionNumber, @Format(_item.CurrentRevision.CreatedAtUtc)
+        </MudText>
+    </MudPaper>
+
+    @if (_attachments.Count > 0)
+    {
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Attachments</MudText>
+        <MudPaper Class="pa-4 mb-4">
+            <AttachmentList ProjectId="ProjectId" Number="Number" Attachments="_attachments" />
+        </MudPaper>
+    }
+
+    @* The key gives another item its own links and forms, without what was written for this one. *@
+    <div @key="Number">
+        <RefinementRounds ProjectId="ProjectId" Number="Number" InClarify="@(_item.Stage == WorkItemStage.Clarify)" />
+
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Links</MudText>
+        <ItemLinks ProjectId="ProjectId" Number="Number" />
+
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Timeline</MudText>
+        <ItemTimeline ProjectId="ProjectId" Number="Number" Entries="_timeline" OnChanged="LoadAsync" />
+    </div>
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [Parameter] public int Number { get; set; }
+
+    private WorkItemDto? _item;
+    private List<TimelineEntryDto> _timeline = [];
+    private List<AttachmentDto> _attachments = [];
+    private string? _error;
+
+    // Not once only: the link to a task's parent stays on this page.
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var url = $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
+        try
+        {
+            var item = await Api.GetAsync<WorkItemDto>(url);
+            _timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{url}/timeline");
+            _attachments = await Api.GetAsync<List<AttachmentDto>>($"{url}/attachments");
+            (_item, _error) = (item, null);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private static IEnumerable<string> Facts(WorkItemDto item)
+    {
+        yield return item.Type.ToString();
+        yield return item.Resolution is { } resolution ? $"{item.Stage}: {Label(resolution)}" : item.Stage.ToString();
+        if (item.PriorityRank is { } rank)
+        {
+            yield return $"Priority {rank}";
+        }
+    }
+
+    private static string Label(WorkItemResolution resolution) => resolution switch
+    {
+        WorkItemResolution.WontDo => "won't do",
+        WorkItemResolution.CannotReproduce => "cannot reproduce",
+        _ => resolution.ToString().ToLowerInvariant()
+    };
+
+    private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
+}
