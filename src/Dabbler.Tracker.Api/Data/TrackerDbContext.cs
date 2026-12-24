@@ -48,6 +48,8 @@ public class TrackerDbContext(
 
     public DbSet<RefinementRound> RefinementRounds => Set<RefinementRound>();
 
+    public DbSet<DevelopmentRun> DevelopmentRuns => Set<DevelopmentRun>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     // The query filters read these two again for each query.
@@ -245,6 +247,23 @@ public class TrackerDbContext(
             round.HasIndex(r => new { r.WorkItemId, r.Kind, r.RoundNumber }).IsUnique();
             round.HasIndex(r => r.OrganizationId);
             round.HasQueryFilter(r =>
+                SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: a run never changes.
+        modelBuilder.Entity<DevelopmentRun>(run =>
+        {
+            run.Property(r => r.RunId).HasMaxLength(DevelopmentRun.MaxRunIdLength);
+            run.Property(r => r.Repository).HasMaxLength(DevelopmentRun.MaxNameLength);
+            run.Property(r => r.Branch).HasMaxLength(DevelopmentRun.MaxNameLength);
+            run.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(20);
+            run.HasOne<WorkItem>().WithMany().HasForeignKey(r => r.WorkItemId);
+            // SQL Server allows only one cascading path between two tables.
+            run.HasOne<WorkItemRevision>().WithMany().HasForeignKey(r => r.WorkItemRevisionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            run.HasIndex(r => new { r.WorkItemId, r.RunId }).IsUnique();
+            run.HasIndex(r => r.OrganizationId);
+            run.HasQueryFilter(r =>
                 SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
         });
 

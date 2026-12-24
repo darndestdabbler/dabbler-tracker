@@ -45,5 +45,8 @@ public enum WorkItemEventKind
     Resumed,
 
     /// <summary>A PM or BA approved a revision, which the reason names.</summary>
-    Approved
+    Approved,
+
+    /// <summary>Someone imported a development run, which the reason names.</summary>
+    Imported
 }

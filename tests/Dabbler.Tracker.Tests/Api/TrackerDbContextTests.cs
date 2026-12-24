@@ -283,6 +283,45 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
     }
 
     [Fact]
+    public async Task DevelopmentRuns_AreSeenInTheirOrganizationOnly_AndEachOnceForAnItem()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        var item = WorkItem.Create(
+            fixture.ProjectA, WorkItemType.Issue, 40, 40, null, new WorkItemContent("Built", "", "", [(null, "Works")]),
+            10, DateTime.UtcNow, out _)!;
+        item.ApproveCurrentRevision(10, DateTime.UtcNow);
+        item.Transition(WorkItemStage.Develop, null, "It is clear", 10, DateTime.UtcNow);
+        using var transaction = await db.Database.BeginTransactionAsync();
+        db.Add(item);
+        await db.SaveChangesAsync();
+
+        db.Add(Import());
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var run = await db.DevelopmentRuns.SingleAsync();
+        Assert.Equal((item.Id, item.CurrentRevision.Id), (run.WorkItemId, run.WorkItemRevisionId));
+        Assert.Equal([24, 25], run.SessionNumbers);
+        Assert.Equal(["78dd8ee"], run.CommitShas);
+        using (var other = fixture.CreateContext(TrackerDbFixture.OrganizationB))
+        {
+            Assert.Empty(await other.DevelopmentRuns.ToListAsync());
+        }
+
+        db.Add(Import());
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+
+        DevelopmentRun Import() => DevelopmentRun.Import(
+            item,
+            item.CorrelationIdOf(item.CurrentRevision),
+            new DevelopmentRunResults(
+                "s24", "acme/website", [24, 25], DevelopmentRunOutcome.Passed, "Verified", "main", ["78dd8ee"], "Built"),
+            10,
+            DateTime.UtcNow,
+            out _)!;
+    }
+
+    [Fact]
     public async Task Comments_AnsweredFromAStaleCopy_AreRefused()
     {
         using var own = new TrackerDbFixture();

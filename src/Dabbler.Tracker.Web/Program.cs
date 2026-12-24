@@ -183,6 +183,10 @@ app.MapGet("/form-link/complete", FormLinkSession.CompleteAsync);
 app.MapGet(AttachmentDownload.Route, AttachmentDownload.GetAsync)
    .RequireAuthorization();
 
+// The files that a spec pack links to: the signature is the authorization.
+app.MapGet(AttachmentDownload.LinkRoute, AttachmentDownload.GetFromLinkAsync)
+   .AllowAnonymous();
+
 app.MapStaticAssets();
 app.MapRazorComponents<Dabbler.Tracker.Web.Components.App>()
     .AddInteractiveServerRenderMode();

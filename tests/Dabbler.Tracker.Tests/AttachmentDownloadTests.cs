@@ -32,6 +32,19 @@ public sealed class AttachmentDownloadTests
     }
 
     [Fact]
+    public async Task GetFromLinkAsync_HandsTheLinksQueryToTheApi_AsItIs()
+    {
+        _api.AnswerFile("GET api/attachment-links/4", [1, 2, 3], "image/png", "screen.png");
+        _http.Request.QueryString = new("?expires=5&key=k&signature=a%2Bb%3D");
+
+        var file = Assert.IsType<FileContentHttpResult>(
+            await AttachmentDownload.GetFromLinkAsync(4, new TrackerApiClient(_api), _http));
+
+        Assert.Equal([1, 2, 3], file.FileContents.ToArray());
+        Assert.Equal("GET api/attachment-links/4?expires=5&key=k&signature=a%2Bb%3D", Assert.Single(_api.Requests));
+    }
+
+    [Fact]
     public void Url_IsWhereTheRouteIs() =>
         Assert.Equal("/projects/7/items/12/attachments/4", AttachmentDownload.Url(7, 12, 4));
 

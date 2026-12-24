@@ -86,6 +86,12 @@ public class WorkItem
         _ => "TASK"
     };
 
+    /// <summary>
+    /// What dabbler is given with a revision to develop, and gives back with
+    /// its results, such as p7-REQ-12-r3. No other revision of any item has it.
+    /// </summary>
+    public string CorrelationIdOf(WorkItemRevision revision) => $"p{ProjectId}-{Key}-r{revision.RevisionNumber}";
+
     /// <summary>The new item with its first revision, or null and the reason.</summary>
     public static WorkItem? Create(
         Project project,
@@ -249,6 +255,17 @@ public class WorkItem
         RowVersion++;
         return null;
     }
+
+    /// <summary>
+    /// Adds a run's import to the history. The item itself does not change, so
+    /// a copy that someone is editing stays current.
+    /// </summary>
+    internal void RecordImport(DevelopmentRun run, WorkItemRevision revision, int userId, DateTime atUtc) =>
+        AddEvent(
+            WorkItemEventKind.Imported,
+            userId,
+            atUtc,
+            $"Run {run.RunId} {run.Outcome.ToString().ToLowerInvariant()}, on revision {revision.RevisionNumber}");
 
     private string? ReasonToRefuseFlag(string? current, string flag, string reason) =>
         current is not null ? $"The item is already {flag}."

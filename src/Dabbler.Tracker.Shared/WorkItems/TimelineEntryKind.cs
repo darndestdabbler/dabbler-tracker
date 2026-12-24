@@ -19,7 +19,8 @@ public enum TimelineEntryKind
     Unblocked,
     Deferred,
     Resumed,
-    Approved
+    Approved,
+    Imported
 }
 
 /// <summary>Writes a kind as its name, and refuses a number, which might name none.</summary>

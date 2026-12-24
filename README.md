@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments, links and refinement rounds, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds and development runs, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -163,6 +163,31 @@ The actions are at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}
 For the compose stack, set the variable in the shell that runs `podman compose`; for `dotnet run`, in the shell that runs the Api.
 
 What is sent to Anthropic is the item's title, type, summary, specification and acceptance criteria, the roles of the people to ask, the reasons, outcomes and submitted answers of earlier rounds, and the files of the item and of those answers. For a proposed revision it is the item's current text, the text that was asked about when that is another, the reason for the round, and its questions and submitted answers with the roles of those who gave them, without files. Names and addresses of the people asked are not added, but whatever people typed is sent as it is. At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name. Claude Opus 5.6 needs an Anthropic organization that allows 30-day data retention.
+
+## Handing work to dabbler
+
+For now the exchange is by hand, through the Api: a spec pack goes out, and the results come back. A PM, BA or developer of the project can do both, while the item is in Develop. No page offers it yet. The actions are at `api/projects/{projectId}/items/{number}`:
+
+- **`GET /spec-pack?repository=<where the work is to be done>`** is the pack as JSON, and **`GET /spec-pack/markdown?repository=...`** is the same pack to read. It has the approved revision, even when someone has edited the item since, with its acceptance criteria, the clarification answers it was built from, and links to the files of the item and of those answers. Nobody approves a task, so a task's pack has its current revision.
+- **`POST /development-runs`** imports the results of a run, and `GET` lists them. The import also shows in the item's timeline.
+
+```json
+{
+  "correlationId": "p7-REQ-12-r3",
+  "runId": "website-s24",
+  "repository": "acme/website",
+  "sessionNumbers": [24, 25],
+  "outcome": "Passed",
+  "verdictSummary": "Verified after 1 round",
+  "branch": "main",
+  "commitShas": ["78dd8ee"],
+  "changeSummary": "The list can be saved as a CSV file."
+}
+```
+
+`correlationId` comes from the spec pack and says which revision was developed. `runId` is a name you choose and keep for the run: an item takes each one once, and a run cannot be changed afterwards. `outcome` is `Passed`, when dabbler's checks and review passed, or `Failed`; `commitShas` may be empty.
+
+The links in a pack work for 7 days, for anyone who has them, without signing in. Export the pack again for new ones. They are signed with the key in `Signing.KeyDirectory` and point to `FormLinks.WebBaseUrl`.
 
 ## Deleting a person's data
 
@@ -213,10 +238,10 @@ And these in `src/Dabbler.Tracker.Api/appsettings.json`:
 | `DabblerSecurity.InternalApiKey` | The same key as Web's |
 | `ConnectionStrings.DefaultConnection` | The same database as Web's |
 | `DabblerSecurity.Email` | Configure `SmtpHost`, `FromAddress`, etc.: the Api mails form links itself |
-| `FormLinks.WebBaseUrl` | The address people open Web at; form links point to it |
+| `FormLinks.WebBaseUrl` | The address people open Web at; form links and the file links of spec packs point to it |
 | `FormLinks.ValidDays` | How long a form link can be used, from 7 to 14 days (default 14) |
 | `Drafts.RetentionDays` | How many days after its last save an unsubmitted draft is deleted (default 180) |
-| `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms there on first use; without it, their signatures can no longer be verified |
+| `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms and file links there on first use; without it, their signatures can no longer be verified |
 | `Attachments.Directory` | A folder that is kept and backed up. The Api stores attachments there, in a folder for each organization |
 
 ## What's included

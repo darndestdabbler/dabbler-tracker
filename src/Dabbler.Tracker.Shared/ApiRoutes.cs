@@ -11,8 +11,10 @@ public static class ApiRoutes
     /// /links/{id}, its refinement rounds at /rounds, each with its draft
     /// form at /{roundNumber}/draft and sent at /{roundNumber}/send, with the
     /// revision proposed from the answers at /{roundNumber}/proposal and decided
-    /// at /{roundNumber}/approve and /no-change-needed, and its events and
-    /// comments together at /timeline below it.
+    /// at /{roundNumber}/approve and /no-change-needed, its spec pack at
+    /// /spec-pack and to read at /spec-pack/markdown, the dabbler runs that
+    /// developed it at /development-runs, and its events and comments together
+    /// at /timeline below it.
     /// </summary>
     public const string Projects = "api/projects";
 
@@ -26,8 +28,21 @@ public static class ApiRoutes
     /// <summary>/redeem and /request-own, which need no signed-in user.</summary>
     public const string FormLinks = "api/form-links";
 
+    /// <summary>
+    /// The file of a signed link is at /{attachmentId}, with the link's query.
+    /// It needs no signed-in user.
+    /// </summary>
+    public const string AttachmentLinks = "api/attachment-links";
+
     /// <summary>What identifies a person is deleted at /{userId}/personal-data.</summary>
     public const string Users = "api/users";
+}
+
+/// <summary>Web's addresses that the Api makes links to, relative to Web's base URL.</summary>
+public static class WebRoutes
+{
+    /// <summary>The file of a signed link is at /{attachmentId}.</summary>
+    public const string AttachmentLinks = "attachment-links";
 }
 
 /// <summary>Request headers of Tracker's own, beside Dabbler.Security's.</summary>

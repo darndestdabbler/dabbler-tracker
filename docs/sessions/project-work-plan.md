@@ -35,7 +35,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 21 | AI form drafting | no | 2026-12-24 |
 | 22 | Review and send | no | 2026-12-24 |
 | 23 | Proposed revisions and approval | no | 2026-12-24 |
-| 24 | Spec packs and development runs | — | not declared |
+| 24 | Spec packs and development runs | no | 2026-12-24 |
 | 25 | Deployments and their gates | — | not declared |
 | 26 | Testing forms | — | not declared |
 | 27 | Sign-off and the MVP loop | — | not declared |
@@ -208,3 +208,9 @@ Let a PM or BA review the draft form of a Clarify round and send it. A new Web p
 **Releasable: no.**
 
 Turn the answers of a Clarify round into a proposed revision that a PM or BA approves. Drafting gets IRevisionSynthesizer: Claude reads the item's current revision and the submitted answers, and returns changes to numbered lines and criteria, each naming the answers behind it; code applies them, so a change without an answer or outside the text is refused. When the item changed while people were answering, the proposal is built on the newer revision and Claude also sees the one that was asked about. The proposal is kept on the round as a list of unchanged and changed parts, which is also the diff that a new Web page shows, with the answers beside each change. On it a PM or BA approves the proposal, edits it first, or records that no change is needed; the Api saves the new revision, approves it, adds that to the item's history and closes the round, all in one save. A proposal made before the item's latest revision has to be made again. The Clarify to Develop gate then holds an item until every form of its open rounds is submitted, with every suggested answer confirmed, and its current revision is approved and has an acceptance criterion.
+
+### Session 24 — Spec packs and development runs
+
+**Releasable: no.**
+
+Exchange work with dabbler by hand: a spec pack goes out, and a development run comes back. For an item in Develop, the Api exports a spec pack as JSON and as Markdown: the target repository, the item, its approved revision with the specification and acceptance criteria, the clarification answers that revision was built from, and links to the files. A task, which nobody approves, is exported at its current revision. Each link is signed with the Api's existing signing key, works for 7 days without signing in, and goes through Web, because no browser or agent can reach the Api. The pack's correlation id names the item's revision, so it is the same on every export and needs no table. DevelopmentRun records the results: repository, session numbers, a stable run id, outcome, verdict summary, branch, commits and change summary. A PM, BA or developer imports it with the pack's correlation id, which pins it to the revision it was built from; a run id is taken once per item, and the import shows in the item's timeline. The session adds Api actions and no new Web page.

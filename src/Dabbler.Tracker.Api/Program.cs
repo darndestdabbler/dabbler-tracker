@@ -7,6 +7,7 @@ using Dabbler.Tracker.Api;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.SpecPacks;
 using Dabbler.Tracker.Api.Users;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Drafting;
@@ -61,6 +62,8 @@ builder.Services.AddOptions<AttachmentOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddSingleton<IAttachmentStore, FileSystemAttachmentStore>();
+builder.Services.AddSingleton<AttachmentLinks>();
+builder.Services.AddScoped<SpecPackExporter>();
 
 builder.Services.AddScoped<PiiDeletionService>();
 
@@ -86,14 +89,16 @@ app.UseHttpsRedirection();
 // signs that user in, and only when both are valid.
 app.UseMiddleware<InternalUserMiddleware>(internalApiKey);
 
-// Every other request is refused, but for the health probe, and for the form
-// links that Web redeems before it knows the user: those need the key alone,
-// whoever is signed in when the link is opened.
+// Every other request is refused, but for the health probe, and for the links
+// that work without signing in, to a form and to a file: those need the key
+// alone, whoever is signed in when the link is opened.
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
     if (path.StartsWithSegments("/_health")
-        || (path.StartsWithSegments("/" + ApiRoutes.FormLinks) && HasInternalApiKey(context.Request)))
+        || ((path.StartsWithSegments("/" + ApiRoutes.FormLinks)
+                || path.StartsWithSegments("/" + ApiRoutes.AttachmentLinks))
+            && HasInternalApiKey(context.Request)))
     {
         await next(context);
         return;

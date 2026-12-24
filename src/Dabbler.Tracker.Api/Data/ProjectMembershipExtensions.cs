@@ -39,6 +39,16 @@ public static class ProjectMembershipExtensions
         controller.RefuseUnlessAsync(
             db, projectId, [ProjectRole.PM, ProjectRole.BA], "Only a PM or BA of the project can do this.", ct);
 
+    /// <summary>As <see cref="RefuseUnlessPmAsync"/>, for what a BA and a developer may do too.</summary>
+    public static Task<ActionResult?> RefuseUnlessPmBaOrDeveloperAsync(
+        this ControllerBase controller, TrackerDbContext db, int projectId, CancellationToken ct) =>
+        controller.RefuseUnlessAsync(
+            db,
+            projectId,
+            [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer],
+            "Only a PM, BA or developer of the project can do this.",
+            ct);
+
     private static async Task<ActionResult?> RefuseUnlessAsync(
         this ControllerBase controller,
         TrackerDbContext db,

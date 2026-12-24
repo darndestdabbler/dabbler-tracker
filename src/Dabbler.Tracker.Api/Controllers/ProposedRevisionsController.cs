@@ -39,7 +39,7 @@ public class ProposedRevisionsController(
         var names = await security.AppUsers.AsNoTracking()
             .Where(user => userIds.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
-        var answers = (await ReadAnswersAsync(round, ct)).ToDictionary(
+        var answers = (await db.ReadAnswersAsync(round, ct)).ToDictionary(
             a => a.Reference,
             a => new ProposalAnswerDto(names[a.UserId], a.Answered.Question, a.Answered.Answer));
 
@@ -75,7 +75,7 @@ public class ProposedRevisionsController(
             return Conflict(reason);
         }
 
-        var answers = await ReadAnswersAsync(round, ct);
+        var answers = await db.ReadAnswersAsync(round, ct);
         if (answers.Count == 0)
         {
             return Conflict("Nobody has answered this round yet.");
@@ -216,24 +216,6 @@ public class ProposedRevisionsController(
             : await db.RefinementRounds.Include(r => r.Assignments).SingleOrDefaultAsync(
                 r => r.WorkItemId == item.Id && r.Kind == RefinementKind.Clarify && r.RoundNumber == roundNumber, ct);
         return round is null ? (null, null, NotFound()) : (item, round, null);
-    }
-
-    /// <summary>What was submitted for the round, person by person.</summary>
-    private async Task<List<(AnswerReference Reference, int UserId, AnsweredQuestion Answered)>> ReadAnswersAsync(
-        RefinementRound round, CancellationToken ct)
-    {
-        var submitted = await (
-            from assignment in db.FormAssignments
-            join version in db.FormVersions on assignment.FormVersionId equals version.Id
-            join response in db.FormResponses on assignment.Id equals response.FormAssignmentId
-            where assignment.RefinementRoundId == round.Id && response.SubmittedAtUtc != null
-            orderby assignment.Id
-            select new { assignment.Id, assignment.UserId, version.DefinitionJson, response.DataJson })
-            .ToListAsync(ct);
-        return submitted
-            .SelectMany(s => AnswerReader.Read(s.DefinitionJson, s.DataJson)
-                .Select(answered => (new AnswerReference(s.Id, answered.FieldId), s.UserId, answered)))
-            .ToList();
     }
 
     private ObjectResult Conflict(string reason) => Problem(reason, statusCode: StatusCodes.Status409Conflict);

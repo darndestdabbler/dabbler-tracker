@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Shared;
@@ -9,6 +10,7 @@ using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Dabbler.Tracker.Tests.Api;
@@ -196,6 +198,28 @@ public sealed class AttachmentsControllerTests : IDisposable
         await AddAsync(_developer, url, "screen.png", Png);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await _developer.GetAsync(itemUrl)).StatusCode);
+    }
+
+    [Fact]
+    public async Task DownloadFromLink_GivesThatFile_ToWebWithNobodySignedIn()
+    {
+        var url = await CreateItemAsync(_pm, _api.ProjectA);
+        var added = await AddAsync(_pm, url, "screen.png", Png);
+        var other = await AddAsync(_pm, url, "other.png", Png);
+        var link = _api.Services.GetRequiredService<AttachmentLinks>().Create(added.Id, DateTime.UtcNow.AddMinutes(1));
+        var query = new Uri(link).Query;
+        using var web = _api.CreateClientFor(TrackerApiFactory.Pm);
+        web.DefaultRequestHeaders.Remove("X-App-User-Id");
+
+        Assert.Equal(Png, await web.GetByteArrayAsync($"{ApiRoutes.AttachmentLinks}/{added.Id}{query}"));
+        await AssertNotFoundAsync(web.GetAsync($"{ApiRoutes.AttachmentLinks}/{other.Id}{query}"));
+
+        // Without the signature, and without Web's key.
+        await AssertNotFoundAsync(web.GetAsync($"{ApiRoutes.AttachmentLinks}/{added.Id}"));
+        using var outside = _api.CreateClient();
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await outside.GetAsync($"{ApiRoutes.AttachmentLinks}/{added.Id}{query}")).StatusCode);
     }
 
     /// <summary>A new item of the project, as the address of its files.</summary>

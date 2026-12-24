@@ -40,6 +40,15 @@ public sealed class WorkItemTests
         Assert.Equal(expected, Create(type, null, out _)!.Key);
 
     [Fact]
+    public void CorrelationIdOf_NamesTheProjectTheItemAndTheRevision()
+    {
+        var item = Requirement();
+        item.Edit(new WorkItemContent("Export", "", "", []), 11, Now);
+
+        Assert.Equal(["p3-REQ-12-r1", "p3-REQ-12-r2"], item.Revisions.Select(item.CorrelationIdOf));
+    }
+
+    [Fact]
     public void Create_ATask_KeepsItsParent_AndHasNoPriorityRank()
     {
         var task = Create(WorkItemType.Task, Requirement(), out var error);

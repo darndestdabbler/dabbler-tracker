@@ -12,10 +12,12 @@ namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// The files of a work item and of its comments, for every member of its
-/// project, and those of a form response, for the person who answers.
+/// project, and those of a form response, for the person who answers. A
+/// signed link opens one file for whoever holds it.
 /// </summary>
 [ApiController]
-public class AttachmentsController(TrackerDbContext db, IAttachmentStore store) : ControllerBase
+public class AttachmentsController(
+    TrackerDbContext db, IAttachmentStore store, AttachmentLinks links) : ControllerBase
 {
     private const string ItemAttachments =
         ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/attachments";
@@ -130,6 +132,18 @@ public class AttachmentsController(TrackerDbContext db, IAttachmentStore store) 
     public async Task<ActionResult> DownloadFromResponse(int assignmentId, int id, CancellationToken ct) =>
         await FindResponseAsync(assignmentId, ct) is { } response
             ? Download(await db.Attachments.SingleOrDefaultAsync(a => a.Id == id && a.FormResponseId == response.Id, ct))
+            : NotFound();
+
+    /// <summary>
+    /// The file of a link that <see cref="AttachmentLinks"/> made. Nobody is
+    /// signed in, so the query ignores the organization filter: the signature
+    /// decides which file is meant.
+    /// </summary>
+    [HttpGet(ApiRoutes.AttachmentLinks + "/{id:int}")]
+    public async Task<ActionResult> DownloadFromLink(
+        int id, CancellationToken ct, long expires = 0, string key = "", string signature = "") =>
+        links.IsValid(id, expires, key, signature)
+            ? Download(await db.Attachments.IgnoreQueryFilters().SingleOrDefaultAsync(a => a.Id == id, ct))
             : NotFound();
 
     /// <summary>Null when the caller is not on the project, or it has no such item.</summary>
