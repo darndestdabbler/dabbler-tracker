@@ -1,0 +1,170 @@
+# Project work plan — sessions
+
+**Written by `dabbler` as a fold of `activity-log.json`.**
+Hand edits are overwritten by the next append. The record is the log;
+this page is one view of it.
+
+---
+
+## Sessions
+
+The numbered sessions are declared from `session-plan.md`; each one's task is what its own plan step declared.
+
+| # | Session | Releasable | Declared |
+| ---: | --- | --- | --- |
+| 1 | Author or import the solution plan | no | 2026-12-22 |
+| 2 | Propose the structure, then break the plan into numbered sessions | no | 2026-12-22 |
+| 3 | Skeleton — the solution, its projects and the test suite | no | 2026-12-22 |
+| 4 | Remove the template's samples; sign-in end to end | no | 2026-12-22 |
+| 5 | Port signing and form-definition validation into Domain | no | 2026-12-22 |
+| 6 | Sign strings the way JSON.stringify writes them | no | 2026-12-23 |
+| 7 | The pinned renderer, its host page and the bridge | no | 2026-12-23 |
+| 8 | The business DbContext, tenant scoping and the first migration | no | 2026-12-23 |
+| 9 | The compose stack runs under Podman | no | 2026-12-23 |
+| 10 | Projects and members | no | 2026-12-23 |
+| 11 | Form definitions, versions and assignments | no | 2026-12-23 |
+| 12 | Form links with POST redemption and the 6-digit code | no | 2026-12-23 |
+| 13 | Drafts, signed submission and the purge job | no | 2026-12-23 |
+| 14 | Server-side validation with Jint, and the assignment block | no | 2026-12-24 |
+| 15 | Work items and revisions | no | 2026-12-24 |
+| 16 | The pipeline and its history | no | 2026-12-24 |
+| 17 | The board and the list | no | 2026-12-24 |
+| 18 | Intake and attachments | no | 2026-12-24 |
+| 19 | Comments, item links and PII deletion | — | not declared |
+| 20 | Refinement rounds | — | not declared |
+| 21 | AI form drafting | — | not declared |
+| 22 | Review and send | — | not declared |
+| 23 | Proposed revisions and approval | — | not declared |
+| 24 | Spec packs and development runs | — | not declared |
+| 25 | Deployments and their gates | — | not declared |
+| 26 | Testing forms | — | not declared |
+| 27 | Sign-off and the MVP loop | — | not declared |
+| 28 | The hand-over script | — | not declared |
+| 29 | Packaging | — | not declared |
+| 30 | Release 0.1.0 (release: 0.1.0) | — | not declared |
+| 31 | Project API tokens | — | not declared |
+| 32 | The dabbler endpoints | — | not declared |
+| 33 | Mid-session clarification and notifications | — | not declared |
+| 34 | Release 0.2.0 (release: 0.2.0) | — | not declared |
+
+### Session 1 — Author or import the solution plan
+
+**Releasable: no.**
+
+Import the existing docs/planning/solution-plan.md (draft v0.5, written from the product owner's brief, the outside review in docs/planning/outside-review.md and the person's decisions D1-D5 and Q1-Q7) as this repository's solution plan, keeping its substance. The person confirmed the import as described. Amend only what session 1 asks for and the plan lacks: correct the stale header (the repository is now a git repository bootstrapped for dabbler); add a section on what the repository holds today; add a guidance section saying what was taken from outside-review.md (the brief verbatim and the Astra and Carbon reviews); state the constraints as the person gave them; give each increment a rough count of focused AI sessions; and record what the person did not say (for example hosting target and CI provider) as not said, for a later session to settle. No code, project, build file, test, dabbler.yaml suite or packaging is touched.
+
+### Session 2 — Propose the structure, then break the plan into numbered sessions
+
+**Releasable: no.**
+
+Propose the structure of Dabbler Tracker in docs/planning/solution-plan.md, then break the plan into numbered sessions appended to docs/sessions/session-plan.md. The structure section follows the person's decisions (D1-D5, Q1-Q7): the projects of the dabbler-app solution (Web, Api, Shared, Domain, Drafting and the test project), what each is for, the contract each exposes (what must be true going in, what is guaranteed coming out, how it fails), the dependency direction, and how each is handed over with its standard command (dotnet publish for the Web and Api sites, dotnet ef migrations script --idempotent for the database). The session list starts with the skeleton session (the solution file, every project with its references, and the test suite declared in dabbler.yaml with a hang limit), then follows increments 0 to 5 in dependency order with at most about three work steps per session, places one packaging session that writes only the packaging block, and ends releases with step-less release sessions whose versions are proposed for the person to approve. No code, project, build file, test, dabbler.yaml suite or packaging is touched.
+
+### Session 3 — Skeleton — the solution, its projects and the test suite
+
+**Releasable: no.**
+
+Lay down the skeleton of the solution. Scaffold it with `dotnet new dabbler-app -n Dabbler.Tracker` from Dabbler.Templates 2.0.2, the current release on nuget.org, whose Dabbler.* references are pinned to 2.0.2. Keep the Web, Api and Shared projects under src/ and the test project under tests/, where Structure in docs/planning/solution-plan.md puts them. The template calls its test project Dabbler.Tracker.Web.Tests; it is renamed to Dabbler.Tracker.Tests, the name Structure gives it. Then add the empty class libraries src/Dabbler.Tracker.Domain and src/Dabbler.Tracker.Drafting and an empty Playwright project tests/Dabbler.Tracker.EndToEnd, all listed in the root Dabbler.Tracker.slnx. Wire the project references in Structure's dependency direction (Web to Shared; Api to Shared, Domain and Drafting; Drafting to Domain; Tests to every src project), proven by building the solution. Because Tests references both web hosts, the Api, which serves no static files, turns off static web assets so that its assets and Web's do not clash. Last, declare the `tracker` test suite in dabbler.yaml. The template's sample page, entity and report stay as scaffolded; later sessions replace them.
+
+### Session 4 — Remove the template's samples; sign-in end to end
+
+**Releasable: no.**
+
+Clear the high-severity Microsoft.Extensions.Validation 10.0.15 that Dabbler.Tracker.Tests restores (NU1903) by pinning the patched 10.0.16; remove the template's samples (Web's sample AppDbContext, SampleItem, its seed, grid provider, report and pages, the Api's weather-forecast endpoint, and the bUnit test that covered them) so Web holds no business DbContext; configure Dabbler.Security sign-in by magic link or 6-digit code with mail sent over SMTP to the compose stack's Mailpit, the Api accepting only requests that carry X-Internal-Api-Key (InternalUserMiddleware) and exposing GET /api/me, and Web calling it through a typed HttpClient that sends the key and runs UserIdentityHandler, its home page showing the signed-in user as the Api reports it; send a signed-out user to /login instead of the access-denied card; prove the Api's 401 and the redirect with xUnit and bUnit tests in Dabbler.Tracker.Tests; and write the first Playwright test in Dabbler.Tracker.EndToEnd, which signs in as admin@local.test with the code read from Mailpit's API against the running app, declaring its suite `e2e` in dabbler.yaml.
+
+**Amended after acceptance:**
+
+- 2026-12-22 — step 'e2e-sign-in': its files: The test runs against the compose stack, where the template's sign-in cannot work as is: Login.razor posts to its own /auth endpoints at Navigation.BaseUri (localhost:5010, unreachable inside the container, which listens on 8080) and never reads the Services:WebSelfBaseUrl the compose file already sets for it; and the compose file leaves Testing:ActionTracking off, so the data-blazor-ready attribute the test waits on is never written. Login.razor reads Services:WebSelfBaseUrl, and the compose file turns action tracking on for web. (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-22 — step 'e2e-sign-in': its files: Withdraws the previous amendment. The compose app images do not build today (the Api Dockerfile copies neither nuget.config nor Domain and Drafting, the Web Dockerfile not Shared), so the test runs against Web and Api under dotnet run (Development: action tracking on, the login page's self-calls resolve) with Mailpit from the compose infra stack, as the session plan says; Login.razor and the compose file need no change for that. The broken app images are left for a session of their own. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 5 — Port signing and form-definition validation into Domain
+
+**Releasable: no.**
+
+Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.
+
+### Session 6 — Sign strings the way JSON.stringify writes them
+
+**Releasable: no.**
+
+Change CanonicalJson in Dabbler.Tracker.Domain so strings and property names carry only the escapes JSON.stringify writes (\", \\, \b, \t, \n, \f, \r, and lowercase \u00xx for the other control characters) and every other character, emoji included, is written as itself, so form-portal's offline verifier page rebuilds the same bytes. System.Text.Json's writer always escapes characters outside the BMP and cannot write a raw property name, so the canonical text is built with a StringBuilder and a small string-writing method in its place. Number text, key order, the duplicate-key refusal and the public methods stay as they are. CanonicalJsonTests.cs is updated to match.
+
+### Session 7 — The pinned renderer, its host page and the bridge
+
+**Releasable: no.**
+
+Pin the html-json-form-app renderer and port form-portal's renderer host and postMessage bridge (protocol version 1) into Web. The person chose the first pin: a new tag, renderer-v1.1.0, on html-json-form-app's current master (192d19e), because its only existing tag lacks the draft-restore fix and the December security and accessibility work. scripts/refresh-renderer.ps1 copies that tag's renderer/index.html, byte for byte, into src/Dabbler.Tracker.Web/wwwroot/renderer/, and is run once. The bridge is ported as a JavaScript module and tested in Playwright against the pinned renderer itself, with files served from disk by request interception, so those tests need a browser but no running app. The host is ported as a Blazor component, RendererHost, that takes the form definition and an optional draft as parameters and hands saved and submitted data to its parent through callbacks, tested with bUnit. It gets no route yet: the Api has no form to serve until session 10 and nowhere to save one until session 12, which wires it.
+
+### Session 8 — The business DbContext, tenant scoping and the first migration
+
+**Releasable: no.**
+
+Give the Api its business DbContext. Add Project and ProjectMember (user, project, roles) and the ProjectRole enum to Domain; add TrackerDbContext in Api on SQL Server, with OrganizationId on every business row, the platform's SysStart/SysEnd temporal columns, and a query filter that limits each query to the signed-in user's active organization, using Dabbler.Security's OrganizationScopeFilter for the roles that see every organization (the package supplies that rule and the claims, not an EF filter). Prove the scoping on SQLite with two seeded organizations, then add dotnet-ef as a local tool, create the first migration and say in the README how to apply it.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'first-migration': its files and checks: The migration files carry their real generation time, and dotnet-ef needs --context because Dabbler.Security registers a second DbContext in the Api. (claude-code (anthropic, claude-opus-5-6))
+
+### Session 9 — The compose stack runs under Podman
+
+**Releasable: no.**
+
+Make the compose stack build and run under Podman. The Api image copies nuget.config and every project the Api references (Shared, Domain, Drafting), and the Web image copies Shared. In the app compose file, Web listens on 5010 inside its container as well as outside, because the login page posts to its own browser address; the unread Services__WebSelfBaseUrl goes; and action tracking is on, which the browser tests need. The whole stack is brought up with podman compose and the browser tests pass against it. Then the compose files' comments and the README's container commands change to podman, with --wait on up and 127.0.0.1,1433 for reaching the stack's SQL Server from the host, and the README says that the Api's migration is applied to the stack's database.
+
+### Session 10 — Projects and members
+
+**Releasable: no.**
+
+Add projects and their members, end to end. The Api gets actions to list, create, rename and archive a project, and to list, add, change the roles of and remove a member. A project's organization is the creator's active organization, a member's is the project's; whoever creates a project becomes its first PM. Every action checks the organization, then project membership, then role: 404 for a project in another organization or one the caller is not a member of, 403 for a member who is not a PM, and 409 for a change that would leave a project with no PM. The controllers follow the shape of the dabbler-crud-service scaffold (routes, ApiController, DTOs from Shared) without its generic update, delete and grid query, which do not fit actions that are named and role-checked. Web gets a projects page and a page for one project with its members, over a small typed client that turns an Api refusal into a message. Because a project needs an organization and the seeded admin has none, Web's startup seed also creates the default organization.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'api-projects': its files: ProjectsController reads the active organization that TrackerDbContext already works out, so that property becomes public. (claude-code (anthropic, claude-opus-5-6))
+- 2026-12-23 — step 'web-projects-page': its files: Both pages show role names as people read them (End user, not EndUser), so the label is one small helper. (claude-code (anthropic, claude-opus-5-6))
+
+### Session 11 — Form definitions, versions and assignments
+
+**Releasable: no.**
+
+Add form definitions, their published versions and their assignments, in Domain, the database and the Api. A FormDefinition is a form's identity, owned by a project. A FormVersion comes into being only by being published: Domain refuses a definition that fails session 5's validation, numbers count up per form, and no property can be changed afterwards. A FormAssignment asks one person to fill in one version, with nullable columns for the work item and base revision it may be about; the Api does not take those two until session 15 adds work items to check them against. All three carry the project's organization, are limited to the caller's active organization by the same query filter as projects, and come with one migration. The Api gets three actions, for a PM or BA of the project: create a form, publish a version and assign a version to a member of the project. They follow the existing refusals: 404 for a project, form or version that is another organization's, another project's or not the caller's, 403 for a member without the role, and 400 with the reasons for an invalid definition or a person who is not on the project. No Web page and no read endpoint is added, because the plan names none here.
+
+### Session 12 — Form links with POST redemption and the 6-digit code
+
+**Releasable: no.**
+
+Add form links: the way a respondent reaches one assigned form without a full sign-in. In the Api, a FormLink row holds the hash of a random 256-bit token and names one assignment, its user and its project; it is valid for a configurable 7 to 14 days and reusable within them. FormLinkService issues a link and mails it to the assignee, redeems one (rechecking expiry, the assignment, project membership and that the user is active), and sends a person their own link when they ask from someone else's; issuing and redeeming are rate-limited with Dabbler.Security's store. The token travels in the URL's fragment, which browsers never send, so no server log or referrer holds it, and the page removes it from the address bar at once. A PM or BA sends an assignment's link; nobody is ever shown its token. In Web, the /form-link page does nothing until the person clicks, which makes the POST that redeems the link and mails a 6-digit code through Dabbler.Security's IMagicLinkService; the right code grants a session with no roles and one assignment's id. Web's pages refuse that session but for the assignment's own page, and the Api refuses it everything but that assignment. The assignment page shows which form is asked for; filling it in is wired in session 13, as the plan says.
+
+### Session 13 — Drafts, signed submission and the purge job
+
+**Releasable: no.**
+
+Let the person an assignment asks fill its form in: save a draft, come back to it, and submit it once. Domain gains FormResponse, one per assignment, with the answers as character data and the searchable metadata in columns; submitting signs one canonical JSON object holding the answers and that metadata with the signature service ported in session 5, and nothing changes the response afterwards. The Api maps it with a migration. The table keeps no temporal history, unlike the others, because the purge job must really delete an abandoned draft and a submitted response never changes. form-portal's purge job is ported as a daily background job that deletes drafts not saved for a configurable number of days (180 by default). The Api gets save-draft and submit actions for the assignee, refusing a stale or already submitted copy with 409, and the assignment read returns the form definition and the saved answers. Web's assignment page shows the renderer host page wired to those actions, and a receipt once the form is submitted. Server-side validation of the answers and the assignment block are session 14's.
+
+### Session 14 — Server-side validation with Jint, and the assignment block
+
+**Releasable: no.**
+
+Refuse an invalid submission on the server with the renderer's own rules, and stamp each served form with what it was issued for. The pinned renderer moves to html-json-form-app's renderer-v1.2.0, which holds a DOM-free validation core. The Api links that same file as an embedded resource, takes the core out between its two markers and runs it with Jint on every submit. It takes only the answers from the submission and the rules from the form version it stored, because a submitted file carries its rules with it and they can be edited; it names no locked sections. A failure is a 400 with the field errors and stores nothing; a draft is not checked. A parity suite holds form-and-answer cases with their recorded errors in one file: Dabbler.Tracker.Tests runs them under Jint with no browser, and Dabbler.Tracker.EndToEnd runs the same cases in the pinned renderer in Chromium. The assignment read stamps the assignment block (projectId, assignmentId, formId, formVersion, issuedTo) into the form definition it serves, as information that nothing in the Api reads back.
+
+### Session 15 — Work items and revisions
+
+**Releasable: no.**
+
+Add work items and their revisions, and the Markdown rendering that will show them. A WorkItem is a Requirement, an Issue or a Task with a number in its project (REQ-12, ISS-40), a priority rank counted separately for requirements and for issues, tags normalized to lower case, and a RowVersion that every change moves on. What it asks for is in WorkItemRevision, which nothing changes once saved: an edit saves the item's next revision, and an acceptance criterion that is kept keeps its id. Every member of a project can create and read items; a PM, a BA or the person who reported the item can edit it and set its tags, and a change made from a stale RowVersion is a 409. Nothing can approve an item yet, so every item is still a draft. Stages, history, queries and pages come in later sessions. Web gets MarkdownService, MarkdownRenderer and MarkdownViewerDialog from issue-tracking-with-ai: raw HTML is escaped, a link that could run a script is left without its address, and long text is cut short behind a View full dialog.
+
+### Session 16 — The pipeline and its history
+
+**Releasable: no.**
+
+Add the pipeline that work items move through, and the history of what happened to them. A requirement or an issue goes Backlog, Clarify, Develop, Verify, Deploy, Done, or is Closed as rejected, won't do, a duplicate or cannot reproduce; a task goes Backlog, Develop, Done only. Done and Closed have no move out. Verify may go back to Develop, and Develop or Verify back to Clarify, always with a reason; going back to Clarify marks the item's approval stale. The fast track takes an item from Backlog straight to Develop, with a reason, when its current revision is approved and has an acceptance criterion; no Api action approves a revision until session 23, so until then only Domain can show it. A PM or BA takes a requirement or issue out of Backlog and closes one; a Developer may make the other moves too. The gates that need rounds, runs, deployments or sign-offs come with those sessions. Blocked and Deferred are flags with a reason: a blocked item may still move, a deferred one keeps its stage until a PM or BA resumes it. WorkItemEvent is the append-only history: its kind, who, when, the reason, and the stages of a move. The Api gets the transition, defer and resume actions, the block and unblock actions that the two blocked kinds of event need, and a read of an item's history; a refusal by the pipeline is a 409 with its reason. Web pages come in session 17.
+
+### Session 17 — The board and the list
+
+**Releasable: no.**
+
+Show a project's work items on a board and in a list, and one item on a page of its own. The Api's item list takes a query: my submissions, type, stage, a range of priority ranks, and tags, where an item matches only when it carries every tag asked for. Deferred items are left out unless the query asks for them. The Web board has one column for each stage, with Blocked and the tags on each card, and the same page shows the same items as a table; both are narrowed with DeclarativeFilterPanel, a My submissions switch and a Show deferred switch, and the page's address carries all of it, so that a reload, a shared link or the Back button shows the same items. The item page shows the item's current revision with its specification rendered as Markdown, its tags and its history, with the names of the people in it. The pages only read: creating, editing and moving items from Web come in later sessions.
+
+### Session 18 — Intake and attachments
+
+**Releasable: no.**
+
+Add attachments and the intake page. An Attachment is a file that belongs to one work item or to one form response: its metadata (name, MIME type, size, SHA-256, who added it and when) is in the database under the organization, and its bytes are behind IAttachmentStore, whose file-system implementation keeps them in a folder for each organization. The Api accepts images and form JSON files of up to 10 MB, tells the type from the bytes and not from what the sender says, and lets only the people who may see the item or the response download the file. Any member of the project adds a file to an item; the person who answers a form adds one to their draft, and the draft purge deletes those files with the draft. Web gets an intake page, where a member submits an issue or a requirement, pastes or uploads screenshots, and attaches an intake form's JSON; the item page lists the item's files for download, because otherwise nobody could see what was submitted. The link to a comment comes with Comment itself in session 19, whose section of the session plan is amended to say so.

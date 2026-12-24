@@ -1,0 +1,240 @@
+@* A project's work items, as a board or as a list. The page's address carries
+   what is asked for, with the names of the Api's WorkItemQuery. *@
+@page "/projects/{ProjectId:int}/board"
+@attribute [DabblerPageAuthorize("/projects")]
+@using System.Globalization
+@using Dabbler.Components.Data
+@using Dabbler.Components.MasterDetail
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@(_project is null ? "Work items" : $"{_project.Name} work items") — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}")">Back to the project</MudLink>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap" Class="my-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">@(_project?.Name ?? "Work items")</MudText>
+    <MudSpacer />
+    <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Filled" Color="Color.Primary"
+               data-testid="new-item">New issue or requirement</MudButton>
+    <MudButtonGroup OverrideStyles="false" role="group" aria-label="Show as">
+        <MudButton Color="Color.Primary" Variant="@(IsList ? Variant.Outlined : Variant.Filled)" aria-pressed="@(IsList ? "false" : "true")"
+                   OnClick="@(() => Ask(new() { [nameof(View)] = null }))">Board</MudButton>
+        <MudButton Color="Color.Primary" Variant="@(IsList ? Variant.Filled : Variant.Outlined)" aria-pressed="@(IsList ? "true" : "false")"
+                   OnClick="@(() => Ask(new() { [nameof(View)] = "list" }))">List</MudButton>
+    </MudButtonGroup>
+</MudStack>
+
+<MudPaper Class="pa-4 mb-4">
+    <DeclarativeFilterPanel TEntity="WorkItemSummaryDto" Config="Filters" InitialValues="FiltersInAddress()"
+                            FilterChanged="AskForFilters" AriaLabel="Filter the work items" />
+    <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
+        <MudSwitch T="bool" Label="My submissions" Color="Color.Primary" Value="Mine"
+                   ValueChanged="@(on => Ask(new() { [nameof(Mine)] = on ? true : null }))" />
+        <MudSwitch T="bool" Label="Show deferred" Color="Color.Primary" Value="IncludeDeferred"
+                   ValueChanged="@(on => Ask(new() { [nameof(IncludeDeferred)] = on ? true : null }))" />
+    </MudStack>
+</MudPaper>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" data-testid="error">@_error</MudAlert>
+}
+else if (_items is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the work items" />
+}
+else
+{
+    @if (_items.Count == 0)
+    {
+        <MudText Class="mb-4" role="status" data-testid="no-items">There are no work items to show with these filters.</MudText>
+    }
+
+    @if (!IsList)
+    {
+        <div class="board" role="region" aria-label="Board" tabindex="0" data-testid="board">
+            @foreach (var stage in Enum.GetValues<WorkItemStage>())
+            {
+                var items = _items.Where(item => item.Stage == stage).ToList();
+                <section class="board-column" aria-labelledby="@($"stage-{stage}")" @key="stage">
+                    <MudText Typo="Typo.subtitle1" HtmlTag="h2" id="@($"stage-{stage}")">@stage (@items.Count)</MudText>
+                    @foreach (var item in items)
+                    {
+                        <MudPaper Class="pa-3" @key="item.Number" data-testid="card">
+                            <MudLink Href="@ItemUrl(item)">@item.Key @item.Title</MudLink>
+                            <MudText Typo="Typo.body2">
+                                @item.Type@(item.PriorityRank is { } rank ? $", priority {rank}" : "")
+                            </MudText>
+                            @Flags(item)
+                            @Tagged(item)
+                        </MudPaper>
+                    }
+                </section>
+            }
+        </div>
+    }
+    else if (_items.Count > 0)
+    {
+        <MudSimpleTable Hover="true" data-testid="list">
+            <thead>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Stage</th>
+                    <th scope="col">Priority</th>
+                    <th scope="col">Tags</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _items)
+                {
+                    <tr @key="item.Number">
+                        <td class="item-key">@item.Key</td>
+                        <td><MudLink Href="@ItemUrl(item)">@item.Title</MudLink></td>
+                        <td>@item.Type</td>
+                        <td>@item.Stage @Flags(item)</td>
+                        <td>@item.PriorityRank</td>
+                        <td>@Tagged(item)</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+}
+
+@code {
+    private static readonly FilterConfig<WorkItemSummaryDto> Filters = new(
+        // This page keeps the address itself, because it carries more than the panel's filters.
+        Dabbler.Components.MasterDetail.FilterMode.ClientSide,
+        [
+            new FilterProperty<WorkItemSummaryDto>.EnumVal { Property = item => item.Type, Label = "Type" },
+            new FilterProperty<WorkItemSummaryDto>.EnumVal { Property = item => item.Stage, Label = "Stage" },
+            new FilterProperty<WorkItemSummaryDto>.Numeric
+            {
+                Property = item => item.PriorityRank,
+                Label = "Priority",
+                AsRange = true,
+                MinPlaceholder = "Priority from",
+                MaxPlaceholder = "Priority to"
+            },
+            new FilterProperty<WorkItemSummaryDto>.Text
+            {
+                Property = item => item.Tags,
+                Label = "Has all of these tags (a, b)"
+            }
+        ]);
+
+    [Parameter] public int ProjectId { get; set; }
+
+    // Kept as text: the Api says what is wrong with a value it does not know.
+    [SupplyParameterFromQuery] public string? Type { get; set; }
+    [SupplyParameterFromQuery] public string? Stage { get; set; }
+    [SupplyParameterFromQuery] public string? PriorityFrom { get; set; }
+    [SupplyParameterFromQuery] public string? PriorityTo { get; set; }
+    [SupplyParameterFromQuery] public string[]? Tags { get; set; }
+    [SupplyParameterFromQuery] public bool Mine { get; set; }
+    [SupplyParameterFromQuery] public bool IncludeDeferred { get; set; }
+
+    /// <summary>"list" for the list; the board otherwise.</summary>
+    [SupplyParameterFromQuery] public string? View { get; set; }
+
+    private ProjectDto? _project;
+    private List<WorkItemSummaryDto>? _items;
+    private string? _error;
+    private string? _asked;
+
+    private bool IsList => View == "list";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var url = $"{ApiRoutes.Projects}/{ProjectId}/items{new Uri(Navigation.Uri).Query}";
+        if (url == _asked)
+        {
+            return;
+        }
+
+        _asked = url;
+        try
+        {
+            _project ??= await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+            var items = await Api.GetAsync<List<WorkItemSummaryDto>>(url);
+            if (url == _asked)
+            {
+                (_items, _error) = (items, null);
+            }
+        }
+        catch (TrackerApiException ex)
+        {
+            if (url == _asked)
+            {
+                _error = ex.Message;
+            }
+        }
+    }
+
+    /// <summary>Changes these parts of the page's address, which loads the items again.</summary>
+    private void Ask(Dictionary<string, object?> changes)
+    {
+        var address = Navigation.GetUriWithQueryParameters(changes);
+        if (address != Navigation.Uri)
+        {
+            Navigation.NavigateTo(address, replace: true);
+        }
+    }
+
+    private void AskForFilters(CompositeFilterDescriptor? filter)
+    {
+        object? Value(string property, string @operator) => filter?.Filters
+            .FirstOrDefault(f => f.PropertyName == property && f.Operator == @operator)?.Value;
+
+        string? Rank(string @operator) =>
+            (Value(nameof(WorkItemSummaryDto.PriorityRank), @operator) as decimal?)?.ToString(CultureInfo.InvariantCulture);
+
+        Ask(new()
+        {
+            [nameof(Type)] = Value(nameof(WorkItemSummaryDto.Type), FilterOperators.Equals)?.ToString(),
+            [nameof(Stage)] = Value(nameof(WorkItemSummaryDto.Stage), FilterOperators.Equals)?.ToString(),
+            [nameof(PriorityFrom)] = Rank(FilterOperators.GreaterThanOrEqual),
+            [nameof(PriorityTo)] = Rank(FilterOperators.LessThanOrEqual),
+            [nameof(Tags)] = (Value(nameof(WorkItemSummaryDto.Tags), FilterOperators.Contains) as string)
+                ?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        });
+    }
+
+    /// <summary>What the panel starts with, under the names it gives its fields.</summary>
+    private Dictionary<string, object?> FiltersInAddress() => new()
+    {
+        [nameof(WorkItemSummaryDto.Type)] = Enum.TryParse<WorkItemType>(Type, out var type) ? type : null,
+        [nameof(WorkItemSummaryDto.Stage)] = Enum.TryParse<WorkItemStage>(Stage, out var stage) ? stage : null,
+        [nameof(WorkItemSummaryDto.PriorityRank) + "_min"] = Rank(PriorityFrom),
+        [nameof(WorkItemSummaryDto.PriorityRank) + "_max"] = Rank(PriorityTo),
+        [nameof(WorkItemSummaryDto.Tags)] = Tags is { Length: > 0 } ? string.Join(", ", Tags) : null
+    };
+
+    private static decimal? Rank(string? text) =>
+        decimal.TryParse(text, CultureInfo.InvariantCulture, out var rank) ? rank : null;
+
+    private string ItemUrl(WorkItemSummaryDto item) => $"/projects/{ProjectId}/items/{item.Number}";
+
+    private static RenderFragment Flags(WorkItemSummaryDto item) =>
+        @<text>
+            @if (item.BlockedReason is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" title="@item.BlockedReason" data-testid="blocked">Blocked</MudChip>
+            }
+            @if (item.DeferredReason is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" title="@item.DeferredReason" data-testid="deferred">Deferred</MudChip>
+            }
+        </text>;
+
+    private static RenderFragment Tagged(WorkItemSummaryDto item) =>
+        @<text>
+            @foreach (var tag in item.Tags)
+            {
+                <MudChip @key="tag" T="string" Size="Size.Small" Variant="Variant.Outlined" data-testid="tag">@tag</MudChip>
+            }
+        </text>;
+}

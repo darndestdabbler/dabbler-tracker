@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dabbler.Tracker.Api/Dabbler.Tracker.Api.csproj" />
+    <Project Path="src/Dabbler.Tracker.Domain/Dabbler.Tracker.Domain.csproj" />
+    <Project Path="src/Dabbler.Tracker.Drafting/Dabbler.Tracker.Drafting.csproj" />
+    <Project Path="src/Dabbler.Tracker.Shared/Dabbler.Tracker.Shared.csproj" />
+    <Project Path="src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj" />
+    <Project Path="tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj" />
+  </Folder>
+</Solution>
