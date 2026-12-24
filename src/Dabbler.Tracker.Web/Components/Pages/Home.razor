@@ -1,0 +1,37 @@
+@page "/"
+@attribute [DabblerPageAuthorize("/")]
+@inject IHttpClientFactory HttpClientFactory
+<PageTitle>Home — Dabbler.Tracker</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Welcome to Dabbler.Tracker</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" data-testid="api-error">@_error</MudAlert>
+}
+else if (_user is not null)
+{
+    <MudText data-testid="api-user">Signed in as <strong>@_user.Email</strong></MudText>
+}
+
+@code {
+    private CurrentUser? _user;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var client = HttpClientFactory.CreateClient("TrackerApi");
+            _user = await client.GetFromJsonAsync<CurrentUser>("api/me");
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = ex.StatusCode is { } status
+                ? $"The Api refused the request ({(int)status})."
+                : "The Api cannot be reached.";
+        }
+    }
+
+    private sealed record CurrentUser(int Id, string Email);
+}
