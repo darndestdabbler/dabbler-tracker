@@ -1,0 +1,95 @@
+@page "/projects"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Projects — Dabbler.Tracker</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Projects</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+<MudPaper Class="pa-4 mb-4">
+    <form @onsubmit="CreateAsync">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudTextField @bind-Value="_newName" Label="New project's name" MaxLength="200" Immediate="true"
+                          InputId="new-project-name" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       Disabled="@(_creating || string.IsNullOrWhiteSpace(_newName))">Create project</MudButton>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@if (_projects is { Count: 0 })
+{
+    <MudText data-testid="no-projects">You are not on any project yet. Create one, or ask a project's PM to add you.</MudText>
+}
+else if (_projects is not null)
+{
+    <MudSimpleTable Hover="true" data-testid="projects">
+        <thead>
+            <tr>
+                <th scope="col">Project</th>
+                <th scope="col">Your roles</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in _projects)
+            {
+                <tr @key="project.Id">
+                    <td><MudLink Href="@($"/projects/{project.Id}")">@project.Name</MudLink></td>
+                    <td>@string.Join(", ", project.MyRoles.Select(role => role.Label()))</td>
+                    <td>@(project.IsArchived ? "Archived" : "Active")</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading projects" />
+}
+
+@code {
+    private List<ProjectDto>? _projects;
+    private string _newName = "";
+    private bool _creating;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _projects = await Api.GetAsync<List<ProjectDto>>(ApiRoutes.Projects);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>Creates the project and opens it, where its members are added.</summary>
+    private async Task CreateAsync()
+    {
+        _creating = true;
+        _error = null;
+        try
+        {
+            var project = await Api.SendAsync<ProjectDto>(
+                HttpMethod.Post, ApiRoutes.Projects, new ProjectNameRequest(_newName));
+            Navigation.NavigateTo($"/projects/{project.Id}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+}
