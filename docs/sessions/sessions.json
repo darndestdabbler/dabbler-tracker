@@ -646,9 +646,9 @@
     {
       "number": 29,
       "title": "Packaging",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T15:54:39.765000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T17:38:56.666000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
