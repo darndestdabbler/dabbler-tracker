@@ -74,6 +74,19 @@ public sealed class RendererHostTests : BunitContext
     }
 
     [Fact]
+    public async Task RequestSaveDraftAsync_AsksTheRenderer_OnceTheFormIsLoaded()
+    {
+        var host = RenderHost();
+        await host.InvokeAsync(host.Instance.RequestSaveDraftAsync);
+        _bridge.VerifyNotInvoke("requestSaveDraft");
+
+        await host.InvokeAsync(() => host.Instance.FormLoaded(null, null));
+        await host.InvokeAsync(host.Instance.RequestSaveDraftAsync);
+
+        _bridge.VerifyInvoke("requestSaveDraft");
+    }
+
+    [Fact]
     public async Task FormLoaded_WithADraftFromAnotherVersion_NamesBothVersions()
     {
         var host = RenderHost();

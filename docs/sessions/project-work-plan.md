@@ -37,7 +37,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 23 | Proposed revisions and approval | no | 2026-12-24 |
 | 24 | Spec packs and development runs | no | 2026-12-24 |
 | 25 | Deployments and their gates | no | 2026-12-24 |
-| 26 | Testing forms | — | not declared |
+| 26 | Testing forms | no | 2026-12-24 |
 | 27 | Sign-off and the MVP loop | — | not declared |
 | 28 | The hand-over script | — | not declared |
 | 29 | Packaging | — | not declared |
@@ -220,3 +220,13 @@ Exchange work with dabbler by hand: a spec pack goes out, and a development run 
 **Releasable: no.**
 
 Record deployments, and let the pipeline ask for them. A Deployment belongs to a project and says which environment it went to (test or production), its URL, build version, commit SHA and time, and which of the project's items it carries. Naming the items is what ties a deployment to an item: the app has no repository to work out from a commit what is in a build. A PM, BA or developer records one through the Api, every member can list them, nothing changes one afterwards, and it shows in the timeline of each item it carries. Two gates follow. A requirement or an issue goes from Develop to Verify only with a passed development run of its approved revision, with commits, and a test deployment that carries it. It goes from Deploy to Done only with a production deployment that carries it. For both gates only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. Tasks keep having no gates. The session adds Api actions and no new Web page; the app records deployments and does not run them.
+
+### Session 26 — Testing forms
+
+**Releasable: no.**
+
+Ask people to test what was built, with a form drafted for them and pinned to one Deployment. TestingFormDrafter in Drafting makes the testing form in code, without AI, because everything in it is already written: it shows the change summary of the development run and where the build is, and asks Pass, Fail or Change request for each acceptance criterion of the approved revision. Notes and a screenshot are shown and required only on Fail or Change request (visibleWhen). The pinned renderer has no field for a file, so the screenshot field takes the name of an image attached to the answers; the assignment page gets the file picker to attach it, and the Api refuses a submission that names an image that is not attached. For an item in Verify, a PM or BA picks members of the project, and the Api opens a Verify round, publishes the form, and creates and mails one assignment each, pinned to the revision and to the latest test deployment that carries the item since it last went to Develop. A later deployment therefore starts with no answers, and its testers are asked again. Every member can list an item's testing rounds with the build each is about and who has answered. Testing is requested through the Api, with no new page. What a Fail or a Change request does, and the Verify to Deploy gate, is session 27.
+
+**Amended after acceptance:**
+
+- 2026-12-24 — step 'screenshots': its files: A file can be attached only to saved answers, so the page has the renderer save them before the first one (claude-code (anthropic, claude-opus-5-6))

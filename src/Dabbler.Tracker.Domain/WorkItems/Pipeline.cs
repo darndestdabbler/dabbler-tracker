@@ -87,6 +87,24 @@ public static class Pipeline
             : null;
     }
 
+    /// <summary>
+    /// What there is to test of an item in Verify: what the gate from Develop
+    /// asked for, the latest of each. Null and the reason when there is
+    /// nothing. Needs the item's revisions and history loaded.
+    /// </summary>
+    public static BuildToTest? FindBuildToTest(WorkItem item, GateEvidence evidence, out string? error)
+    {
+        var revision = ApprovedRevision(item);
+        var run = PassedRuns(item, evidence).OrderBy(r => r.ImportedAtUtc).ThenBy(r => r.Id).LastOrDefault();
+        var deployment = Deployments(item, evidence, DeploymentEnvironment.Test)
+            .OrderBy(d => d.DeployedAtUtc).ThenBy(d => d.Id).LastOrDefault();
+        error =
+            item.Stage != WorkItemStage.Verify ? "Testing is requested only for an item that is in Verify."
+            : ReasonToStayInDevelop(item, evidence)
+                ?? (revision!.AcceptanceCriteria.Count == 0 ? "The approved revision has no acceptance criteria to test." : null);
+        return error is null ? new BuildToTest(revision!, run!, deployment!) : null;
+    }
+
     private static bool Exists(WorkItemType type, (WorkItemStage From, WorkItemStage To) move) =>
         type == WorkItemType.Task
             ? TaskMoves.Contains(move)
@@ -119,18 +137,13 @@ public static class Pipeline
     private static string? ReasonToStayInDevelop(WorkItem item, GateEvidence evidence)
     {
         var reasons = new List<string>();
-        var approved = item.Revisions.SingleOrDefault(r => r.RevisionNumber == item.ApprovedRevisionNumber);
-        if (!evidence.Runs.Any(run =>
-            run.WorkItemRevisionId == approved?.Id
-            && run.Outcome == DevelopmentRunOutcome.Passed
-            && run.CommitShas.Count > 0
-            && run.ImportedAtUtc >= LastSentToDevelop(item)))
+        if (!PassedRuns(item, evidence).Any())
         {
             reasons.Add(
                 "No development run of the approved revision has passed, with commits, since the item last went to Develop.");
         }
 
-        if (!IsDeployed(item, evidence, DeploymentEnvironment.Test))
+        if (!Deployments(item, evidence, DeploymentEnvironment.Test).Any())
         {
             reasons.Add("No test deployment carries the item since it last went to Develop.");
         }
@@ -139,13 +152,25 @@ public static class Pipeline
     }
 
     private static string? ReasonToStayInDeploy(WorkItem item, GateEvidence evidence) =>
-        IsDeployed(item, evidence, DeploymentEnvironment.Production)
+        Deployments(item, evidence, DeploymentEnvironment.Production).Any()
             ? null
             : "No production deployment carries the item since it last went to Develop.";
 
+    private static WorkItemRevision? ApprovedRevision(WorkItem item) =>
+        item.Revisions.SingleOrDefault(r => r.RevisionNumber == item.ApprovedRevisionNumber);
+
+    /// <summary>The runs that developed the approved revision since the item last went to Develop.</summary>
+    private static IEnumerable<DevelopmentRun> PassedRuns(WorkItem item, GateEvidence evidence) =>
+        evidence.Runs.Where(run =>
+            run.WorkItemRevisionId == ApprovedRevision(item)?.Id
+            && run.Outcome == DevelopmentRunOutcome.Passed
+            && run.CommitShas.Count > 0
+            && run.ImportedAtUtc >= LastSentToDevelop(item));
+
     /// <summary>A deployment from before the item was sent back does not have what was changed since.</summary>
-    private static bool IsDeployed(WorkItem item, GateEvidence evidence, DeploymentEnvironment environment) =>
-        evidence.Deployments.Any(d => d.Environment == environment && d.DeployedAtUtc >= LastSentToDevelop(item));
+    private static IEnumerable<Deployment> Deployments(
+        WorkItem item, GateEvidence evidence, DeploymentEnvironment environment) =>
+        evidence.Deployments.Where(d => d.Environment == environment && d.DeployedAtUtc >= LastSentToDevelop(item));
 
     private static DateTime? LastSentToDevelop(WorkItem item) =>
         item.Events.Where(e => e.ToStage == WorkItemStage.Develop).Max(e => (DateTime?)e.AtUtc);
@@ -156,3 +181,6 @@ public static class Pipeline
             ? "Only an item whose current revision has approved acceptance criteria can skip Clarify."
             : string.IsNullOrWhiteSpace(reason) ? "Skipping Clarify needs a reason." : null;
 }
+
+/// <summary>A revision that was developed, the run that did it, and the test deployment that has it.</summary>
+public record BuildToTest(WorkItemRevision Revision, DevelopmentRun Run, Deployment Deployment);

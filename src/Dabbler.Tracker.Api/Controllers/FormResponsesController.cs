@@ -4,6 +4,7 @@ using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Signing;
+using Dabbler.Tracker.Drafting;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Forms;
 using Microsoft.AspNetCore.Mvc;
@@ -71,6 +72,11 @@ public class FormResponsesController(
                 ModelState.AddModelError(KeyOf(error), $"{error.Label}: {error.Message}");
             }
 
+            if (ModelState.IsValid && assigned.assignment.DeploymentId is not null)
+            {
+                await CheckScreenshotsAsync(assigned.assignment, assigned.version, response, request.Data, ct);
+            }
+
             if (!ModelState.IsValid)
             {
                 return ValidationProblem();
@@ -107,6 +113,35 @@ public class FormResponsesController(
         }
 
         return new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc);
+    }
+
+    /// <summary>
+    /// Whether each screenshot that a testing form names is an image attached
+    /// to the answers. The renderer's rules know nothing of attachments.
+    /// </summary>
+    private async Task CheckScreenshotsAsync(
+        FormAssignment assignment, FormVersion version, FormResponse? response, JsonElement data, CancellationToken ct)
+    {
+        var responseId = response?.Id;
+        var images = await db.Attachments
+            .Where(a => a.FormResponseId == responseId && responseId != null && a.ContentType.StartsWith("image/"))
+            .Select(a => a.FileName)
+            .ToListAsync(ct);
+        var answers = AnswerReader.Read(version.DefinitionJson, data.GetRawText())
+            .ToDictionary(a => a.FieldId, a => a.Answer);
+        var revision = await db.WorkItemRevisions.SingleAsync(r => r.Id == assignment.BaseRevisionId, ct);
+        foreach (var (index, criterion) in revision.AcceptanceCriteria.Index())
+        {
+            // A name that was typed before the result became Pass stays in the answers.
+            var name = answers.GetValueOrDefault(TestingFormDrafter.ScreenshotFieldId(criterion.Id), "").Trim();
+            if (answers.GetValueOrDefault(TestingFormDrafter.ResultFieldId(criterion.Id)) != TestingFormDrafter.Pass
+                && !images.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError(
+                    TestingFormDrafter.ScreenshotFieldId(criterion.Id),
+                    $"Criterion {index + 1}, Screenshot: no image named \"{name}\" is attached.");
+            }
+        }
     }
 
     /// <summary>Where the error is, such as "about.name", or "references.1.email" in a second row.</summary>

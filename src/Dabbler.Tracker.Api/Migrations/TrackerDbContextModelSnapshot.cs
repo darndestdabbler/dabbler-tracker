@@ -99,6 +99,9 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int?>("BaseRevisionId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DeploymentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("FormVersionId")
                         .HasColumnType("int");
 
@@ -125,6 +128,8 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeploymentId");
 
                     b.HasIndex("FormVersionId");
 
@@ -1034,6 +1039,10 @@ namespace Dabbler.Tracker.Api.Migrations
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormAssignment", b =>
                 {
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.Deployment", null)
+                        .WithMany()
+                        .HasForeignKey("DeploymentId");
+
                     b.HasOne("Dabbler.Tracker.Domain.Forms.FormVersion", null)
                         .WithMany()
                         .HasForeignKey("FormVersionId")

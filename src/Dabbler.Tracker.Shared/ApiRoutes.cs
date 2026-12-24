@@ -14,8 +14,9 @@ public static class ApiRoutes
     /// revision proposed from the answers at /{roundNumber}/proposal and decided
     /// at /{roundNumber}/approve and /no-change-needed, its spec pack at
     /// /spec-pack and to read at /spec-pack/markdown, the dabbler runs that
-    /// developed it at /development-runs, and its events and comments together
-    /// at /timeline below it.
+    /// developed it at /development-runs, its rounds of testing at
+    /// /testing-rounds, and its events and comments together at /timeline below
+    /// it.
     /// </summary>
     public const string Projects = "api/projects";
 

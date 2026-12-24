@@ -215,6 +215,15 @@ A requirement or an issue needs these for two of its moves:
 
 Only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. A run counts from when it was imported, and a deployment from its `deployedAt`. Tasks need neither.
 
+## Testing what was deployed
+
+Once an item is in Verify, a PM or BA asks members of the project to test it with `POST api/projects/{projectId}/items/{number}/testing-rounds` and `{"recipientUserIds": [4, 9]}`. No page offers it yet. Each person is mailed a link to a testing form, which Tracker makes without AI from what is there already:
+
+- It says where the build is, and shows the `changeSummary` of the latest development run that passed.
+- It asks **Pass**, **Fail** or **Change request** for each acceptance criterion of the approved revision. Fail and Change request also need notes and a screenshot. The person attaches the image on the page around the form and writes its file name in the form; a name that no attached image has is refused.
+
+Each testing round is about one deployment: the latest `Test` deployment that carries the item since it last went to Develop. Its answers say nothing about a later one, so after a new deployment, ask again. `GET` on the same address lists the rounds for every member, each with its build, who was asked, and when they answered.
+
 ## Deleting a person's data
 
 `DELETE api/users/{userId}/personal-data` on the Api deletes what identifies a person, for good. The person can do it themselves, and a SystemAdmin can do it for anyone; no page offers it yet.

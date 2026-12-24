@@ -118,6 +118,7 @@ public class TrackerDbContext(
         {
             KeepHistory(assignment, "FormAssignments");
             assignment.HasOne<FormVersion>().WithMany().HasForeignKey(a => a.FormVersionId);
+            assignment.HasOne<Deployment>().WithMany().HasForeignKey(a => a.DeploymentId);
             assignment.HasIndex(a => a.OrganizationId);
             assignment.HasQueryFilter(a =>
                 SeesAllOrganizations || a.OrganizationId == ActiveOrganizationId);

@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Signing;
+using Dabbler.Tracker.Domain.WorkItems;
+using Dabbler.Tracker.Drafting;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Forms;
 using Microsoft.AspNetCore.Mvc;
@@ -152,6 +154,99 @@ public sealed class FormResponsesControllerTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
         Assert.Equal(FormResponseStatus.Submitted, Assert.Single(Stored()).Status);
+    }
+
+    [Theory]
+    [InlineData(TestingFormDrafter.Fail)]
+    [InlineData(TestingFormDrafter.ChangeRequest)]
+    public async Task ATestingForm_ThatDidNotPass_NeedsItsScreenshotAttached(string result)
+    {
+        var (url, criterionId) = AssignTestingForm();
+        var data = Answers(criterionId, result, " Screen.gif ");
+        await AssertNoImageAsync(await _client.PostAsync(url + "/submit", Body(data, lastSaved: null)));
+
+        var saved = await _client.PostAsync(url + "/save-draft", Body(data, lastSaved: null));
+        var lastSaved = (await saved.Content.ReadFromJsonAsync<FormResponseDto>())!.SavedAtUtc;
+        await AttachAsync(url, "other.gif", "GIF89a");
+        await AttachAsync(url, "screen.gif", TrackerApiFactory.FormWithRules);
+        await AssertNoImageAsync(await _client.PostAsync(url + "/submit", Body(data, lastSaved)));
+        await AttachAsync(url, "screen.gif", "GIF89a");
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.PostAsync(url + "/submit", Body(data, lastSaved))).StatusCode);
+
+        async Task AssertNoImageAsync(HttpResponseMessage response)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var errors = (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors;
+            Assert.Equal(
+                ["Criterion 1, Screenshot: no image named \"Screen.gif\" is attached."],
+                Assert.Single(errors).Value);
+        }
+    }
+
+    [Fact]
+    public async Task ATestingForm_ThatPassed_NeedsNoScreenshot_EvenIfOneWasNamedBefore()
+    {
+        var (url, criterionId) = AssignTestingForm();
+
+        var response = await _client.PostAsync(
+            url + "/submit", Body(Answers(criterionId, TestingFormDrafter.Pass, "screen.gif"), lastSaved: null));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>Asks the developer to test an item with one criterion.</summary>
+    private (string Url, Guid CriterionId) AssignTestingForm() => _api.Business(db =>
+    {
+        var now = DateTime.UtcNow;
+        var item = WorkItem.Create(
+            _api.ProjectA, WorkItemType.Requirement, 1, 1, null,
+            new WorkItemContent("Export", "", "", [(null, "Exports")]), TrackerApiFactory.Pm, now, out _)!;
+        db.Add(item);
+        db.SaveChanges();
+        var deployment = Deployment.Record(
+            _api.ProjectA,
+            new DeploymentDetails(DeploymentEnvironment.Test, "https://example.com", "1.0", "78dd8ee", now),
+            [item], TrackerApiFactory.Pm, now, out _)!;
+        db.Add(deployment);
+        db.SaveChanges();
+
+        var form = TestingFormDrafter.Draft(item, item.CurrentRevision, "", deployment);
+        var assignmentId = _api.AssignForm(
+            _api.ProjectA, TrackerApiFactory.Developer, definitionJson: form.GetRawText()).Id;
+        var assignment = db.FormAssignments.IgnoreQueryFilters().Single(a => a.Id == assignmentId);
+        assignment.WorkItemId = item.Id;
+        assignment.BaseRevisionId = item.CurrentRevision.Id;
+        assignment.DeploymentId = deployment.Id;
+        db.SaveChanges();
+        return ($"api/form-assignments/{assignmentId}/response", item.CurrentRevision.AcceptanceCriteria[0].Id);
+    });
+
+    private static string Answers(Guid criterionId, string result, string screenshot) =>
+        JsonSerializer.Serialize(new
+        {
+            sections = new[]
+            {
+                new
+                {
+                    sectionId = "criterion-1",
+                    fields = new[]
+                    {
+                        new { fieldId = TestingFormDrafter.ResultFieldId(criterionId), value = result },
+                        new { fieldId = TestingFormDrafter.NotesFieldId(criterionId), value = "It stops" },
+                        new { fieldId = TestingFormDrafter.ScreenshotFieldId(criterionId), value = screenshot }
+                    }
+                }
+            }
+        });
+
+    private async Task AttachAsync(string url, string name, string content)
+    {
+        using var file = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(content)), "file", name }
+        };
+        (await _client.PostAsync(url + "/attachments", file)).EnsureSuccessStatusCode();
     }
 
     [Theory]

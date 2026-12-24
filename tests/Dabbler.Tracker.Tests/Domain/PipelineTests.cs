@@ -131,6 +131,45 @@ public sealed class PipelineTests
     }
 
     [Fact]
+    public void TheBuildToTest_IsTheLatestRun_AndTheLatestTestDeployment()
+    {
+        var item = ItemIn(Verify, WorkItemType.Issue);
+        var evidence = new GateEvidence
+        {
+            Runs = [Run(Now.AddHours(1)), Run(Now), Run(Now.AddHours(2), DevelopmentRunOutcome.Failed)],
+            Deployments =
+            [
+                Deployed(DeploymentEnvironment.Test, Now.AddHours(1)),
+                Deployed(DeploymentEnvironment.Test, Now),
+                Deployed(DeploymentEnvironment.Production, Now.AddHours(2))
+            ]
+        };
+
+        var build = Pipeline.FindBuildToTest(item, evidence, out var error)!;
+
+        Assert.Null(error);
+        Assert.Same(item.CurrentRevision, build.Revision);
+        Assert.Same(evidence.Runs[0], build.Run);
+        Assert.Same(evidence.Deployments[0], build.Deployment);
+    }
+
+    [Fact]
+    public void ThereIsNoBuildToTest_OutsideVerify_OrWithoutWhatWasDevelopedSince()
+    {
+        Assert.Null(Pipeline.FindBuildToTest(ItemIn(Develop, WorkItemType.Issue), Enough, out var error));
+        Assert.Equal("Testing is requested only for an item that is in Verify.", error);
+
+        var item = ItemIn(Verify, WorkItemType.Issue);
+        Assert.Null(Pipeline.FindBuildToTest(item, Enough with { Deployments = [] }, out error));
+        Assert.Equal("No test deployment carries the item since it last went to Develop.", error);
+
+        item.Edit(new WorkItemContent("Export", "", "", []), 10, Now);
+        item.ApproveCurrentRevision(10, Now);
+        Assert.Null(Pipeline.FindBuildToTest(item, Enough, out error));
+        Assert.Equal("The approved revision has no acceptance criteria to test.", error);
+    }
+
+    [Fact]
     public void DeployToDone_NeedsAProductionDeployment()
     {
         var item = ItemIn(Deploy, WorkItemType.Issue);

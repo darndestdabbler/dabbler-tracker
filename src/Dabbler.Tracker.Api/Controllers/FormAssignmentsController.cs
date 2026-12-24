@@ -3,6 +3,7 @@ using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Shared;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Forms;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -88,7 +89,7 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
     /// <summary>
     /// The caller's own assignment, while they are on its project, with the
     /// form it asks for, stamped with what it was issued for, and what they
-    /// have saved or submitted.
+    /// have saved or submitted, with its files.
     /// </summary>
     [HttpGet("/" + ApiRoutes.FormAssignments + "/{assignmentId:int}")]
     public async Task<ActionResult<AssignedFormDto>> Get(int assignmentId, CancellationToken ct)
@@ -114,7 +115,11 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
                     project.Name,
                     version.DefinitionJson,
                     response == null ? null : response.DataJson,
-                    response == null ? null : new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc))
+                    response == null ? null : new FormResponseDto(response.SavedAtUtc, response.SubmittedAtUtc),
+                    db.Attachments.Where(a => response != null && a.FormResponseId == response.Id)
+                        .OrderBy(a => a.Id)
+                        .Select(a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.ByteSize, a.Sha256))
+                        .ToList())
             }).SingleOrDefaultAsync(ct);
         if (assigned is null)
         {

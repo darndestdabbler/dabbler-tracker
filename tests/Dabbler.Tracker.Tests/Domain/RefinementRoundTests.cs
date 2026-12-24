@@ -255,6 +255,34 @@ public sealed class RefinementRoundTests
         Assert.NotNull(round.DraftDefinitionJson);
     }
 
+    [Fact]
+    public void RequestTesting_AsksEachPersonOnce_AboutTheBuild()
+    {
+        var item = Item(WorkItemStage.Clarify);
+        item.Edit(new WorkItemContent("Export", "", "", [(null, "Exports")]), 10, Now);
+        item.ApproveCurrentRevision(10, Now);
+        Assert.Null(item.Transition(WorkItemStage.Develop, null, null, 10, Now));
+        // The database gives a deployment its id.
+        var deployment = Deployment.Record(
+            new Project { Id = 1, OrganizationId = 3, Name = "Website" },
+            new DeploymentDetails(DeploymentEnvironment.Test, "https://example.com", "1.4.2", "78dd8ee", Now),
+            [item], 10, Now, out _)!;
+        typeof(Deployment).GetProperty(nameof(Deployment.Id))!.SetValue(deployment, 42);
+        var run = DevelopmentRun.Import(
+            item, item.CorrelationIdOf(item.CurrentRevision),
+            new DevelopmentRunResults(
+                "s26", "acme/website", [26], DevelopmentRunOutcome.Passed, "", "main", ["78dd8ee"], ""),
+            10, Now, out _)!;
+
+        var round = RefinementRound.RequestTesting(
+            item, new BuildToTest(item.CurrentRevision, run, deployment), 2, [11, 12, 11], Version(), 10, Now);
+
+        Assert.Equal((3, RefinementKind.Verify, 2), (round.OrganizationId, round.Kind, round.RoundNumber));
+        Assert.Equal((10, Now), (round.RequestedByUserId, round.RequestedAtUtc));
+        Assert.Equal([11, 12], round.RecipientUserIds);
+        Assert.Equal([(11, 42), (12, 42)], round.Assignments.Select(a => (a.UserId, a.DeploymentId!.Value)));
+    }
+
     private static FormVersion Version() => FormVersion.Publish(
         new FormDefinition { OrganizationId = 3, ProjectId = 1, Name = "Export" }, 1, FormPurpose.Clarify,
         Draft("Export", questions: 3), 10, Now, out _)!;

@@ -5,7 +5,7 @@ namespace Dabbler.Tracker.Api.Forms;
 /// <summary>A question that was answered, in the words of the form.</summary>
 public sealed record AnsweredQuestion(string FieldId, string Question, string Answer);
 
-/// <summary>Reads the answers of a Clarify form, whose sections are all standard ones.</summary>
+/// <summary>Reads the answers of a Clarify or a testing form, whose sections are all standard ones.</summary>
 public static class AnswerReader
 {
     /// <summary>

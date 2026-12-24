@@ -42,6 +42,7 @@ builder.Services.AddOptions<FormLinkOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IFormLinkMailer, FormLinkMailer>();
 builder.Services.AddScoped<FormLinkService>();
+builder.Services.AddScoped<RoundFormSender>();
 
 builder.Services.AddOptions<SigningOptions>()
     .BindConfiguration(SigningOptions.SectionName)

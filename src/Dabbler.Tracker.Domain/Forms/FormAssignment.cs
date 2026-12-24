@@ -22,6 +22,12 @@ public class FormAssignment
     /// <summary>The item's refinement round that the form was sent for, if any.</summary>
     public int? RefinementRoundId { get; set; }
 
+    /// <summary>
+    /// The deployment that a testing form is about: the answers say nothing of
+    /// another one. Null for any other form.
+    /// </summary>
+    public int? DeploymentId { get; set; }
+
     /// <summary>The Dabbler.Security user who asked.</summary>
     public int AssignedByUserId { get; set; }
 

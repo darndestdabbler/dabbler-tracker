@@ -9,7 +9,7 @@
     <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
         <MudButton Variant="Variant.Outlined"
                    Disabled="@(!_loaded || _saving)"
-                   OnClick="@(() => RequestAsync("requestSaveDraft"))">Save draft</MudButton>
+                   OnClick="RequestSaveDraftAsync">Save draft</MudButton>
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
                    Disabled="@(!_loaded || _saving)"
@@ -77,6 +77,12 @@
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/renderer-bridge.js");
         _host = await _module.InvokeAsync<IJSObjectReference>("createHost", _iframe, _self);
     }
+
+    /// <summary>
+    /// Has the renderer hand over the form as it is filled in now, to
+    /// <see cref="OnDraftSaved"/>. Does nothing while the form is loading.
+    /// </summary>
+    public Task RequestSaveDraftAsync() => _loaded ? RequestAsync("requestSaveDraft") : Task.CompletedTask;
 
     private async Task RequestAsync(string request)
     {

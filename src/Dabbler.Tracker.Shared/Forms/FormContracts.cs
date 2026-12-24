@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using Dabbler.Tracker.Shared.Attachments;
 
 namespace Dabbler.Tracker.Shared.Forms;
 
@@ -29,7 +30,7 @@ public record RequestOwnFormLinkRequest([Required] string Token, [Required] stri
 /// An assignment as the person it asks sees it. DefinitionJson is the blank
 /// form, whose assignment block says what this copy was issued for; AnswersJson
 /// is that form as they last saved it. AnswersJson and Response are null until
-/// they save or submit.
+/// they save or submit. Attachments are the files they added to the answers.
 /// </summary>
 public record AssignedFormDto(
     int AssignmentId,
@@ -37,7 +38,8 @@ public record AssignedFormDto(
     string ProjectName,
     string DefinitionJson,
     string? AnswersJson,
-    FormResponseDto? Response);
+    FormResponseDto? Response,
+    IReadOnlyList<AttachmentDto> Attachments);
 
 /// <summary>When the answers were last saved, and, once they are final, submitted.</summary>
 public record FormResponseDto(DateTime SavedAtUtc, DateTime? SubmittedAtUtc);

@@ -118,6 +118,34 @@ public class RefinementRound
     }
 
     /// <summary>
+    /// Opens a Verify round, which asks each recipient to fill in the testing
+    /// form about this build. A later deployment needs a round of its own.
+    /// </summary>
+    public static RefinementRound RequestTesting(
+        WorkItem item,
+        BuildToTest build,
+        int roundNumber,
+        IEnumerable<int> recipientUserIds,
+        FormVersion version,
+        int userId,
+        DateTime atUtc)
+    {
+        var round = new RefinementRound
+        {
+            OrganizationId = item.OrganizationId,
+            WorkItemId = item.Id,
+            Kind = RefinementKind.Verify,
+            RoundNumber = roundNumber,
+            BaseRevisionId = build.Revision.Id,
+            RecipientUserIds = recipientUserIds.Distinct().ToList(),
+            RequestedByUserId = userId,
+            RequestedAtUtc = atUtc
+        };
+        round.Ask(version, build.Deployment.Id, userId, atUtc);
+        return round;
+    }
+
+    /// <summary>
     /// Why the round takes no draft; null when it does. Needs the round's
     /// assignments loaded.
     /// </summary>
@@ -171,6 +199,13 @@ public class RefinementRound
             return reason;
         }
 
+        Ask(version, deploymentId: null, userId, atUtc);
+        DraftDefinitionJson = null;
+        return null;
+    }
+
+    // The round's own id comes from the relationship: a new round has none yet.
+    private void Ask(FormVersion version, int? deploymentId, int userId, DateTime atUtc) =>
         _assignments.AddRange(RecipientUserIds.Select(recipient => new FormAssignment
         {
             OrganizationId = OrganizationId,
@@ -178,13 +213,10 @@ public class RefinementRound
             UserId = recipient,
             WorkItemId = WorkItemId,
             BaseRevisionId = BaseRevisionId,
-            RefinementRoundId = Id,
+            DeploymentId = deploymentId,
             AssignedByUserId = userId,
             AssignedAtUtc = atUtc
         }));
-        DraftDefinitionJson = null;
-        return null;
-    }
 
     /// <summary>Why nothing is proposed or decided in the round now; null when it can be.</summary>
     public string? ReasonToRefuseDecision(WorkItem item) =>

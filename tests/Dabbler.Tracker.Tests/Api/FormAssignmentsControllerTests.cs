@@ -158,6 +158,9 @@ public sealed class FormAssignmentsControllerTests : IDisposable
             """;
         using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
 
+        var assigned = await client.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}");
+
+        Assert.Empty(assigned!.Attachments);
         Assert.Equal(
             new AssignedFormDto(
                 assignment.Id,
@@ -165,8 +168,9 @@ public sealed class FormAssignmentsControllerTests : IDisposable
                 "Project A",
                 definition,
                 AnswersJson: null,
-                Response: null),
-            await client.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}"));
+                Response: null,
+                assigned.Attachments),
+            assigned);
     }
 
     [Theory]
@@ -185,6 +189,28 @@ public sealed class FormAssignmentsControllerTests : IDisposable
 
         Assert.Equal("""{"a":1}""", assigned!.AnswersJson);
         Assert.Equal(await response.Content.ReadFromJsonAsync<FormResponseDto>(), assigned.Response);
+    }
+
+    [Fact]
+    public async Task Get_ListsTheFilesOfTheAssigneesOwnAnswers()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
+        var urls = new List<string>();
+        foreach (var name in new[] { "one.gif", "two.gif" })
+        {
+            var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer, _version.Id);
+            urls.Add($"api/form-assignments/{assignment.Id}");
+            using var answers = JsonDocument.Parse("{}");
+            (await client.PostAsJsonAsync(
+                urls[^1] + "/response/save-draft", new SaveFormResponseRequest(answers.RootElement, null)))
+                .EnsureSuccessStatusCode();
+            using var file = new MultipartFormDataContent { { new ByteArrayContent("GIF89a"u8.ToArray()), "file", name } };
+            (await client.PostAsync(urls[^1] + "/response/attachments", file)).EnsureSuccessStatusCode();
+        }
+
+        var assigned = await client.GetFromJsonAsync<AssignedFormDto>(urls[0]);
+
+        Assert.Equal("one.gif", Assert.Single(assigned!.Attachments).FileName);
     }
 
     [Theory]

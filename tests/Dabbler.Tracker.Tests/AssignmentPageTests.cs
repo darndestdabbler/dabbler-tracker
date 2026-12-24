@@ -1,10 +1,12 @@
 using System.Net;
 using Bunit;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Web.Components.Pages;
 using Dabbler.Tracker.Web.Components.Shared;
 using Dabbler.Tracker.Web.Data;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
 using Xunit;
@@ -17,17 +19,21 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
     private const string Answers = """{"formTitle":"Feedback","n":1.0}""";
     private const string Get = "GET api/form-assignments/5";
     private const string SaveDraft = "POST api/form-assignments/5/response/save-draft";
+    private const string Attach = "POST api/form-assignments/5/response/attachments";
     private const string Submit = "POST api/form-assignments/5/response/submit";
 
     private static readonly DateTime Saved = new(2026, 12, 23, 14, 5, 0, DateTimeKind.Utc);
 
     private readonly FakeTrackerApi _api = new();
+    private readonly BunitJSModuleInterop _bridge;
 
     public AssignmentPageTests()
     {
         Services.AddMudServices();
         Services.AddSingleton(new TrackerApiClient(_api));
         JSInterop.Mode = JSRuntimeMode.Loose;
+        _bridge = JSInterop.SetupModule("./js/renderer-bridge.js").SetupModule("createHost", _ => true);
+        _bridge.Mode = JSRuntimeMode.Loose;
     }
 
     Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
@@ -119,6 +125,59 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
         Assert.Same(host, Host(page));
     }
 
+    [Fact]
+    public async Task TheFirstFile_IsAttachedOnceTheAnswersSoFarAreSaved()
+    {
+        _api.Answer(Get, Assigned());
+        _api.Answer(SaveDraft, new FormResponseDto(Saved, null));
+        _api.Answer(Attach, new AttachmentDto(1, "image.png", "image/png", 3, ""));
+        var page = RenderPage();
+        await page.InvokeAsync(() => Host(page).FormLoaded(null, null));
+
+        Choose(page, "image.png");
+
+        page.WaitForAssertion(() => _bridge.VerifyInvoke("requestSaveDraft"));
+        Assert.Equal([Get], _api.Requests);
+
+        await page.InvokeAsync(() => Host(page).DraftSaved(Answers));
+
+        Assert.StartsWith(SaveDraft, _api.Requests[1]);
+        Assert.StartsWith(Attach, _api.Requests[2]);
+        Assert.Contains("image.png", page.Find("[data-testid=attached]").TextContent);
+        Assert.Empty(page.FindAll("[data-testid=files]"));
+    }
+
+    [Fact]
+    public void AFileWithTheNameOfAnother_GetsANameOfItsOwn()
+    {
+        _api.Answer(Get, Assigned(Answers, new FormResponseDto(Saved, null)) with
+        {
+            Attachments = [new(1, "image.png", "image/png", 3, ""), new(2, "image-2.png", "image/png", 3, "")]
+        });
+        _api.Answer(Attach, new AttachmentDto(3, "image-3.png", "image/png", 3, ""));
+        var page = RenderPage();
+
+        Choose(page, "image.png");
+
+        page.WaitForAssertion(() => Assert.Equal(3, page.FindAll("[data-testid=attached] li").Count));
+        Assert.Contains("filename=image-3.png", _api.Requests[^1]);
+    }
+
+    [Fact]
+    public void AFileTheApiRefuses_IsKeptWithTheReason()
+    {
+        _api.Answer(Get, Assigned(Answers, new FormResponseDto(Saved, null)));
+        _api.Refuse(Attach, HttpStatusCode.BadRequest, new { detail = "This is not an image." });
+        var page = RenderPage();
+
+        Choose(page, "notes.png");
+
+        page.WaitForAssertion(() =>
+            Assert.Contains("This is not an image.", page.Find("[data-testid=file-error]").TextContent));
+        Assert.Contains("notes.png", page.Find("[data-testid=files]").TextContent);
+        Assert.Empty(page.FindAll("[data-testid=attached]"));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.NotFound, "not found")]
     [InlineData(HttpStatusCode.Forbidden, "refused the request (403)")]
@@ -144,7 +203,10 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
     }
 
     private static AssignedFormDto Assigned(string? answers = null, FormResponseDto? response = null) =>
-        new(5, "Feedback", "Website", Definition, answers, response);
+        new(5, "Feedback", "Website", Definition, answers, response, []);
+
+    private static void Choose(IRenderedComponent<AssignmentPage> page, string name) =>
+        page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("one", name));
 
     private static RendererHost Host(IRenderedComponent<AssignmentPage> page) =>
         page.FindComponent<RendererHost>().Instance;
