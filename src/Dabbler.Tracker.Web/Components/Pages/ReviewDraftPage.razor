@@ -1,0 +1,228 @@
+@* Where a PM or BA reviews the draft form of a Clarify round, changes it, and sends it. *@
+@page "/projects/{ProjectId:int}/items/{Number:int}/rounds/{RoundNumber:int}/draft"
+@attribute [DabblerPageAuthorize("/projects")]
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+
+<PageTitle>Clarification form — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}/items/{Number}")" data-testid="item">
+    @(_item is null ? "The work item" : $"{_item.Key} {_item.Title}")
+</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4">Clarification form, round @RoundNumber</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+@if (_saved)
+{
+    <MudAlert Severity="Severity.Success" Class="my-4" role="status" data-testid="saved">
+        The draft was saved. It is not sent yet.
+    </MudAlert>
+}
+
+@if (_sent is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="my-4" role="status" data-testid="sent">The form was sent.</MudAlert>
+    <ul class="item-list" data-testid="mails">
+        @foreach (var form in _sent)
+        {
+            <li @key="form.Assignment.Id" class="item-title">
+                @if (form.IsMailed)
+                {
+                    @($"{form.RecipientName}: the link was mailed")
+                }
+                else
+                {
+                    @($"{form.RecipientName}: the link could not be mailed")
+                    <MudButton Size="Size.Small" Color="Color.Primary" Disabled="_busy" OnClick="@(() => MailAgainAsync(form))"
+                               aria-label="@($"Mail the link to {form.RecipientName} again")">Try again</MudButton>
+                }
+            </li>
+        }
+    </ul>
+}
+else if (_round is not null)
+{
+    <MudText Class="my-2 item-title" data-testid="about">
+        For @Recipients, about revision @_round.BaseRevisionNumber of the item.
+        @if (_round.Reason is not null)
+        {
+            @($"Reason for this round: {_round.Reason}")
+        }
+    </MudText>
+
+    @if (_form is null)
+    {
+        <MudText Class="mb-2">There is no draft yet.</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="DraftAsync">Draft with AI</MudButton>
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" Class="my-4" aria-label="Drafting the form" />
+            <MudText role="status">Claude is writing the questions. This can take a few minutes.</MudText>
+        }
+    }
+    else
+    {
+        <div class="timeline-head my-4">
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="@(() => _preview = !_preview)">
+                @(_preview ? "Back to editing" : "Preview")
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="SaveAsync">Save draft</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SendAsync">Send</MudButton>
+        </div>
+
+        @if (_preview)
+        {
+            <RendererHost DefinitionJson="@_form.ToJsonString()" Preview="true" />
+        }
+        else
+        {
+            <div class="review" data-testid="editor">
+                <MudPaper Class="pa-4 mb-4">
+                    <MudTextField T="string" Value="@Text("formTitle")" ValueChanged="@(value => _form["formTitle"] = value)"
+                                  Label="Title" Disabled="_busy" InputId="form-title" Class="mb-2" />
+                    <MudTextField T="string" Value="@Text("formDescription")"
+                                  ValueChanged="@(value => _form["formDescription"] = value)" Label="Introduction"
+                                  Sizing="InputSizing.Auto" Lines="2" Disabled="_busy" InputId="form-introduction" />
+                </MudPaper>
+
+                @{ var number = 0; }
+                @foreach (var fields in Sections)
+                {
+                    @foreach (var field in fields.OfType<JsonObject>())
+                    {
+                        <QuestionEditor @key="field" Field="field" Disabled="_busy" OnRemove="@(() => fields.Remove(field))"
+                                        Number="@(field["fieldType"]?.ToString() is "label" or "html-block" or "walkthrough" ? null : ++number)" />
+                    }
+                }
+
+                <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="AddQuestion">Add a question</MudButton>
+            </div>
+        }
+    }
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the form" />
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [Parameter] public int Number { get; set; }
+
+    [Parameter] public int RoundNumber { get; set; }
+
+    private WorkItemDto? _item;
+
+    // Null until all is loaded, and when the form cannot be reviewed.
+    private RefinementRoundDto? _round;
+
+    // The .form.json, edited in place; null while there is no draft.
+    private JsonObject? _form;
+
+    // Set once the form is sent.
+    private List<SentFormDto>? _sent;
+
+    private string? _error;
+    private bool _busy;
+    private bool _saved;
+    private bool _preview;
+
+    private string ItemUrl => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
+
+    private string RoundUrl => $"{ItemUrl}/rounds/{RoundNumber}";
+
+    private string Recipients => string.Join(", ", _round!.Recipients.Select(recipient => recipient.Name));
+
+    // The Api accepts a draft only when each section has its fields.
+    private IEnumerable<JsonArray> Sections =>
+        _form!["sections"]!.AsArray().Select(section => section!["fields"]!.AsArray());
+
+    protected override Task OnInitializedAsync() => RunAsync(async () =>
+    {
+        _item = await Api.GetAsync<WorkItemDto>(ItemUrl);
+        var rounds = await Api.GetAsync<RefinementRoundsDto>($"{ItemUrl}/rounds");
+        Show(await Api.GetAsync<FormDraftDto>($"{RoundUrl}/draft"));
+        _round = rounds.Rounds.Single(round => round.RoundNumber == RoundNumber);
+    });
+
+    private Task DraftAsync() => RunAsync(async () =>
+        Show(await Api.SendAsync<FormDraftDto>(HttpMethod.Post, $"{RoundUrl}/draft")));
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await Api.SendAsync(HttpMethod.Put, $"{RoundUrl}/draft", new SubmitFormDraftRequest(Definition()));
+        _saved = true;
+    });
+
+    private async Task SendAsync()
+    {
+        if (await Dialogs.ShowMessageBoxAsync(
+            "Send this form?",
+            $"An email with a link goes to: {Recipients}. Once sent, the form cannot be changed.",
+            yesText: "Send form", cancelText: "Cancel") == true)
+        {
+            await RunAsync(async () => _sent = await Api.SendAsync<List<SentFormDto>>(
+                HttpMethod.Post, $"{RoundUrl}/send", new SendRoundRequest(Definition())));
+        }
+    }
+
+    private Task MailAgainAsync(SentFormDto form) => RunAsync(async () =>
+    {
+        var assignment = form.Assignment;
+        await Api.SendAsync(
+            HttpMethod.Post,
+            $"{ApiRoutes.Projects}/{ProjectId}/forms/{assignment.FormId}/versions/{assignment.VersionNumber}"
+                + $"/assignments/{assignment.Id}/links");
+        _sent![_sent.IndexOf(form)] = form with { IsMailed = true };
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _saved = false;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Show(FormDraftDto draft) =>
+        _form = draft.Definition is { } definition ? JsonObject.Create(definition) : null;
+
+    private JsonElement Definition() => JsonSerializer.SerializeToElement(_form);
+
+    private string Text(string name) => _form![name]?.ToString() ?? "";
+
+    private void AddQuestion()
+    {
+        var ids = Sections.SelectMany(fields => fields).Select(field => field!["fieldId"]?.ToString()).ToHashSet();
+        var number = 1;
+        while (ids.Contains($"question-{number}"))
+        {
+            number++;
+        }
+
+        Sections.Last().Add((JsonNode)new JsonObject
+        {
+            ["fieldId"] = $"question-{number}",
+            ["fieldLabel"] = "",
+            ["fieldType"] = "textarea"
+        });
+    }
+}

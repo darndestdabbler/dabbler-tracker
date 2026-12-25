@@ -1,0 +1,142 @@
+@* One inferred requirement on the baseline page, with what a PM or BA can say of it. *@
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<MudPaper Class="pa-4 mb-4" data-testid="requirement">
+    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2 item-title">
+        <MudLink Typo="Typo.h6" Href="@($"/projects/{ProjectId}/items/{Item.Number}")">@Item.Key @Item.Title</MudLink>
+    </MudText>
+
+    @if (Item.Verification == RequirementVerification.ToRevise)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4" data-testid="to-revise">
+            This was verified before. Since then it was edited, or a requirement that changes it was done.
+            Check that it still says what the application does.
+        </MudAlert>
+    }
+
+    @if (_edits is null)
+    {
+        <ItemContent Item="Item" HeadingTag="h3" />
+    }
+    else
+    {
+        <div data-testid="editor">
+            <MudTextField @bind-Value="_title" Label="Title" MaxLength="200" Immediate="true" Disabled="_busy"
+                          InputId="@($"{IdPrefix}title")" Class="mb-4" />
+            <MudTextField @bind-Value="_summary" Label="Summary" Sizing="InputSizing.Auto" Lines="1" Disabled="_busy"
+                          InputId="@($"{IdPrefix}summary")" Class="mb-4" />
+            <RevisionEditor Edits="_edits" Disabled="_busy" HeadingTag="h3" IdPrefix="@IdPrefix" />
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mt-4" role="alert" data-testid="requirement-error">@_error</MudAlert>
+    }
+
+    @if (_edits is not null)
+    {
+        <div class="timeline-head mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CorrectAsync"
+                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">Save and verify</MudButton>
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="@(() => _edits = null)">Discard edits</MudButton>
+        </div>
+    }
+    else if (CanVerify)
+    {
+        <div class="timeline-head mt-4">
+            @if (Item.Verification != RequirementVerification.Verified)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="ConfirmAsync"
+                           aria-label="@($"Confirm {Item.Key}")">Confirm</MudButton>
+            }
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="StartEdit"
+                       aria-label="@($"Correct {Item.Key}")">Correct</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" Disabled="_busy" OnClick="RejectAsync"
+                       aria-label="@($"Not intended: {Item.Key}")">Not intended</MudButton>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public WorkItemDto Item { get; set; } = null!;
+
+    /// <summary>Whether the person is a PM or BA of the project.</summary>
+    [Parameter] public bool CanVerify { get; set; }
+
+    /// <summary>Gets the requirement as it is after an action.</summary>
+    [Parameter] public EventCallback<WorkItemDto> OnChanged { get; set; }
+
+    // What the person makes of the requirement; null while they do not correct it.
+    private RevisionEdits? _edits;
+    private string _title = "";
+    private string _summary = "";
+
+    private string? _error;
+    private bool _busy;
+
+    private string IdPrefix => $"item-{Item.Number}-";
+
+    private void StartEdit()
+    {
+        var revision = Item.CurrentRevision;
+        (_title, _summary, _error) = (Item.Title, revision.Summary, null);
+        _edits = new RevisionEdits
+        {
+            Specification = revision.SpecificationMarkdown,
+            Criteria = revision.AcceptanceCriteria
+                .Select(c => new RevisionEdits.Criterion { Id = c.Id, Text = c.Text }).ToList()
+        };
+    }
+
+    private Task ConfirmAsync() =>
+        SendAsync("confirm", new VerifyRequirementRequest(Item.RowVersion), $"{Item.Key} is verified.");
+
+    private Task CorrectAsync() => SendAsync(
+        "correct",
+        new EditWorkItemRequest(Item.RowVersion, _title, _summary, _edits!.Specification, _edits.CriteriaToSave()),
+        $"{Item.Key} is corrected and verified.");
+
+    private async Task RejectAsync()
+    {
+        var isSure = await Dialogs.ShowMessageBoxAsync(
+            $"Is {Item.Key} not intended?",
+            "The application does this, and should not. The requirement is closed for good, and an issue in Backlog, "
+                + "with its text and evidence, asks for the change.",
+            yesText: "Close and make an issue",
+            cancelText: "Cancel");
+        if (isSure == true)
+        {
+            await SendAsync(
+                "not-intended",
+                new VerifyRequirementRequest(Item.RowVersion),
+                $"{Item.Key} is closed, and an issue in Backlog asks for the change.");
+        }
+    }
+
+    private async Task SendAsync(string action, object request, string done)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var changed = await Api.SendAsync<WorkItemDto>(
+                HttpMethod.Post, $"{ApiRoutes.Projects}/{ProjectId}/items/{Item.Number}/{action}", request);
+            _edits = null;
+            Snackbar.Add(done, Severity.Success);
+            await OnChanged.InvokeAsync(changed);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
