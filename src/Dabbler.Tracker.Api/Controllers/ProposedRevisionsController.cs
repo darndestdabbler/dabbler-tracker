@@ -41,7 +41,7 @@ public class ProposedRevisionsController(
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
         var answers = (await db.ReadAnswersAsync(round, ct)).ToDictionary(
             a => a.Reference,
-            a => new ProposalAnswerDto(names[a.UserId], a.Answered.Question, a.Answered.Answer));
+            a => new ProposalAnswerDto(names[a.UserId], a.Answered.Question, a.Answered.Answer, a.Answered.Step));
 
         return new RoundProposalDto(new RevisionProposalDto(
             proposal.RevisionNumber,
@@ -91,7 +91,11 @@ public class ProposedRevisionsController(
                 item!.Revisions.Single(r => r.Id == round.BaseRevisionId),
                 round.Reason,
                 answers.Select(a => new RoundAnswer(
-                    a.Reference, roles.GetValueOrDefault(a.UserId) ?? [], a.Answered.Question, a.Answered.Answer))
+                    a.Reference,
+                    roles.GetValueOrDefault(a.UserId) ?? [],
+                    a.Answered.Question,
+                    a.Answered.Answer,
+                    a.Answered.Step))
                     .ToList()),
             ct);
         if (synthesis.Proposal is not { } proposal)

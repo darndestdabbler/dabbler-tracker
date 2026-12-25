@@ -70,8 +70,34 @@ public sealed class RoundDrafter(TrackerDbContext db, IFormDrafter drafter, IAtt
                 responses.Where(response => r.Assignments.Any(a => a.Id == response.FormAssignmentId))
                     .Select(response => SectionsOf(response.DataJson))
                     .ToList())).ToList(),
-            files);
+            files,
+            await FindWalkthroughsAsync(round, earlier, ct));
     }
+
+    /// <summary>
+    /// The walkthroughs of the round's own draft; when it has none, those of the
+    /// form of the latest earlier round that has one.
+    /// </summary>
+    private async Task<IReadOnlyList<JsonElement>> FindWalkthroughsAsync(
+        RefinementRound round, IReadOnlyList<RefinementRound> earlier, CancellationToken ct)
+    {
+        if (round.DraftDefinitionJson is { } draft && WalkthroughsIn(draft) is { Count: > 0 } drafted)
+        {
+            return drafted;
+        }
+
+        // Everyone in a round is asked with the same version.
+        var versionIds = earlier.Reverse().Select(r => r.Assignments.FirstOrDefault()?.FormVersionId).OfType<int>().ToList();
+        var definitions = await db.FormVersions.AsNoTracking()
+            .Where(v => versionIds.Contains(v.Id))
+            .ToDictionaryAsync(v => v.Id, v => v.DefinitionJson, ct);
+        return versionIds.Select(id => WalkthroughsIn(definitions[id])).FirstOrDefault(found => found.Count > 0) ?? [];
+    }
+
+    private static List<JsonElement> WalkthroughsIn(string definitionJson) =>
+        AnswerReader.FieldsOf(JsonElement.Parse(definitionJson))
+            .Where(field => field.TryGetProperty("fieldType", out var type) && type.ValueEquals("walkthrough"))
+            .ToList();
 
     private static JsonElement SectionsOf(string answersJson)
     {

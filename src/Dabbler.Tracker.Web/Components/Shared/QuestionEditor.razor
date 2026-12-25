@@ -28,6 +28,17 @@
                 <MudSelectItem Value="@Type">@Type</MudSelectItem>
             }
         </MudSelect>
+        @if (Steps.Count > 0)
+        {
+            <MudSelect T="string" Value="@(WalkthroughStep.NameIn(Field) ?? "")" ValueChanged="SetStep" Disabled="Disabled"
+                       Label="Step of the walkthrough it is about" Class="mb-2">
+                <MudSelectItem Value="@("")">No step</MudSelectItem>
+                @foreach (var step in Steps)
+                {
+                    <MudSelectItem @key="step.Name" Value="@step.Name">@step.Label</MudSelectItem>
+                }
+            </MudSelect>
+        }
         <MudCheckBox T="bool" Label="An answer is required" Disabled="Disabled"
                      Value="@(Text("required") == "true")" ValueChanged="@(value => Field["required"] = value)" />
 
@@ -88,6 +99,9 @@
     /// <summary>The question's number in the form; null for a field that only shows something.</summary>
     [Parameter, EditorRequired] public int? Number { get; set; }
 
+    /// <summary>The steps of the form's walkthroughs, one of which the question can be about.</summary>
+    [Parameter] public IReadOnlyList<WalkthroughStep> Steps { get; set; } = [];
+
     [Parameter] public bool Disabled { get; set; }
 
     [Parameter] public EventCallback OnRemove { get; set; }
@@ -125,6 +139,18 @@
         else
         {
             Field["helpText"] = value;
+        }
+    }
+
+    private void SetStep(string name)
+    {
+        if (Steps.FirstOrDefault(step => step.Name == name) is { } step)
+        {
+            Field["aboutStep"] = new JsonObject { ["fieldId"] = step.FieldId, ["stepId"] = step.StepId };
+        }
+        else
+        {
+            Field.Remove("aboutStep");
         }
     }
 

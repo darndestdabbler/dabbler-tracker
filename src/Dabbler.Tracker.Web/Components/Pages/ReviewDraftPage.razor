@@ -56,15 +56,15 @@ else if (_round is not null)
         }
     </MudText>
 
+    @if (_drafting)
+    {
+        <MudProgressLinear Indeterminate="true" Class="my-4" aria-label="Drafting the form" />
+        <MudText Class="mb-2" role="status">Claude is writing the questions. This can take a few minutes.</MudText>
+    }
     @if (_form is null)
     {
         <MudText Class="mb-2">There is no draft yet.</MudText>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="DraftAsync">Draft with AI</MudButton>
-        @if (_busy)
-        {
-            <MudProgressLinear Indeterminate="true" Class="my-4" aria-label="Drafting the form" />
-            <MudText role="status">Claude is writing the questions. This can take a few minutes.</MudText>
-        }
     }
     else
     {
@@ -72,6 +72,7 @@ else if (_round is not null)
             <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="TogglePreviewAsync">
                 @(_preview is not null ? "Back to editing" : "Preview")
             </MudButton>
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="DraftAgainAsync">Draft again with AI</MudButton>
             <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="SaveAsync">Save draft</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SendAsync">Send</MudButton>
         </div>
@@ -91,13 +92,41 @@ else if (_round is not null)
                                   Sizing="InputSizing.Auto" Lines="2" Disabled="_busy" InputId="form-introduction" />
                 </MudPaper>
 
-                @{ var number = 0; }
+                @if (!Walkthroughs.Any())
+                {
+                    <div class="mb-4" data-testid="no-walkthrough">
+                        @if (_media.Count > 0)
+                        {
+                            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="AddWalkthrough">Add a walkthrough</MudButton>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2">
+                                To show mockups in this form, attach images or recordings to a comment on the item first.
+                            </MudText>
+                        }
+                    </div>
+                }
+
+                @{
+                    var number = 0;
+                    var steps = StepsToAskAbout();
+                }
                 @foreach (var fields in Sections)
                 {
                     @foreach (var field in fields.OfType<JsonObject>())
                     {
-                        <QuestionEditor @key="field" Field="field" Disabled="_busy" OnRemove="@(() => fields.Remove(field))"
-                                        Number="@(field["fieldType"]?.ToString() is "label" or "html-block" or "walkthrough" ? null : ++number)" />
+                        @if (IsWalkthrough(field))
+                        {
+                            <WalkthroughEditor @key="field" Field="field" Files="_media" ProjectId="ProjectId" Number="Number"
+                                               Disabled="_busy" OnRemove="@(() => RemoveWalkthrough(fields, field))"
+                                               OnStepsChanged="ForgetMissingSteps" />
+                        }
+                        else
+                        {
+                            <QuestionEditor @key="field" Field="field" Steps="steps" Disabled="_busy" OnRemove="@(() => fields.Remove(field))"
+                                            Number="@(field["fieldType"]?.ToString() is "label" or "html-block" ? null : ++number)" />
+                        }
                     }
                 }
 
@@ -123,6 +152,9 @@ else if (_error is null)
     // Null until all is loaded, and when the form cannot be reviewed.
     private RefinementRoundDto? _round;
 
+    // The images and recordings of the item and of its comments, which a walkthrough can show.
+    private List<AttachmentDto> _media = [];
+
     // The .form.json, edited in place; null while there is no draft.
     private JsonObject? _form;
 
@@ -131,6 +163,7 @@ else if (_error is null)
 
     private string? _error;
     private bool _busy;
+    private bool _drafting;
     private bool _saved;
 
     // The form as the renderer shows it, with links in it that expire, so it
@@ -147,16 +180,45 @@ else if (_error is null)
     private IEnumerable<JsonArray> Sections =>
         _form!["sections"]!.AsArray().Select(section => section!["fields"]!.AsArray());
 
+    private IEnumerable<JsonObject> Walkthroughs =>
+        Sections.SelectMany(fields => fields.OfType<JsonObject>()).Where(IsWalkthrough);
+
     protected override Task OnInitializedAsync() => RunAsync(async () =>
     {
         _item = await Api.GetAsync<WorkItemDto>(ItemUrl);
         var rounds = await Api.GetAsync<RefinementRoundsDto>($"{ItemUrl}/rounds");
         Show(await Api.GetAsync<FormDraftDto>($"{RoundUrl}/draft"));
+        var attachments = await Api.GetAsync<List<AttachmentDto>>($"{ItemUrl}/attachments");
+        var timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{ItemUrl}/timeline");
+        _media = attachments
+            .Concat(timeline.SelectMany(entry => entry.Comment?.Attachments ?? []))
+            .Where(file => file.ContentType.StartsWith("image/") || file.ContentType.StartsWith("video/"))
+            .ToList();
         _round = rounds.Rounds.Single(round => round.RoundNumber == RoundNumber);
     });
 
     private Task DraftAsync() => RunAsync(async () =>
-        Show(await Api.SendAsync<FormDraftDto>(HttpMethod.Post, $"{RoundUrl}/draft")));
+    {
+        _drafting = true;
+        Show(await Api.SendAsync<FormDraftDto>(HttpMethod.Post, $"{RoundUrl}/draft"));
+        _preview = null;
+    });
+
+    /// <summary>The draft is saved first, because the Api takes the walkthrough from there.</summary>
+    private async Task DraftAgainAsync()
+    {
+        if (await Dialogs.ShowMessageBoxAsync(
+            "Draft the form again?",
+            "Claude writes a new title, introduction and questions in place of these. The walkthrough stays, and Claude can ask about its steps.",
+            yesText: "Draft again", cancelText: "Cancel") == true)
+        {
+            await SaveAsync();
+            if (_saved)
+            {
+                await DraftAsync();
+            }
+        }
+    }
 
     private Task TogglePreviewAsync() => RunAsync(async () =>
         _preview = _preview is not null
@@ -209,6 +271,7 @@ else if (_error is null)
         finally
         {
             _busy = false;
+            _drafting = false;
         }
     }
 
@@ -219,20 +282,64 @@ else if (_error is null)
 
     private string Text(string name) => _form![name]?.ToString() ?? "";
 
-    private void AddQuestion()
+    private static bool IsWalkthrough(JsonObject field) => field["fieldType"]?.ToString() == "walkthrough";
+
+    private void AddQuestion() => Sections.Last().Add((JsonNode)new JsonObject
+    {
+        ["fieldId"] = NewId("question"),
+        ["fieldLabel"] = "",
+        ["fieldType"] = "textarea"
+    });
+
+    /// <summary>First in the form, because the questions are about what it shows.</summary>
+    private void AddWalkthrough() => Sections.First().Insert(0, new JsonObject
+    {
+        ["fieldId"] = NewId("walkthrough"),
+        ["fieldLabel"] = "Walkthrough",
+        ["fieldType"] = "walkthrough",
+        ["steps"] = new JsonArray()
+    });
+
+    private void RemoveWalkthrough(JsonArray fields, JsonObject walkthrough)
+    {
+        fields.Remove(walkthrough);
+        ForgetMissingSteps();
+    }
+
+    /// <summary>A question about a step that is gone is about no step.</summary>
+    private void ForgetMissingSteps()
+    {
+        var steps = StepsToAskAbout().Select(step => step.Name).ToHashSet();
+        foreach (var field in Sections.SelectMany(fields => fields.OfType<JsonObject>()))
+        {
+            if (WalkthroughStep.NameIn(field) is { } name && !steps.Contains(name))
+            {
+                field.Remove("aboutStep");
+            }
+        }
+    }
+
+    /// <summary>The steps of every walkthrough in the form, in order.</summary>
+    private List<WalkthroughStep> StepsToAskAbout()
+    {
+        var walkthroughs = Walkthroughs.ToList();
+        return walkthroughs.SelectMany(walkthrough => (walkthrough["steps"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select((step, index) => new WalkthroughStep(
+                walkthrough["fieldId"]?.ToString() ?? "",
+                step["stepId"]?.ToString() ?? "",
+                (walkthroughs.Count > 1 ? $"{walkthrough["fieldLabel"]}, step" : "Step")
+                    + $" {index + 1}: {step["title"]}"))).ToList();
+    }
+
+    private string NewId(string kind)
     {
         var ids = Sections.SelectMany(fields => fields).Select(field => field!["fieldId"]?.ToString()).ToHashSet();
         var number = 1;
-        while (ids.Contains($"question-{number}"))
+        while (ids.Contains($"{kind}-{number}"))
         {
             number++;
         }
 
-        Sections.Last().Add((JsonNode)new JsonObject
-        {
-            ["fieldId"] = $"question-{number}",
-            ["fieldLabel"] = "",
-            ["fieldType"] = "textarea"
-        });
+        return $"{kind}-{number}";
     }
 }

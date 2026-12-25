@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
 using Dabbler.Tracker.Web.Components.Pages;
@@ -40,6 +41,18 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
         }
         """;
 
+    /// <summary>An image of the item, and a recording of a comment.</summary>
+    private const string Walkthrough = """
+        { "fieldId": "walkthrough-1", "fieldLabel": "Exporting", "fieldType": "walkthrough", "steps": [
+          { "stepId": "step-1", "title": "The list", "caption": "With the new button",
+            "image": { "src": "attachment:31", "alt": "A list with an Export button" } },
+          { "stepId": "step-2", "title": "Sending",
+            "video": { "src": "attachment:33", "contentType": "video/webm",
+              "description": "Export is chosen and a file is saved",
+              "poster": { "src": "attachment:31", "alt": "The list" } } }
+        ] }
+        """;
+
     private readonly FakeTrackerApi _api = new();
 
     public ReviewDraftPageTests()
@@ -56,6 +69,16 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
             [RoundOf(1, "Old"), RoundOf(2, "Bob", "Cid") with { Reason = "New scope" }], true));
         _api.Answer($"GET {Round}/draft", DraftOf(Draft));
         _api.Answer($"PUT {Round}/draft", DraftOf(Draft));
+        _api.Answer("GET api/projects/7/items/12/attachments", new List<AttachmentDto>
+        {
+            FileOf(31, "list.png", "image/png"), FileOf(32, "old.form.json", "application/json")
+        });
+        _api.Answer("GET api/projects/7/items/12/timeline", new List<TimelineEntryDto>
+        {
+            new(TimelineEntryKind.Created, 10, "Ann", DateTime.UtcNow, null, null, null, null),
+            new(TimelineEntryKind.Comment, 10, "Ann", DateTime.UtcNow, null, null, null, new CommentDto(
+                5, "See this", null, null, null, null, false, [FileOf(33, "send.webm", "video/webm")]))
+        });
     }
 
     Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
@@ -83,15 +106,135 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void AWalkthrough_IsANote_AndNotAQuestion()
+    public void AWalkthrough_IsNotAQuestion()
     {
         _api.Answer($"GET {Round}/draft", DraftOf(Draft.Replace("\"label\" },", "\"walkthrough\" },")));
 
         var page = RenderPage();
 
         Assert.Equal(
-            ["Note", "Question 1", "Question 2", "Question 3", "Question 4"],
+            ["Walkthrough", "Question 1", "Question 2", "Question 3", "Question 4"],
             page.FindAll("[data-testid=editor] h2").Select(heading => heading.TextContent));
+    }
+
+    [Fact]
+    public async Task AWalkthrough_IsMadeFromTheFilesOfTheItemAndOfItsComments()
+    {
+        var page = RenderPage();
+        await Button(page, "Add a walkthrough").ClickAsync(new());
+        Assert.DoesNotContain("Add a walkthrough", page.Markup);
+        Assert.Equal(["list.png", "send.webm"], page.FindComponent<WalkthroughEditor>().Instance.Files.Select(f => f.FileName));
+
+        await AddStepAsync(page, "list.png");
+        await AddStepAsync(page, "send.webm");
+        page.Find("#walkthrough-1-label").Change("Exporting");
+        page.Find("#walkthrough-1-step-1-title").Change("The list");
+        page.Find("#walkthrough-1-step-1-caption").Change("With the new button");
+        page.Find("#walkthrough-1-step-1-alt").Change("A list with an Export button");
+        page.Find("#walkthrough-1-step-2-title").Change("Sending");
+        page.Find("#walkthrough-1-step-2-description").Change("Export is chosen and a file is saved");
+        await ChooseAsync(page, "Image shown before it plays", "attachment:31");
+        page.Find("#walkthrough-1-step-2-poster-alt").Change("The list");
+
+        await Button(page, "Save draft").ClickAsync(new());
+
+        AssertSaved(Changed(form => FieldsOf(form).Insert(0, JsonNode.Parse(Walkthrough))));
+    }
+
+    [Fact]
+    public async Task TheStepsOfAWalkthrough_AreMovedAndRemoved()
+    {
+        _api.Answer($"GET {Round}/draft", DraftOf(
+            Changed(form => FieldsOf(form).Insert(0, JsonNode.Parse(Walkthrough))).ToJsonString()));
+        var page = RenderPage();
+        Assert.Equal(["list.png", "send.webm"], StepFiles(page));
+        Assert.Equal(
+            "/projects/7/items/12/attachments/31", page.Find("[data-testid=step] img").GetAttribute("src"));
+        Assert.Equal(
+            "/projects/7/items/12/attachments/33", page.Find("[data-testid=step] video").GetAttribute("src"));
+        Assert.True(page.Find("button[aria-label='Move step 1 up']").HasAttribute("disabled"));
+        Assert.True(page.Find("button[aria-label='Move step 2 down']").HasAttribute("disabled"));
+
+        page.Find("button[aria-label='Move step 2 up']").Click();
+        Assert.Equal(["send.webm", "list.png"], StepFiles(page));
+        page.Find("button[aria-label='Remove step 2']").Click();
+        // The id of the step that is gone is free again.
+        await AddStepAsync(page, "list.png");
+        await Button(page, "Save draft").ClickAsync(new());
+
+        AssertSaved(Changed(form =>
+        {
+            var walkthrough = JsonNode.Parse(Walkthrough)!;
+            var steps = walkthrough["steps"]!.AsArray();
+            steps.RemoveAt(0);
+            steps.Add(JsonNode.Parse(
+                """{ "stepId": "step-1", "title": "", "image": { "src": "attachment:31", "alt": "" } }"""));
+            FieldsOf(form).Insert(0, walkthrough);
+        }));
+
+        page.Find("button[aria-label='Remove walkthrough']").Click();
+        Assert.Empty(page.FindAll("[data-testid=walkthrough]"));
+        Assert.Contains("Add a walkthrough", page.Markup);
+    }
+
+    [Fact]
+    public async Task AQuestion_IsTiedToAStep_AndNoLongerOnceTheStepIsGone()
+    {
+        _api.Answer($"GET {Round}/draft", DraftOf(
+            Changed(form => FieldsOf(form).Insert(0, JsonNode.Parse(Walkthrough))).ToJsonString()));
+        var page = RenderPage();
+        page.Find("#walkthrough-1-step-1-title").Change("The new list");
+        Assert.Equal(["Step 1: The new list", "Step 2: Sending"], StepsOf(page));
+
+        await ChooseAsync(page, AboutStep, "walkthrough-1/step-1", 0);
+        await ChooseAsync(page, AboutStep, "walkthrough-1/step-2", 1);
+        await ChooseAsync(page, AboutStep, "walkthrough-1/step-2", 2);
+        await ChooseAsync(page, AboutStep, "", 2);
+        await Button(page, "Save draft").ClickAsync(new());
+
+        AssertSaved(Changed(form =>
+        {
+            Field(form, 1)["aboutStep"] = JsonNode.Parse("""{ "fieldId": "walkthrough-1", "stepId": "step-1" }""");
+            Field(form, 2)["aboutStep"] = JsonNode.Parse("""{ "fieldId": "walkthrough-1", "stepId": "step-2" }""");
+            FieldsOf(form).Insert(0, JsonNode.Parse(Walkthrough));
+            Field(form, 0)["steps"]![0]!["title"] = "The new list";
+        }));
+
+        page.Find("button[aria-label='Remove step 1']").Click();
+        Assert.Equal(["Step 1: Sending"], StepsOf(page));
+        Assert.Equal([null, "walkthrough-1/step-2", null, null], StepsAskedAbout(page));
+
+        page.Find("button[aria-label='Remove walkthrough']").Click();
+        Assert.DoesNotContain(page.FindComponents<MudSelect<string>>(), select => select.Instance.Label == AboutStep);
+        _api.Requests.Clear();
+        await Button(page, "Save draft").ClickAsync(new());
+        AssertSaved(JsonNode.Parse(Draft)!);
+    }
+
+    [Fact]
+    public void TheStepsOfSeveralWalkthroughs_AreToldApart()
+    {
+        _api.Answer($"GET {Round}/draft", DraftOf(Changed(form =>
+        {
+            FieldsOf(form).Insert(0, JsonNode.Parse(Walkthrough));
+            FieldsOf(form).Add(JsonNode.Parse(Walkthrough.Replace("walkthrough-1", "other").Replace("Exporting", "Before")));
+        }).ToJsonString()));
+
+        Assert.Equal(
+            ["Exporting, step 1: The list", "Exporting, step 2: Sending", "Before, step 1: The list", "Before, step 2: Sending"],
+            StepsOf(RenderPage()));
+    }
+
+    [Fact]
+    public void WithoutImagesAndRecordings_ThePageSaysHowToAddThem()
+    {
+        _api.Answer("GET api/projects/7/items/12/attachments", new List<AttachmentDto>());
+        _api.Answer("GET api/projects/7/items/12/timeline", new List<TimelineEntryDto>());
+
+        var page = RenderPage();
+
+        Assert.Contains("attach images or recordings", Text(page, "no-walkthrough"));
+        Assert.Empty(page.FindAll("[data-testid=no-walkthrough] button"));
     }
 
     [Fact]
@@ -273,6 +416,35 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public async Task DraftingAgain_SavesTheFormOnThePageFirst_OnceConfirmed()
+    {
+        _api.Answer($"POST {Round}/draft", DraftOf(Draft.Replace("Who uses it?", "Who exports?")));
+        var page = RenderPage();
+        page.Find("#form-title").Change("Edited");
+
+        await ConfirmAsync(page, "Draft again with AI", "Cancel");
+        Assert.DoesNotContain(_api.Requests, request => request.StartsWith("PUT") || request.StartsWith("POST"));
+
+        await ConfirmAsync(page, "Draft again with AI", "Draft again");
+        AssertSaved(Changed(form => form["formTitle"] = "Edited"));
+        Assert.Equal($"POST {Round}/draft", _api.Requests[^1]);
+        Assert.Equal("Who exports?", page.Find("#question-1-label").TextContent);
+        Assert.Empty(page.FindAll("[data-testid=saved]"));
+    }
+
+    [Fact]
+    public async Task DraftingAgain_DoesNotReplaceAFormThatCannotBeSaved()
+    {
+        _api.Refuse($"PUT {Round}/draft", HttpStatusCode.BadRequest, new { detail = "A step needs a title." });
+        var page = RenderPage();
+
+        await ConfirmAsync(page, "Draft again with AI", "Draft again");
+
+        Assert.Equal("A step needs a title.", Text(page, "error"));
+        Assert.DoesNotContain(_api.Requests, request => request.StartsWith("POST"));
+    }
+
+    [Fact]
     public async Task TheFormOnThePage_IsSent_OnceConfirmed()
     {
         _api.Answer($"POST {Round}/send", new List<SentFormDto> { Sent(21, "Bob", true), Sent(22, "Cid", true) });
@@ -347,21 +519,59 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
 
     private async Task SendAsync(IRenderedComponent<ReviewDraftPage> page, string answer)
     {
+        var question = await ConfirmAsync(page, "Send", answer);
+        Assert.Contains("Bob, Cid", question);
+    }
+
+    /// <summary>Chooses the button and answers the question it asks, which is returned.</summary>
+    private async Task<string> ConfirmAsync(IRenderedComponent<ReviewDraftPage> page, string button, string answer)
+    {
         var dialogs = Render<MudDialogProvider>();
-        var sending = Button(page, "Send").ClickAsync(new());
+        var acting = Button(page, button).ClickAsync(new());
         dialogs.WaitForElement(".mud-dialog");
-        Assert.Contains("Bob, Cid", dialogs.Find(".mud-dialog").TextContent);
+        var question = dialogs.Find(".mud-dialog").TextContent;
         await Button(dialogs, answer).ClickAsync(new());
-        await sending;
+        await acting;
+        return question;
+    }
+
+    private static AttachmentDto FileOf(int id, string name, string contentType) => new(id, name, contentType, 9, "");
+
+    private static JsonArray FieldsOf(JsonNode form) => form["sections"]![0]!["fields"]!.AsArray();
+
+    private static List<string> StepFiles(IRenderedComponent<ReviewDraftPage> page) =>
+        page.FindAll("[data-testid=file]").Select(file => file.TextContent).ToList();
+
+    private const string AboutStep = "Step of the walkthrough it is about";
+
+    /// <summary>The steps that the first question can be about.</summary>
+    private static List<string> StepsOf(IRenderedComponent<ReviewDraftPage> page) =>
+        page.FindComponents<QuestionEditor>().First(q => q.Instance.Number == 1).Instance.Steps
+            .Select(step => step.Label).ToList();
+
+    /// <summary>The step that each question is about, in the form as it is now.</summary>
+    private static List<string?> StepsAskedAbout(IRenderedComponent<ReviewDraftPage> page) =>
+        page.FindComponents<QuestionEditor>().Where(q => q.Instance.Number is not null)
+            .Select(q => WalkthroughStep.NameIn(q.Instance.Field)).ToList();
+
+    private static async Task AddStepAsync(IRenderedComponent<ReviewDraftPage> page, string fileName)
+    {
+        var file = page.FindComponent<WalkthroughEditor>().Instance.Files.Single(f => f.FileName == fileName);
+        var select = page.FindComponent<MudSelect<AttachmentDto>>();
+        await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(file));
+        await Button(page, "Add a step").ClickAsync(new());
+    }
+
+    /// <summary>Chooses a value in the select with this label.</summary>
+    private static async Task ChooseAsync(IRenderedComponent<ReviewDraftPage> page, string label, string value, int index = 0)
+    {
+        var select = page.FindComponents<MudSelect<string>>().Where(s => s.Instance.Label == label).ElementAt(index);
+        await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(value));
     }
 
     /// <summary>Chooses how the question at this place is answered.</summary>
-    private static async Task SelectAsync(IRenderedComponent<ReviewDraftPage> page, int question, string type)
-    {
-        var select = page.FindComponents<MudSelect<string>>()
-            .Where(s => s.Instance.Label == "How it is answered").ElementAt(question);
-        await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(type));
-    }
+    private static Task SelectAsync(IRenderedComponent<ReviewDraftPage> page, int question, string type) =>
+        ChooseAsync(page, "How it is answered", type, question);
 
     private static RefinementRoundDto RoundOf(int number, params string[] names) => new(
         number, 1, null, "Ann", DateTime.UtcNow, names.Select(name => new RoundRecipientDto(name, null, null)).ToList(),

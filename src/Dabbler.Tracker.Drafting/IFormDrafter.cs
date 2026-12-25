@@ -17,7 +17,9 @@ public interface IFormDrafter
 /// <summary>
 /// What a draft is made from. BaseRevision is the revision the questions are
 /// about, Reason is why the round was opened, and RecipientRoles has the
-/// project roles of each person to ask.
+/// project roles of each person to ask. Walkthroughs are the walkthrough fields
+/// that a form of the item has already, as they are in its <c>.form.json</c>:
+/// the draft keeps them, and may ask about their steps.
 /// </summary>
 public sealed record FormDraftRequest(
     WorkItem Item,
@@ -25,7 +27,8 @@ public sealed record FormDraftRequest(
     string? Reason,
     IReadOnlyList<IReadOnlyList<ProjectRole>> RecipientRoles,
     IReadOnlyList<EarlierRound> EarlierRounds,
-    IReadOnlyList<DraftingFile> Files);
+    IReadOnlyList<DraftingFile> Files,
+    IReadOnlyList<JsonElement> Walkthroughs);
 
 /// <summary>A round before this one. Each of its answers is the sections of one filled-in form.</summary>
 public sealed record EarlierRound(

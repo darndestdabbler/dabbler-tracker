@@ -21,9 +21,13 @@ public interface IRevisionSynthesizer
 public sealed record RevisionRequest(
     WorkItem Item, WorkItemRevision BaseRevision, string? Reason, IReadOnlyList<RoundAnswer> Answers);
 
-/// <summary>An answer, in the words of the form, and the project roles of the person who gave it.</summary>
+/// <summary>
+/// An answer, in the words of the form, and the project roles of the person who
+/// gave it. Step is the title of the walkthrough step that the question was
+/// about; null when it was about none.
+/// </summary>
 public sealed record RoundAnswer(
-    AnswerReference Reference, IReadOnlyList<ProjectRole> Roles, string Question, string Answer);
+    AnswerReference Reference, IReadOnlyList<ProjectRole> Roles, string Question, string Answer, string? Step = null);
 
 /// <summary>The proposal; or, when it is null, why there is none.</summary>
 public sealed record RevisionSynthesis(RevisionProposal? Proposal, string? Failure);

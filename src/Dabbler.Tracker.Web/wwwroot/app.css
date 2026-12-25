@@ -157,6 +157,27 @@ html, body {
     max-width: 800px;
 }
 
+/* The steps of a walkthrough, as they are edited */
+.walkthrough-steps {
+    list-style: none;
+    padding: 0;
+}
+
+    .walkthrough-steps > li {
+        border-left: 4px solid var(--mud-palette-lines-default);
+        margin-bottom: 24px;
+        padding-left: 12px;
+    }
+
+    .walkthrough-steps img,
+    .walkthrough-steps video {
+        border: 1px solid var(--mud-palette-lines-default);
+        display: block;
+        margin-bottom: 8px;
+        max-height: 240px;
+        max-width: 100%;
+    }
+
 /* What FilePicker shows */
 .file-picker {
     border: 2px dashed var(--mud-palette-lines-inputs);

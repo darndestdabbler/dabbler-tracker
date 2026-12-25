@@ -70,7 +70,7 @@ public sealed class ApproveRevisionTests : IAsyncLifetime
         Assert.Same(request.Item.CurrentRevision, request.BaseRevision);
         var answer = Assert.Single(request.Answers);
         Assert.Equal(new AnswerReference(_assignmentIds[0], "q1"), answer.Reference);
-        Assert.Equal(("Question 1", "CSV"), (answer.Question, answer.Answer));
+        Assert.Equal(("Question 1", "CSV", "The list"), (answer.Question, answer.Answer, answer.Step));
         Assert.Equal([ProjectRole.Developer], answer.Roles);
         Assert.Equal(before, await _pm.GetStringAsync(Item));
     }
@@ -90,7 +90,7 @@ public sealed class ApproveRevisionTests : IAsyncLifetime
             proposal.Specification.Select(part => (part.Before, part.After)));
         Assert.Empty(proposal.Specification[0].Answers);
         Assert.Equal(
-            new ProposalAnswerDto("developer", "Question 1", "CSV"), Assert.Single(proposal.Specification[1].Answers));
+            new ProposalAnswerDto("developer", "Question 1", "CSV", "The list"), Assert.Single(proposal.Specification[1].Answers));
         var criterion = Assert.Single(proposal.AcceptanceCriteria);
         Assert.Equal((await GetItemAsync()).CurrentRevision.AcceptanceCriteria[0].Id, criterion.CriterionId);
     }
@@ -408,9 +408,27 @@ public sealed class ApproveRevisionTests : IAsyncLifetime
             {
                 sectionId = "questions",
                 sectionType = "standard",
-                fields = Enumerable.Range(1, 3).Select(n => new
+                fields = Enumerable.Range(1, 3).Select(object (n) => new
                 {
-                    fieldId = $"q{n}", fieldLabel = $"Question {n}", fieldType = "text", value = n == 1 ? answer : null
+                    fieldId = $"q{n}",
+                    fieldLabel = $"Question {n}",
+                    fieldType = "text",
+                    value = n == 1 ? answer : null,
+                    aboutStep = new { fieldId = "flow", stepId = "list" }
+                }).Append(new
+                {
+                    fieldId = "flow",
+                    fieldLabel = "The flow",
+                    fieldType = "walkthrough",
+                    steps = new[]
+                    {
+                        new
+                        {
+                            stepId = "list",
+                            title = "The list",
+                            image = new { src = "https://example.test/list.png", alt = "A list" }
+                        }
+                    }
                 })
             }
         }

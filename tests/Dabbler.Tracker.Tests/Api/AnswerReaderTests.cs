@@ -47,6 +47,25 @@ public sealed class AnswerReaderTests
             answers);
     }
 
+    [Fact]
+    public void Read_NamesTheStepThatAQuestionIsAbout()
+    {
+        const string definition = """
+            { "sections": [ { "fields": [
+              { "fieldId": "a", "fieldLabel": "A?", "aboutStep": { "fieldId": "new", "stepId": "list" } },
+              { "fieldId": "b", "fieldLabel": "B?", "aboutStep": { "fieldId": "new", "stepId": "gone" } },
+              { "fieldId": "old", "fieldType": "walkthrough", "steps": [ { "stepId": "list", "title": "Before" } ] },
+              { "fieldId": "new", "fieldType": "walkthrough", "steps": [
+                { "stepId": "open", "title": "Open" }, { "stepId": "list", "title": "After" } ] } ] } ] }
+            """;
+
+        var answers = AnswerReader.Read(definition, """
+            { "sections": [ { "fields": [ { "fieldId": "a", "value": "Yes" }, { "fieldId": "b", "value": "No" } ] } ] }
+            """);
+
+        Assert.Equal([new("a", "A?", "Yes", "After"), new("b", "B?", "No")], answers);
+    }
+
     [Theory]
     [InlineData("""{ "sections": [ { "fields": [ { "fieldId": "who", "value": "" }, { "fieldId": "rows", "value": null }, { "fieldId": "columns", "value": [] }, { "fieldId": "else" } ] } ] }""")]
     [InlineData("""{ "sections": [ { "fields": "x" }, 1 ] }""")]

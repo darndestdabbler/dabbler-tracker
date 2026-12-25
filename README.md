@@ -164,6 +164,10 @@ Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Wind
 
 A PM or BA can have the form of a refinement round drafted: 3 to 7 questions about the work item, each guess at an answer flagged for a person to confirm. The item page links each round that is not sent yet to a page where they draft, edit, preview and save the form, and then send it. Nobody is sent a form that a person has not reviewed there.
 
+To show mockups in the form, attach the images or recordings to the item or to a comment on it, and choose **Add a walkthrough** on that page. Pick the files, put them in order, and give each step a title, a caption if it needs one, and a text for people who cannot see it. A recording also needs an image to show before it plays. A question can be tied to a step, and the form then opens the walkthrough at that step from the question.
+
+**Draft again with AI** saves the form on the page and has new questions written in place of its own. The walkthrough stays. Claude gets the titles and captions of its steps, so that it can ask about them. A later round starts with the walkthrough of the latest earlier form that has one. Images attached to the item itself go to Claude as before, whether or not a walkthrough shows them; the files of comments do not.
+
 A step of a `walkthrough` in a form can show a file of any item of the project, or of a comment on it: write `attachment:<id>` as the `src` of its image, video or poster. Publishing or sending the form refuses a file that is not there or is of the wrong kind, and notes the SHA-256 of each. Whoever opens the form gets links to the files that work for 7 days, and new ones each time they open it. A comment cannot be deleted while a published form names one of its files. Where a file is gone all the same, the form says that it could not be loaded.
 
 People add a screen recording, MP4 or WebM, on the page for a new item and with a comment. Someone who answers a form attaches images. The files go from the browser through Web to the Api without being held in Web's memory.
@@ -177,7 +181,7 @@ The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}
 
 ### Proposed revisions and approval
 
-Once someone has answered a round, a PM or BA opens it from the item page. Claude works out what the submitted answers change in the specification and the acceptance criteria, and the page shows each change with the answers behind it. The person approves the proposal, edits it first, or records that no change is needed. Only that decision changes the item: it approves the revision and closes the round. When the item was edited while people were answering, the answers are kept and the revision is proposed again, on the newer one.
+Once someone has answered a round, a PM or BA opens it from the item page. Claude works out what the submitted answers change in the specification and the acceptance criteria, and the page shows each change with the answers behind it, and the step of the walkthrough that a question was about. The person approves the proposal, edits it first, or records that no change is needed. Only that decision changes the item: it approves the revision and closes the round. When the item was edited while people were answering, the answers are kept and the revision is proposed again, on the newer one.
 
 An item goes from Clarify to Develop only when every form of its undecided rounds is submitted, and its current revision is approved and has at least one acceptance criterion. An edit after the approval needs a new approval.
 

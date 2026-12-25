@@ -21,7 +21,7 @@
                 <ul class="item-list diff-answers" data-testid="answers">
                     @foreach (var answer in part.Answers)
                     {
-                        <li><strong>@answer.PersonName</strong> on “@answer.Question”: @answer.Answer</li>
+                        <li><strong>@answer.PersonName</strong> on “@answer.Question”@(answer.Step is null ? "" : $", about the step “{answer.Step}”"): @answer.Answer</li>
                     }
                 </ul>
             </div>

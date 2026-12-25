@@ -31,6 +31,7 @@ public sealed class ClaudeFormDrafter(HttpClient http, string? apiKey) : IFormDr
         - severalOptions: whether more than one option can be chosen.
         - guess: your best guess at the answer, for the person to confirm or correct. With options, it is the exact text of those you expect; otherwise it is one text. Leave the array empty when the work item gives you no basis for a guess.
         - required: whether the work cannot start without an answer.
+        - aboutStep: the number of the one step in walkthroughSteps that the question is about, or 0 when it is about none. The people see these steps, as images or recordings, in the form. You are given only their titles and captions, so ask what a step leaves open and do not describe what it looks like.
 
         introduction is one or two sentences that tell the people what the form is about.
         """;
@@ -48,14 +49,15 @@ public sealed class ClaudeFormDrafter(HttpClient http, string? apiKey) : IFormDr
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["text", "help", "options", "severalOptions", "guess", "required"],
+                    "required": ["text", "help", "options", "severalOptions", "guess", "required", "aboutStep"],
                     "properties": {
                       "text": { "type": "string" },
                       "help": { "type": "string" },
                       "options": { "type": "array", "items": { "type": "string" } },
                       "severalOptions": { "type": "boolean" },
                       "guess": { "type": "array", "items": { "type": "string" } },
-                      "required": { "type": "boolean" }
+                      "required": { "type": "boolean" },
+                      "aboutStep": { "type": "integer" }
                     }
                   }
                 }
@@ -70,7 +72,7 @@ public sealed class ClaudeFormDrafter(HttpClient http, string? apiKey) : IFormDr
             apiKey,
             Instructions,
             "Read the work item and write the form's questions.",
-            "Reads the work item, the earlier rounds of questions about it with their answers, and the attached files.",
+            "Reads the work item, the earlier rounds of questions about it with their answers, the steps of the walkthrough in the form, and the attached files.",
             Describe(request),
             AnswerSchema,
             ct);
@@ -126,31 +128,52 @@ public sealed class ClaudeFormDrafter(HttpClient http, string? apiKey) : IFormDr
                 WhyThisRound = request.Reason,
                 RolesOfThePeopleToAsk = request.RecipientRoles,
                 request.EarlierRounds,
+                WalkthroughSteps = StepsOf(request).Select((step, index) => new
+                {
+                    Step = index + 1,
+                    Title = Text(step.Step, "title"),
+                    Caption = Text(step.Step, "caption")
+                }),
                 Files = files
             },
             ClaudeRequest.Json);
         return [new BetaTextBlockParam { Text = data }, .. images];
     }
 
-    private static JsonElement CreateForm(FormDraftRequest request, Answer answer) => JsonSerializer.SerializeToElement(
-        new
-        {
-            FormTitle = $"{request.Item.Key}: {request.Item.Title}",
-            FormDescription = answer.Introduction,
-            Sections = new[]
-            {
-                new
-                {
-                    SectionId = "questions",
-                    SectionTitle = "Questions",
-                    SectionType = "standard",
-                    Fields = answer.Questions.Select(CreateField)
-                }
-            }
-        },
-        ClaudeRequest.Json);
+    /// <summary>The steps of all the walkthroughs, in the order in which the model has them numbered.</summary>
+    private static List<(string? FieldId, JsonElement Step)> StepsOf(FormDraftRequest request) =>
+        request.Walkthroughs.SelectMany(
+            walkthrough => walkthrough.GetProperty("steps").EnumerateArray(),
+            (walkthrough, step) => (Text(walkthrough, "fieldId"), step)).ToList();
 
-    private static object CreateField(Question question, int index)
+    private static string? Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static JsonElement CreateForm(FormDraftRequest request, Answer answer)
+    {
+        var steps = StepsOf(request);
+        return JsonSerializer.SerializeToElement(
+            new
+            {
+                FormTitle = $"{request.Item.Key}: {request.Item.Title}",
+                FormDescription = answer.Introduction,
+                Sections = new[]
+                {
+                    new
+                    {
+                        SectionId = "questions",
+                        SectionTitle = "Questions",
+                        SectionType = "standard",
+                        Fields = request.Walkthroughs.Cast<object>()
+                            .Concat(answer.Questions.Select((question, index) => CreateField(question, index, steps)))
+                    }
+                }
+            },
+            ClaudeRequest.Json);
+    }
+
+    private static object CreateField(
+        Question question, int index, IReadOnlyList<(string? FieldId, JsonElement Step)> steps)
     {
         var options = question.Options.Where(o => !string.IsNullOrWhiteSpace(o)).Distinct().ToList();
         var guesses = question.Guess
@@ -167,7 +190,15 @@ public sealed class ClaudeFormDrafter(HttpClient http, string? apiKey) : IFormDr
             question.Required,
             Options = options.Count == 0 ? null : options.Select(o => new { Value = o, Label = o }),
             Value = guesses.Count == 0 ? null : several ? guesses : (object)guesses[0],
-            RequiresHumanReview = guesses.Count == 0 ? (bool?)null : true
+            RequiresHumanReview = guesses.Count == 0 ? (bool?)null : true,
+            // A number that is no step's leaves the question about none.
+            AboutStep = question.AboutStep >= 1 && question.AboutStep <= steps.Count
+                ? new
+                {
+                    steps[question.AboutStep - 1].FieldId,
+                    StepId = Text(steps[question.AboutStep - 1].Step, "stepId")
+                }
+                : null
         };
     }
 
@@ -179,5 +210,6 @@ public sealed class ClaudeFormDrafter(HttpClient http, string? apiKey) : IFormDr
         IReadOnlyList<string> Options,
         bool SeveralOptions,
         IReadOnlyList<string> Guess,
-        bool Required);
+        bool Required,
+        int AboutStep);
 }

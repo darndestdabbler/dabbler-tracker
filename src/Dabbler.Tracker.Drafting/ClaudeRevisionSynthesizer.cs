@@ -16,6 +16,8 @@ public sealed class ClaudeRevisionSynthesizer(HttpClient http, string? apiKey) :
 
         Change only what an answer calls for, and leave everything else as it is. An answer that confirms what is already written changes nothing. Add an acceptance criterion where an answer settles something that can be checked. Write in the language and the style of the work item, in Markdown for the specification, and state what is wanted without mentioning the questions or the people.
 
+        An answer with a step is about the step with that title in a series of images or recordings, such as mockups, that the people saw. You cannot see it: read the answer as being about that step only, and say in the note where the answer cannot be understood without it.
+
         specificationChanges, in the order of the lines and without overlap:
         - line: the number of the first line to replace. To insert without replacing, the number of the line to insert before, or one more than the last line to add at the end.
         - removedLines: how many lines are replaced, or 0 to insert.
@@ -126,6 +128,7 @@ public sealed class ClaudeRevisionSynthesizer(HttpClient http, string? apiKey) :
                     Number = index + 1,
                     Person = people.IndexOf(answer.Reference.AssignmentId) + 1,
                     answer.Roles,
+                    answer.Step,
                     answer.Question,
                     answer.Answer
                 })

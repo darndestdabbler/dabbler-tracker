@@ -28,8 +28,11 @@ public record RevisionProposalDto(
 public record ProposedPartDto(
     string? Before, string? After, IReadOnlyList<ProposalAnswerDto> Answers, Guid? CriterionId = null);
 
-/// <summary>One person's answer to one question of the round's form.</summary>
-public record ProposalAnswerDto(string PersonName, string Question, string Answer);
+/// <summary>
+/// One person's answer to one question of the round's form. Step is the title of
+/// the walkthrough step that the question was about; null when it was about none.
+/// </summary>
+public record ProposalAnswerDto(string PersonName, string Question, string Answer, string? Step = null);
 
 /// <summary>
 /// Approves a revision in a round: the proposal, or what the person made of it.

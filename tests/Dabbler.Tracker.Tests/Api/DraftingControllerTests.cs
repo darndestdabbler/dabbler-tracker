@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Drafting;
@@ -90,6 +91,29 @@ public sealed class DraftingControllerTests : IAsyncLifetime
         var file = Assert.Single(request.Files);
         Assert.Equal(("item.png", "image/png"), (file.FileName, file.ContentType));
         Assert.Equal(Png, file.Content);
+        Assert.Empty(request.Walkthroughs);
+    }
+
+    [Fact]
+    public async Task Draft_GivesTheDrafterTheWalkthroughOfTheDraft_OrElseOfTheLatestEarlierForm()
+    {
+        _api.Drafter.Draft = new FormDraft(Form("By AI"), null);
+        AnswerFirstRound(submitted: true);
+        _api.Business(db =>
+        {
+            var version = db.FormVersions.IgnoreQueryFilters().Single();
+            db.Entry(version).Property(v => v.DefinitionJson).CurrentValue = FormWithWalkthrough("Earlier").GetRawText();
+            return db.SaveChanges();
+        });
+        await OpenRoundAsync();
+
+        AssertStatus(HttpStatusCode.OK, await _pm.PostAsync(DraftOf(2), null));
+        AssertStatus(HttpStatusCode.OK, await SubmitAsync(_pm, 2, FormWithWalkthrough("Newer")));
+        AssertStatus(HttpStatusCode.OK, await _pm.PostAsync(DraftOf(2), null));
+
+        Assert.Equal(
+            ["Earlier", "Newer"],
+            _api.Drafter.Requests.Select(r => Assert.Single(r.Walkthroughs).GetProperty("fieldLabel").GetString()));
     }
 
     [Fact]
@@ -310,6 +334,16 @@ public sealed class DraftingControllerTests : IAsyncLifetime
             }
         }
     });
+
+    private static JsonElement FormWithWalkthrough(string label)
+    {
+        var form = JsonNode.Parse(Form("With a walkthrough").GetRawText())!;
+        form["sections"]![0]!["fields"]!.AsArray().Add(JsonNode.Parse($$"""
+            { "fieldId": "flow", "fieldLabel": "{{label}}", "fieldType": "walkthrough",
+              "steps": [ { "stepId": "list", "title": "The list", "image": { "src": "attachment:1", "alt": "A list" } } ] }
+            """));
+        return JsonSerializer.SerializeToElement(form);
+    }
 
     private static async Task<string?> DetailAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail;

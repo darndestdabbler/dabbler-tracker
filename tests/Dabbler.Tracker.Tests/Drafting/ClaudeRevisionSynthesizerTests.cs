@@ -19,7 +19,7 @@ public sealed class ClaudeRevisionSynthesizerTests : IDisposable
     private static readonly RoundAnswer[] Answers =
     [
         new(new(21, "q1"), [ProjectRole.BA], "Which format?", "CSV"),
-        new(new(21, "q2"), [ProjectRole.BA], "How often?", "On demand"),
+        new(new(21, "q2"), [ProjectRole.BA], "How often?", "On demand", "The export dialog"),
         new(new(22, "q1"), [], "Which format?", Injection)
     ];
 
@@ -137,8 +137,10 @@ public sealed class ClaudeRevisionSynthesizerTests : IDisposable
         Assert.Equal("Scope is unclear", data.GetProperty("whyTheyWereAsked").GetString());
         var answers = data.GetProperty("answers");
         Assert.Equal(
-            """{"number":2,"person":1,"roles":["BA"],"question":"How often?","answer":"On demand"}""",
+            """{"number":2,"person":1,"roles":["BA"],"step":"The export dialog","question":"How often?","answer":"On demand"}""",
             answers[1].GetRawText());
+        Assert.False(answers[0].TryGetProperty("step", out _));
+        Assert.DoesNotContain("The export dialog", sent.GetProperty("system").GetRawText());
         Assert.Equal(2, answers[2].GetProperty("person").GetInt32());
         Assert.Equal(Injection, answers[2].GetProperty("answer").GetString());
     }

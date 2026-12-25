@@ -75,6 +75,18 @@ public sealed class ProposedRevisionPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void AnAnswerAboutAStep_NamesTheStep()
+    {
+        Propose(Proposal with { Specification = [new(null, "On demand", [Csv with { Step = "The <list>" }])] });
+
+        var page = RenderPage();
+
+        Assert.Equal(
+            "Bob on “Which format?”, about the step “The <list>”: CSV <b>only</b>",
+            page.Find("[data-testid=specification] [data-testid=answers] li").TextContent);
+    }
+
+    [Fact]
     public async Task Approve_SendsWhatIsShown_OnceConfirmed_AndShowsTheDecision()
     {
         var page = RenderPage();

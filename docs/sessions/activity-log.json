@@ -390,6 +390,13 @@
       "dateTime": "2026-12-25T13:18:56.235000-05:00",
       "task": "Let a person add a screen recording in Web, and keep the files that a published form shows. The Api gains an address that says the largest image and the largest recording it takes, which needs Web's key alone, because a form link's session asks too. FilePicker asks for them and says them, takes MP4 and WebM where its page allows them (the intake page and the comment form, and not a form's respondent), and sends every chosen file straight from the browser through TrackerApiClient to the Api as a stream, with its progress shown and a way to cancel; so no file is held whole in Web's memory. A Playwright test makes a real WebM recording, adds it to a comment, publishes a form whose walkthrough shows it, plays it in the hosted renderer and moves to a later point. Deleting a comment is refused with 409 while a published form version names one of its attachments. Deleting a person's data is not held up by that, and a form that names a file that is no longer there says that it could not be loaded.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 44,
+      "dateTime": "2026-12-25T16:32:26.607000-05:00",
+      "task": "Put mockups in a Clarify form. On the page where a PM or BA reviews a draft form, add a walkthrough built from the images and recordings of the item and of its comments: pick them, order them, and give each step its title, caption and alt or description (a recording also gets the poster image that the form format requires). QuestionEditor lets a question be tied to a step. IFormDrafter gets the walkthrough the item already has, from the round's own draft or else from the form of its latest earlier Clarify round, sends the model the titles and captions only, as untrusted data, and keeps the walkthrough in the new draft so that a drafted question may name a step in aboutStep. The review page can have the form drafted again, so that a walkthrough added there is used in the same round. The synthesizer is told the step that each answer is about, and the proposed revision names that step beside the answer behind a change.",
+      "releasable": false
     }
   ]
 }
