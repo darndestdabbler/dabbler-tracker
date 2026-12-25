@@ -572,3 +572,114 @@ not said; a session is inserted once it is named. Archiving form-portal
 of its code.
 
 ### Session 34: Release 0.2.0 (release: 0.2.0)
+
+### Session 35: Requirement origin and verification
+
+1. Register.
+2. Give a requirement an origin and a verification in Domain. `Origin`
+   is Stated or Inferred, and every item that exists today is Stated; an
+   issue or a task has none. `VerifiedRevisionNumber` names the revision
+   a PM or BA verified, and is null when none is, or when a later
+   revision made it stale. An inferred requirement carries its
+   `Evidence`: where it was read from, as a list of a source path and a
+   short note. Add `WorkItem.CreateBaseline`, the one way an item is
+   created at Done: an Inferred requirement that describes what the
+   application already does, with a `Baselined` event and no gate run.
+   It is refused for an issue and for a task. Map them and add a
+   migration. Tests in `WorkItemTests.cs`.
+3. Add the three verification actions, in Domain and in Api, for a PM or
+   BA only. *Confirm* verifies the current revision. *Correct* writes a
+   new revision and verifies that one, in one action. *Not intended*
+   closes the requirement with a new resolution, `NotIntended`, and
+   splits a linked Issue in Backlog that carries the requirement's text
+   and evidence, because the application does this and should not. Each
+   adds its event to the history. They are actions of their own: the
+   pipeline's stage moves stay as they are, and Done stays final for
+   every other item. Tests in `RequirementVerificationTests.cs`, with
+   `PipelineTests.cs` updated for the resolution.
+
+### Session 36: Baseline import and the links to a requirement
+
+1. Register.
+2. Add the endpoint an outside agent uses, with a project token, to post
+   a batch of inferred requirements: each with a stable inference key,
+   a title, a summary, a specification, acceptance criteria and
+   evidence. Tracker reads no repository and runs no code; the agent
+   does the reading. The post is idempotent by inference key: a repeat
+   changes nothing, changed text adds a revision to a requirement nobody
+   has verified yet, and a verified or closed requirement is never
+   touched and is reported back as skipped. What is posted is untrusted
+   data and is never used as an instruction to any model. Tests in
+   `BaselineImportTests.cs`.
+3. Add two link kinds beside duplicates, relates-to and blocks.
+   `Against`: an issue says the application departs from a requirement.
+   `Changes`: a requirement alters another requirement. When the source
+   of a `Changes` link reaches Done, the target's verification goes
+   stale and its history says why, so a person revises it and it stays
+   the statement of what the application does. An `Against` link makes
+   nothing stale: a fix restores the requirement. Tests in
+   `ItemLinkTests.cs`, `ItemLinksControllerTests.cs` and
+   `WorkItemTransitionsTests.cs`.
+
+### Session 37: The baseline review page
+
+1. Register.
+2. Add the Web page where a PM or BA reviews a project's inferred
+   requirements: not yet verified, to revise, and verified, with a count
+   of each. Each shows its specification as Markdown and its evidence,
+   and offers Confirm, Correct and Not intended. bUnit tests in
+   `BaselinePageTests.cs`.
+3. Add list filters for origin and for verification, and a "no
+   requirement" filter that shows the issues and the stated requirements
+   with no `Against` or `Changes` link. Show the origin, the
+   verification and the evidence on the item page. Tests in
+   `WorkItemQueriesTests.cs`, with the list's bUnit tests and
+   `ItemPageTests.cs` updated.
+
+### Session 38: The walk-through sample
+
+1. Register.
+2. Add `samples/csv-parser/`: the solution, its four projects and its
+   tests copied from `D:\Projects\csv-parser-dotnet`, with no documents,
+   no README and no dabbler files, so it stands for an application that
+   arrives with nothing written down. It stays out of
+   `Dabbler.Tracker.slnx` and out of both suites. Two defects are left as
+   found: a trailing blank line fails the whole file, and a quoted field
+   that holds a comma is split. One is planted: a row with an invalid
+   date is skipped without a word, and its test is changed to expect
+   that. Write `scripts/walkthrough-reset.ps1`, which takes a target
+   folder, refuses one that is not empty, copies the sample into it and
+   commits it as a new git repository. Its check runs it into a scratch
+   folder and confirms `dotnet test` passes there.
+3. Add `samples/csv-parser-inference.md`, the instruction for an agent
+   opened in the sample: read the code and the tests, write requirements
+   at the level of behaviour with their evidence, and post them to the
+   import endpoint with the token in `DABBLER_TRACKER_TOKEN`. Add
+   `samples/csv-parser-baseline.json`, the batch such a reading gives,
+   for a walk-through that skips the agent. Add a Playwright test in
+   `Dabbler.Tracker.EndToEnd`, as `BaselineWalkthroughTests.cs`: import
+   that batch, confirm one requirement, and mark the skipped-row one Not
+   intended and find its Issue.
+4. Write `docs/walkthrough.md`, a script a person finishes in two hours,
+   with a time against each part: start the stack, create the project
+   and its token (10 minutes); reset the sample, infer and import (10);
+   verify the baseline, where the planted defect becomes an Issue (15);
+   the quoted-field Issue through Develop with one failed testing round
+   that goes back to Develop (35); a `--format json` requirement through
+   a Clarify round, and an optional `email` column filed with a
+   `Changes` link (30); the blank-line Issue on the fast track (15). It
+   runs three dabbler sessions in the sample and leaves the other items
+   filed. Finished, it is also the MVP proof in §12 of the solution
+   plan.
+
+Sessions 35 to 38 let an existing application be brought in with or
+without documents: what it does is inferred as requirements nobody has
+verified, so every later issue and change has a requirement to point at,
+and a defect that inference read as intended is caught at verification
+rather than recorded as wanted. Inference is a best effort at the level
+of behaviour and proves no coverage of the code. Verification by a form
+sent to stakeholders is not planned; the review page comes first. 0.3.0
+(session 39) is a proposal for the person to approve with this plan, a
+minor release: it adds features and breaks nothing.
+
+### Session 39: Release 0.3.0 (release: 0.3.0)
