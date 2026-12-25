@@ -30,6 +30,10 @@ public class AttachmentsController(
     private const string ResponseAttachments =
         ApiRoutes.FormAssignments + "/{assignmentId:int}/response/attachments";
 
+    /// <summary>How large a file may be, for Web to say before anyone sends one.</summary>
+    [HttpGet(ApiRoutes.AttachmentLimits)]
+    public AttachmentLimitsDto Limits() => new(options.Value.MaxImageBytes, options.Value.MaxRecordingBytes);
+
     /// <summary>The item's own files, first to last, without those of its comments.</summary>
     [HttpGet(ItemAttachments)]
     public async Task<ActionResult<IReadOnlyList<AttachmentDto>>> ListForItem(

@@ -116,13 +116,15 @@ app.UseMiddleware<InternalUserMiddleware>(internalApiKey);
 
 // Every other request is refused, but for the health probe, and for the links
 // that work without signing in, to a form and to a file: those need the key
-// alone, whoever is signed in when the link is opened.
+// alone, whoever is signed in when the link is opened. So does the size of the
+// largest file, which a session that a form link opened asks for too.
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
     if (path.StartsWithSegments("/_health")
         || ((path.StartsWithSegments("/" + ApiRoutes.FormLinks)
-                || path.StartsWithSegments("/" + ApiRoutes.AttachmentLinks))
+                || path.StartsWithSegments("/" + ApiRoutes.AttachmentLinks)
+                || path.StartsWithSegments("/" + ApiRoutes.AttachmentLimits))
             && HasInternalApiKey(context.Request)))
     {
         await next(context);

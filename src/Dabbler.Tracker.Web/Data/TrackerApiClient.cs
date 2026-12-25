@@ -29,11 +29,21 @@ public sealed class TrackerApiClient(IHttpClientFactory httpClientFactory)
         using var response = await SendCoreAsync(method, url, ToJson(body));
     }
 
-    /// <summary>Adds a file to the item or the response whose attachments are at the address.</summary>
-    public async Task<AttachmentDto> SendFileAsync(string url, string fileName, byte[] content)
+    /// <summary>
+    /// Adds a file to the item, the comment or the response whose attachments
+    /// are at the address, without holding it whole in memory. It may take as
+    /// long as it takes: the person can cancel it, which is a failure too.
+    /// </summary>
+    /// <param name="onProgress">Told, on any thread, how many bytes were sent so far.</param>
+    public async Task<AttachmentDto> SendFileAsync(
+        string url, string fileName, Stream content, Action<long>? onProgress, CancellationToken ct)
     {
-        var form = new MultipartFormDataContent { { new ByteArrayContent(content), "file", fileName } };
-        using var response = await SendCoreAsync(HttpMethod.Post, url, form);
+        var form = new MultipartFormDataContent { { new StreamedFileContent(content, onProgress), "file", fileName } };
+        using var response = await SendCoreAsync(
+            new HttpRequestMessage(HttpMethod.Post, url) { Content = form },
+            HttpCompletionOption.ResponseContentRead,
+            ct,
+            Timeout.InfiniteTimeSpan);
         return (await response.Content.ReadFromJsonAsync<AttachmentDto>())!;
     }
 
@@ -63,15 +73,21 @@ public sealed class TrackerApiClient(IHttpClientFactory httpClientFactory)
             CancellationToken.None);
 
     private async Task<HttpResponseMessage> SendCoreAsync(
-        HttpRequestMessage request, HttpCompletionOption completion, CancellationToken ct)
+        HttpRequestMessage request, HttpCompletionOption completion, CancellationToken ct, TimeSpan? timeout = null)
     {
+        var client = httpClientFactory.CreateClient("TrackerApi");
+        client.Timeout = timeout ?? client.Timeout;
         HttpResponseMessage response;
         try
         {
             using (request)
             {
-                response = await httpClientFactory.CreateClient("TrackerApi").SendAsync(request, completion, ct);
+                response = await client.SendAsync(request, completion, ct);
             }
+        }
+        catch (Exception) when (ct.IsCancellationRequested)
+        {
+            throw new TrackerApiException("This was cancelled.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {

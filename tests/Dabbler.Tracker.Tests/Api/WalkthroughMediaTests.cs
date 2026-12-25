@@ -181,6 +181,18 @@ public sealed class WalkthroughMediaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AFileThatIsGone_GetsALinkThatOpensNothing()
+    {
+        await AssertOkAsync(await PublishAsync(Form(Image(_image.Id), Video(_recording.Id, _image.Id))));
+        _api.Business(db => db.Attachments.IgnoreQueryFilters().Where(a => a.Id == _recording.Id).ExecuteDelete());
+
+        var steps = StepsOf(await AssignedFormAsync());
+
+        await AssertOpensNothingAsync(steps[1]!["video"]!, _recording.Id);
+        Assert.Equal(Png, await OpenAsync(steps[0]!["image"]!));
+    }
+
+    [Fact]
     public async Task ALink_IsAbsolute_WhereWebIsAtAnHttpsAddress()
     {
         _api.Services.GetRequiredService<IOptions<FormLinkOptions>>().Value.WebBaseUrl = "https://tracker.example.test/";
@@ -214,8 +226,8 @@ public sealed class WalkthroughMediaTests : IAsyncLifetime
 
         var steps = StepsOf(await PreviewAsync(ClarifyForm(Image(inB.Id), Image(inOther.Id))));
 
-        Assert.Equal($"attachment:{inB.Id}", steps[0]!["image"]!["src"]!.ToString());
-        Assert.Equal($"attachment:{inOther.Id}", steps[1]!["image"]!["src"]!.ToString());
+        await AssertOpensNothingAsync(steps[0]!["image"]!, inB.Id);
+        await AssertOpensNothingAsync(steps[1]!["image"]!, inOther.Id);
     }
 
     [Fact]
@@ -256,6 +268,13 @@ public sealed class WalkthroughMediaTests : IAsyncLifetime
         var src = medium["src"]!.ToString();
         Assert.StartsWith("/attachment-links/", src);
         return _pm.GetByteArrayAsync($"api{src}");
+    }
+
+    /// <summary>The renderer takes the address, and the Api has no file there.</summary>
+    private async Task AssertOpensNothingAsync(JsonNode medium, int id)
+    {
+        Assert.Equal($"/attachment-links/{id}", medium["src"]!.ToString());
+        Assert.Equal(HttpStatusCode.NotFound, (await _pm.GetAsync($"api/attachment-links/{id}")).StatusCode);
     }
 
     private static JsonObject Image(int id) => new()

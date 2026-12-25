@@ -105,6 +105,20 @@ public sealed class IntakePageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void ARecording_IsAttachedLikeAnyFile()
+    {
+        var page = RenderPage();
+        page.Find("#title").Input("Export fails");
+        page.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("one", "run.webm", contentType: "video/webm"));
+
+        page.Find("form").Submit();
+
+        page.WaitForAssertion(() => Assert.Contains("filename=run.webm", Sent[^1]));
+        Assert.EndsWith("/projects/7/items/3", Address);
+    }
+
+    [Fact]
     public void AFileThatWasRemoved_IsNotAttached()
     {
         var page = RenderPage();
@@ -161,7 +175,7 @@ public sealed class IntakePageTests : BunitContext, IAsyncLifetime
         var page = RenderPage();
 
         page.FindComponent<InputFile>().UploadFiles(
-            InputFileContent.CreateFromBinary(new byte[AttachmentDto.MaxByteSize + 1], "large.png"));
+            InputFileContent.CreateFromBinary(new byte[FakeTrackerApi.Limits.MaxImageBytes + 1], "large.png"));
 
         page.WaitForAssertion(() => Assert.Equal("large.png is larger than 10.0 MB.", Text(page, "error")));
         Assert.Empty(page.FindAll("[data-testid=files]"));

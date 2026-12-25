@@ -41,7 +41,7 @@
             </MudSelect>
         }
 
-        <FilePicker @bind-Files="_files" @bind-Busy="_busy" @bind-Error="_error" />
+        <FilePicker @ref="_picker" @bind-Files="_files" Busy="_busy" @bind-Error="_error" AllowRecordings="true" />
 
         <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
                    Disabled="@(_busy || string.IsNullOrWhiteSpace(_text))">@Submit</MudButton>
@@ -65,6 +65,7 @@
     private MudTextField<string>? _textField;
     private string _text = "";
     private int? _askedUserId;
+    private FilePicker? _picker;
     private List<FilePicker.ChosenFile> _files = [];
     private string? _error;
     private bool _busy;
@@ -103,8 +104,7 @@
                 _text, Question is null ? _askedUserId : null, Question?.Comment!.Id))).Id;
             while (_files.Count > 0)
             {
-                await Api.SendFileAsync($"{commentsUrl}/{_addedId}/attachments", _files[0].Name, _files[0].Content);
-                _files.RemoveAt(0);
+                await _picker!.SendNextAsync($"{commentsUrl}/{_addedId}/attachments");
             }
 
             (_addedId, _text, _askedUserId) = (null, "", null);

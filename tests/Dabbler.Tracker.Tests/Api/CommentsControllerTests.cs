@@ -1,11 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared.Attachments;
+using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using WorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
 
 namespace Dabbler.Tracker.Tests.Api;
@@ -106,6 +110,46 @@ public sealed class CommentsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_IsRefused_WhileAPublishedFormShowsAFileOfTheComment()
+    {
+        var item = await CreateItemAsync(_pm, _api.ProjectA);
+        var shown = await AddAsync(_developer, item, "See the picture");
+        var other = await AddAsync(_developer, item, "And this one");
+        var file = await ReadAsync<AttachmentDto>(await AttachAsync(_developer, item, shown));
+        await AttachAsync(_developer, item, other);
+        await PublishAsync(FormThatShows(file.Id));
+
+        var refusal = await _developer.DeleteAsync($"{item}/comments/{shown}");
+
+        AssertStatus(HttpStatusCode.Conflict, refusal);
+        Assert.Equal(
+            "A published form shows a file of this comment, so the comment cannot be deleted.",
+            (await refusal.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+        Assert.Equal(2, _api.StoredFiles().Count);
+        AssertStatus(HttpStatusCode.NoContent, await _developer.DeleteAsync($"{item}/comments/{other}"));
+        Assert.Equal(Png, await _pm.GetByteArrayAsync($"{item}/attachments/{file.Id}"));
+    }
+
+    [Fact]
+    public async Task Delete_IsNotRefused_WhileOnlyADraftFormShowsAFileOfTheComment()
+    {
+        var item = await CreateItemAsync(_pm, _api.ProjectA);
+        var id = await AddAsync(_developer, item, "See the picture");
+        var file = await ReadAsync<AttachmentDto>(await AttachAsync(_developer, item, id));
+        var rowVersion = (await _pm.GetFromJsonAsync<WorkItemDto>(item))!.RowVersion;
+        (await _pm.PostAsJsonAsync($"{item}/transition", new TransitionWorkItemRequest(
+            rowVersion, WorkItemStage.Clarify, null, "Decided"))).EnsureSuccessStatusCode();
+        (await _pm.PostAsJsonAsync($"{item}/rounds", new RequestClarificationRequest(
+            [TrackerApiFactory.Developer], null))).EnsureSuccessStatusCode();
+        (await _pm.PutAsJsonAsync(
+            $"{item}/rounds/1/draft", new SubmitFormDraftRequest(FormThatShows(file.Id)))).EnsureSuccessStatusCode();
+
+        AssertStatus(HttpStatusCode.NoContent, await _developer.DeleteAsync($"{item}/comments/{id}"));
+
+        Assert.Empty(_api.StoredFiles());
+    }
+
+    [Fact]
     public async Task ACommentsFile_IsDownloadedFromItsItem_AndIsNotAmongTheItemsOwn()
     {
         var item = await CreateItemAsync(_pm, _api.ProjectA);
@@ -190,6 +234,27 @@ public sealed class CommentsControllerTests : IDisposable
         using var form = new MultipartFormDataContent { { new ByteArrayContent(Png), "file", "screen.png" } };
         return await client.PostAsync($"{item}/comments/{id}/attachments", form);
     }
+
+    private async Task PublishAsync(JsonElement definition)
+    {
+        var forms = $"api/projects/{_api.ProjectA.Id}/forms";
+        var form = await ReadAsync<FormDto>(await _pm.PostAsJsonAsync(forms, new CreateFormRequest("Export")));
+        await ReadAsync<FormVersionDto>(await _pm.PostAsJsonAsync(
+            $"{forms}/{form.Id}/versions", new PublishFormVersionRequest(FormPurpose.Clarify, definition)));
+    }
+
+    /// <summary>A form whose walkthrough shows the image.</summary>
+    private static JsonElement FormThatShows(int attachmentId) => JsonElement.Parse($$"""
+        {
+          "formTitle": "Export",
+          "sections": [ { "sectionId": "main", "sectionType": "standard", "fields": [
+            { "fieldId": "tour", "fieldLabel": "How it works", "fieldType": "walkthrough", "steps": [
+              { "stepId": "s1", "title": "The list", "image": { "src": "attachment:{{attachmentId}}", "alt": "The list" } } ] },
+            { "fieldId": "q1", "fieldLabel": "Question 1?", "fieldType": "text" },
+            { "fieldId": "q2", "fieldLabel": "Question 2?", "fieldType": "text" },
+            { "fieldId": "q3", "fieldLabel": "Question 3?", "fieldType": "text" } ] } ]
+        }
+        """);
 
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
     {

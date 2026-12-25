@@ -180,6 +180,14 @@ html, body {
         overflow-wrap: anywhere;
     }
 
+    .file-picker .file-progress {
+        align-items: center;
+        display: flex;
+        gap: 12px;
+        max-width: 480px;
+        white-space: nowrap;
+    }
+
 /* What MarkdownRenderer shows */
 .markdown-body {
     line-height: 1.6;

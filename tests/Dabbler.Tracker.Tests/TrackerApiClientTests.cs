@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Projects;
 using Dabbler.Tracker.Web.Data;
@@ -51,12 +52,63 @@ public sealed class TrackerApiClientTests
     {
         _api.Answer("POST api/projects/7/items/1/attachments", new AttachmentDto(4, "a.json", "application/json", 2, "x"));
 
-        var added = await _client.SendFileAsync("api/projects/7/items/1/attachments", "a.json", "{}"u8.ToArray());
+        using var file = new MemoryStream("{}"u8.ToArray());
+
+        var added = await _client.SendFileAsync(
+            "api/projects/7/items/1/attachments", "a.json", file, null, CancellationToken.None);
 
         Assert.Equal(4, added.Id);
         var request = Assert.Single(_api.Requests);
         Assert.Contains("name=file; filename=a.json", request);
         Assert.Contains("{}", request);
+    }
+
+    [Fact]
+    public async Task SendFileAsync_SendsEachPartAsItIsRead_WithTheLengthAheadOfIt()
+    {
+        const int size = 5 * 1024 * 1024;
+        var api = new ReadingApi();
+        var progress = new List<long>();
+        // How far the Api is behind what was read, at most.
+        var held = 0L;
+        using var file = new GeneratedFile(size, read => held = Math.Max(held, read - api.Received));
+
+        await new TrackerApiClient(api).SendFileAsync("api/files", "run.webm", file, progress.Add, CancellationToken.None);
+
+        Assert.InRange(held, 1, 256 * 1024);
+        Assert.InRange(api.Received, size, size + 1024);
+        Assert.Equal(api.Received, api.AnnouncedLength);
+        Assert.Equal(size, progress[^1]);
+        Assert.True(progress.Count > 10);
+        Assert.Equal(progress.Order(), progress);
+        Assert.Equal(Timeout.InfiniteTimeSpan, api.Client!.Timeout);
+    }
+
+    [Fact]
+    public async Task SendFileAsync_StopsOnceItIsCancelled()
+    {
+        using var cancel = new CancellationTokenSource();
+        using var file = new GeneratedFile(5 * 1024 * 1024, read =>
+        {
+            if (read > 1024 * 1024) cancel.Cancel();
+        });
+
+        var failure = await Assert.ThrowsAsync<TrackerApiException>(() => new TrackerApiClient(new ReadingApi())
+            .SendFileAsync("api/files", "run.webm", file, null, cancel.Token));
+
+        Assert.Equal("This was cancelled.", failure.Message);
+        Assert.InRange(file.Position, 1, 2 * 1024 * 1024);
+    }
+
+    [Fact]
+    public async Task SendFileAsync_OfAFileThatCannotBeRead_SaysSo()
+    {
+        using var file = new GeneratedFile(1024, _ => throw new InvalidOperationException("Gone."));
+
+        var failure = await Assert.ThrowsAsync<TrackerApiException>(
+            () => _client.SendFileAsync("api/files", "run.webm", file, null, CancellationToken.None));
+
+        Assert.Equal("The file could not be read. Remove it and choose it again.", failure.Message);
     }
 
     [Fact]
@@ -133,4 +185,79 @@ public sealed class TrackerApiClientTests
     private async Task<string> FailureAsync() =>
         (await Assert.ThrowsAsync<TrackerApiException>(
             () => _client.GetAsync<List<ProjectDto>>("api/projects"))).Message;
+
+    /// <summary>Counts what it is sent, as it arrives, and keeps none of it.</summary>
+    private sealed class ReadingApi : HttpMessageHandler, IHttpClientFactory
+    {
+        private readonly CountingStream _received = new();
+
+        public long Received => _received.Count;
+
+        public long? AnnouncedLength { get; private set; }
+
+        public HttpClient? Client { get; private set; }
+
+        public HttpClient CreateClient(string name) =>
+            Client = new(this, disposeHandler: false) { BaseAddress = new Uri("http://api.test/") };
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            AnnouncedLength = request.Content!.Headers.ContentLength;
+            await request.Content.CopyToAsync(_received, ct);
+            return new() { Content = JsonContent.Create(new AttachmentDto(1, "run.webm", "video/webm", 1, "")) };
+        }
+
+        private sealed class CountingStream : MemoryStream
+        {
+            public long Count { get; private set; }
+
+            public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default)
+            {
+                Count += buffer.Length;
+                return ValueTask.CompletedTask;
+            }
+
+            // What the form writes around the file comes these ways.
+            public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken ct)
+            {
+                Count += count;
+                return Task.CompletedTask;
+            }
+
+            public override void Write(byte[] buffer, int offset, int count) => Count += count;
+
+            public override void Write(ReadOnlySpan<byte> buffer) => Count += buffer.Length;
+        }
+    }
+
+    /// <summary>A file of zeros, which can be read once, as one in the browser. Each read is told how far it goes.</summary>
+    private sealed class GeneratedFile(long length, Action<long> onRead) : Stream
+    {
+        private long _position;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => length;
+
+        public override long Position { get => _position; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = (int)Math.Min(count, length - _position);
+            onRead(_position += read);
+            return read;
+        }
+
+        public override void Flush() => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
 }

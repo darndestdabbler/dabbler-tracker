@@ -54,9 +54,10 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 40 | Approve in Backlog, and projects without a PM | no | 2026-12-25 |
 | 41 | Pin renderer 1.3.0 and accept a walkthrough | no | 2026-12-25 |
 | 42 | Walkthrough media from attachments | no | 2026-12-25 |
-| 43 | Mockups in a Clarify form | — | not declared |
-| 44 | Run evidence and the analyst's check | — | not declared |
-| 45 | Release 0.4.0 (release: 0.4.0) | — | not declared |
+| 43 | Recordings in Web, and the files a published form shows | no | 2026-12-25 |
+| 44 | Mockups in a Clarify form | — | not declared |
+| 45 | Run evidence and the analyst's check | — | not declared |
+| 46 | Release 0.4.0 (release: 0.4.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -341,3 +342,9 @@ Move the renderer pin to renderer-v1.3.0, accept the new walkthrough display fie
 **Releasable: no.**
 
 Let an attachment be a screen recording, and let the steps of a walkthrough name attachments of the form's project. Attachment accepts MP4 and WebM by their bytes; the store writes every file as a stream and hashes it as it writes; AttachmentOptions gains the largest size of an image and of a recording; and downloads answer range requests, through Web too, because no browser reaches the Api. A step may name an image, a recording or a poster as attachment:<id>: publishing refuses an id that is not an attachment of the project or is of the wrong kind and stamps each with its sha256, and each time a form is handed to the renderer, to the person who answers or in the preview of a draft, the Api writes a fresh signed link in place of each name. The files of a form response are not offered as media, because only the person who answers sees them and the draft purge deletes them. The file picker in Web keeps taking images and form JSON only: choosing recordings there is not in this session's section.
+
+### Session 43 — Recordings in Web, and the files a published form shows
+
+**Releasable: no.**
+
+Let a person add a screen recording in Web, and keep the files that a published form shows. The Api gains an address that says the largest image and the largest recording it takes, which needs Web's key alone, because a form link's session asks too. FilePicker asks for them and says them, takes MP4 and WebM where its page allows them (the intake page and the comment form, and not a form's respondent), and sends every chosen file straight from the browser through TrackerApiClient to the Api as a stream, with its progress shown and a way to cancel; so no file is held whole in Web's memory. A Playwright test makes a real WebM recording, adds it to a comment, publishes a form whose walkthrough shows it, plays it in the hosted renderer and moves to a later point. Deleting a comment is refused with 409 while a published form version names one of its attachments. Deleting a person's data is not held up by that, and a form that names a file that is no longer there says that it could not be loaded.

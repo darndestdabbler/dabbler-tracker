@@ -18,6 +18,7 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
     private const string Definition = """{"formTitle":"Feedback"}""";
     private const string Answers = """{"formTitle":"Feedback","n":1.0}""";
     private const string Get = "GET api/form-assignments/5";
+    private const string Limits = "GET api/attachment-limits";
     private const string SaveDraft = "POST api/form-assignments/5/response/save-draft";
     private const string Attach = "POST api/form-assignments/5/response/attachments";
     private const string Submit = "POST api/form-assignments/5/response/submit";
@@ -90,6 +91,7 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
         Assert.Equal(
             [
                 Get,
+                Limits,
                 $$"""{{SaveDraft}} {"data":{{Answers}},"lastSavedAtUtc":null}""",
                 $$"""{{SaveDraft}} {"data":{{Answers}},"lastSavedAtUtc":"2026-12-23T14:05:00Z"}"""
             ],
@@ -137,12 +139,12 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
         Choose(page, "image.png");
 
         page.WaitForAssertion(() => _bridge.VerifyInvoke("requestSaveDraft"));
-        Assert.Equal([Get], _api.Requests);
+        Assert.Equal([Get, Limits], _api.Requests);
 
         await page.InvokeAsync(() => Host(page).DraftSaved(Answers));
 
-        Assert.StartsWith(SaveDraft, _api.Requests[1]);
-        Assert.StartsWith(Attach, _api.Requests[2]);
+        Assert.StartsWith(SaveDraft, _api.Requests[2]);
+        Assert.StartsWith(Attach, _api.Requests[3]);
         Assert.Contains("image.png", page.Find("[data-testid=attached]").TextContent);
         Assert.Empty(page.FindAll("[data-testid=files]"));
     }
@@ -176,6 +178,19 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
             Assert.Contains("This is not an image.", page.Find("[data-testid=file-error]").TextContent));
         Assert.Contains("notes.png", page.Find("[data-testid=files]").TextContent);
         Assert.Empty(page.FindAll("[data-testid=attached]"));
+    }
+
+    [Fact]
+    public void ARecording_CannotBeAttached()
+    {
+        _api.Answer(Get, Assigned(Answers, new FormResponseDto(Saved, null)));
+        var page = RenderPage();
+
+        page.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("one", "run.webm", contentType: "video/webm"));
+
+        Assert.Contains("run.webm is a recording", page.Find("[data-testid=file-error]").TextContent);
+        Assert.DoesNotContain(_api.Requests, request => request.StartsWith(Attach));
     }
 
     [Theory]

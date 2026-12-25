@@ -511,7 +511,8 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         const string attach = $"POST {Comments}/5/attachments";
         var page = RenderPage(Requirement);
         page.Find("#comment").Input("See the picture");
-        page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("one", "screen.png"));
+        page.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("one", "screen.png"), InputFileContent.CreateFromText("two", "run.webm", contentType: "video/webm"));
         _api.Refuse(attach, HttpStatusCode.BadRequest, new { detail = "screen.png is not an image." });
 
         page.Find("[data-testid=comment-form]").Submit();
@@ -523,7 +524,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         page.Find("[data-testid=comment-form]").Submit();
 
         Assert.Equal(
-            ["POST " + Comments, attach, attach],
+            ["POST " + Comments, attach, attach, attach],
             Changes.Select(request => string.Join(' ', request.Split(' ').Take(2))));
         Assert.Empty(page.FindAll("[data-testid=files], [data-testid=added], [data-testid=comment-error]"));
     }

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Attachments;
+using Dabbler.Tracker.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dabbler.Tracker.Api.Forms;
@@ -67,8 +68,9 @@ public sealed class WalkthroughMedia(TrackerDbContext db, AttachmentLinks links)
     /// <summary>
     /// The definition for the renderer, with a new link in place of each name.
     /// A link expires sooner than a form does, so this is done each time and
-    /// never stored. A name that is not of this project's files stays, and the
-    /// renderer says that it cannot show it.
+    /// never stored. A name of no file of this project, or of one that is there
+    /// no longer, gets a link without a signature. That opens nothing, so the
+    /// renderer says that the file could not be loaded.
     /// </summary>
     public async Task<string> LinkAsync(int projectId, string definitionJson, CancellationToken ct)
     {
@@ -83,13 +85,39 @@ public sealed class WalkthroughMedia(TrackerDbContext db, AttachmentLinks links)
         var expiresAtUtc = DateTime.UtcNow + AttachmentLinks.ValidFor;
         foreach (var file in media)
         {
-            if (file.Id is { } id && attachments.ContainsKey(id))
+            if (file.Id is { } id)
             {
-                file.Json["src"] = AddressFor(links.Create(id, expiresAtUtc));
+                file.Json["src"] = attachments.ContainsKey(id)
+                    ? AddressFor(links.Create(id, expiresAtUtc))
+                    : $"/{WebRoutes.AttachmentLinks}/{id}";
             }
         }
 
         return form!.ToJsonString();
+    }
+
+    /// <summary>Whether a published version of a form of the project names one of these attachments.</summary>
+    public async Task<bool> IsPublishedAsync(int projectId, IReadOnlyCollection<int> attachmentIds, CancellationToken ct)
+    {
+        if (attachmentIds.Count == 0)
+        {
+            return false;
+        }
+
+        var definitions = db.FormVersions
+            .Where(v => v.DefinitionJson.Contains(Prefix)
+                && db.FormDefinitions.Any(f => f.Id == v.FormDefinitionId && f.ProjectId == projectId))
+            .Select(v => v.DefinitionJson)
+            .AsAsyncEnumerable();
+        await foreach (var definition in definitions.WithCancellation(ct))
+        {
+            if (Find(Parse(definition)).Any(file => file.Id is { } id && attachmentIds.Contains(id)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

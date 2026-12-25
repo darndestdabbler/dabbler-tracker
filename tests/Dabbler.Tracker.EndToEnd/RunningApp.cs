@@ -51,6 +51,21 @@ public sealed partial class RunningApp : IAsyncDisposable
         return page;
     }
 
+    /// <summary>
+    /// Records a page for as long as the script on it runs, and writes the
+    /// recording, a WebM file, into the folder.
+    /// </summary>
+    public async Task<string> RecordAsync(string html, TimeSpan duration, string folder)
+    {
+        await using var context = await _browser.NewContextAsync(new() { RecordVideoDir = folder });
+        var page = await context.NewPageAsync();
+        await page.SetContentAsync(html);
+        await page.WaitForTimeoutAsync((float)duration.TotalMilliseconds);
+        // The file is complete once the context is closed.
+        await context.CloseAsync();
+        return await page.Video!.PathAsync();
+    }
+
     /// <summary>Signs the admin in with the 6-digit code from the mail, which leads to the home page.</summary>
     public async Task SignInAsync(IPage page)
     {

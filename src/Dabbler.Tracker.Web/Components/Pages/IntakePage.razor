@@ -43,7 +43,7 @@
                           Disabled="@(_busy || _created is not null)" Class="mb-4" />
 
             <MudText Typo="Typo.h6" HtmlTag="h2">Files</MudText>
-            <FilePicker @bind-Files="_files" @bind-Busy="_busy" @bind-Error="_error" />
+            <FilePicker @ref="_picker" @bind-Files="_files" Busy="_busy" @bind-Error="_error" AllowRecordings="true" />
 
             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
                        Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">
@@ -65,6 +65,7 @@
     private string _summary = "";
     private string _description = "";
 
+    private FilePicker? _picker;
     private List<FilePicker.ChosenFile> _files = [];
 
     // Set once the item is there, so that only its files are sent again.
@@ -96,9 +97,7 @@
                 _type, null, _title, _summary, _description, []));
             while (_files.Count > 0)
             {
-                await Api.SendFileAsync(
-                    $"{ItemsUrl}/{_created.Number}/attachments", _files[0].Name, _files[0].Content);
-                _files.RemoveAt(0);
+                await _picker!.SendNextAsync($"{ItemsUrl}/{_created.Number}/attachments");
             }
 
             Navigation.NavigateTo(ItemPageUrl);

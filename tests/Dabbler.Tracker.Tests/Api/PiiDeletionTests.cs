@@ -7,6 +7,7 @@ using Dabbler.Security.Models;
 using Dabbler.Tracker.Api.Users;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Signing;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -162,6 +163,38 @@ public sealed class PiiDeletionTests : IDisposable
             timeline!.Select(e => (e.UserName, e.Comment?.Text)));
     }
 
+    [Fact]
+    public async Task AFileThatAPublishedFormShows_DoesNotHoldItUp_AndAFormWhoseFileIsGoneStillOpens()
+    {
+        using var developer = _api.CreateClientFor(Developer);
+        using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var draft = await AnswerAsync(developer, Developer, "save-draft");
+        await AttachAsync(developer, draft);
+        var item = $"api/projects/{_api.ProjectA.Id}/items/1";
+        (await pm.PostAsJsonAsync($"api/projects/{_api.ProjectA.Id}/items", new CreateWorkItemRequest(
+            WorkItemType.Issue, null, "Export fails", "", "", []))).EnsureSuccessStatusCode();
+        var comment = await (await developer.PostAsJsonAsync($"{item}/comments", new AddCommentRequest("See this")))
+            .Content.ReadFromJsonAsync<AddedCommentDto>();
+        var shown = await AttachAsync(developer, $"{item}/comments/{comment!.Id}/attachments");
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Pm, definitionJson: $$"""
+            {"formTitle":"Export","sections":[{"fields":[{"fieldId":"tour","fieldType":"walkthrough","steps":[
+              {"stepId":"s1","image":{"src":"attachment:{{shown.Id}}","alt":"The list"} } ] } ] } ] }
+            """);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync(developer, Developer)).StatusCode);
+
+        // The answers' file is gone, and what the person said about the item stays.
+        Assert.Single(_api.StoredFiles());
+        Assert.Contains($"/attachment-links/{shown.Id}?", await ShownFormAsync());
+
+        // Should the file have to go as well, its address opens nothing.
+        _api.Business(db => db.Attachments.IgnoreQueryFilters().Where(a => a.Id == shown.Id).ExecuteDelete());
+        Assert.Contains($"\"/attachment-links/{shown.Id}\"", await ShownFormAsync());
+
+        async Task<string> ShownFormAsync() => (await pm.GetFromJsonAsync<AssignedFormDto>(
+            $"api/form-assignments/{assignment.Id}"))!.DefinitionJson;
+    }
+
     private static Task<HttpResponseMessage> DeleteAsync(HttpClient client, int userId) =>
         client.DeleteAsync($"api/users/{userId}/personal-data");
 
@@ -177,14 +210,18 @@ public sealed class PiiDeletionTests : IDisposable
         return assignment.Id;
     }
 
-    private static async Task AttachAsync(HttpClient client, int assignmentId)
+    private static Task<AttachmentDto> AttachAsync(HttpClient client, int assignmentId) =>
+        AttachAsync(client, $"api/form-assignments/{assignmentId}/response/attachments");
+
+    private static async Task<AttachmentDto> AttachAsync(HttpClient client, string url)
     {
         using var form = new MultipartFormDataContent
         {
             { new ByteArrayContent([0xFF, 0xD8, 0xFF]), "file", "screen.jpg" }
         };
-        (await client.PostAsync($"api/form-assignments/{assignmentId}/response/attachments", form))
-            .EnsureSuccessStatusCode();
+        var response = await client.PostAsync(url, form);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AttachmentDto>())!;
     }
 
     private void AddLink(int assignmentId, int userId) => _api.Business(db =>

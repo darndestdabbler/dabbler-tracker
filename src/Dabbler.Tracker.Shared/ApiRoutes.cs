@@ -39,6 +39,9 @@ public static class ApiRoutes
     /// </summary>
     public const string AttachmentLinks = "api/attachment-links";
 
+    /// <summary>How large a file may be, which needs no signed-in user.</summary>
+    public const string AttachmentLimits = "api/attachment-limits";
+
     /// <summary>
     /// For dabbler and other programs, which send a project's API token. The
     /// project the token is for is at /project. Its items are at

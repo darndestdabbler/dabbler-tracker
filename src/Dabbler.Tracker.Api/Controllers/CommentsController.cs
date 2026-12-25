@@ -1,5 +1,6 @@
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
@@ -16,7 +17,7 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/comments")]
-public class CommentsController(TrackerDbContext db, IAttachmentStore store) : ControllerBase
+public class CommentsController(TrackerDbContext db, IAttachmentStore store, WalkthroughMedia media) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<AddedCommentDto>> Add(
@@ -84,11 +85,12 @@ public class CommentsController(TrackerDbContext db, IAttachmentStore store) : C
         int projectId, int number, int id, EditCommentRequest request, CancellationToken ct) =>
         ChangeOwnAsync(projectId, number, id, comment => comment.Edit(request.Text, DateTime.UtcNow), ct);
 
-    /// <summary>Deletes the comment and its files.</summary>
+    /// <summary>Deletes the comment and its files, unless a published form shows one of them.</summary>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int projectId, int number, int id, CancellationToken ct)
     {
         var attachments = await db.Attachments.Where(a => a.CommentId == id).ToListAsync(ct);
+        var isPublished = await media.IsPublishedAsync(projectId, [.. attachments.Select(a => a.Id)], ct);
         var result = await ChangeOwnAsync(
             projectId,
             number,
@@ -98,6 +100,11 @@ public class CommentsController(TrackerDbContext db, IAttachmentStore store) : C
                 if (comment.ReasonToKeep is { } reason)
                 {
                     return reason;
+                }
+
+                if (isPublished)
+                {
+                    return "A published form shows a file of this comment, so the comment cannot be deleted.";
                 }
 
                 db.RemoveRange(attachments);

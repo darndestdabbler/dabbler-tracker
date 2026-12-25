@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Dabbler.Tracker.Shared.Attachments;
 
 namespace Dabbler.Tracker.Api.Attachments;
 
@@ -14,9 +13,9 @@ public sealed class AttachmentOptions
     [Required]
     public string Directory { get; set; } = "attachment-files";
 
-    /// <summary>The size of the largest image, or form's JSON file, that is accepted.</summary>
+    /// <summary>The size of the largest image, or form's JSON file, that is accepted: 10 MB.</summary>
     [Range(1, int.MaxValue)]
-    public int MaxImageBytes { get; set; } = AttachmentDto.MaxByteSize;
+    public int MaxImageBytes { get; set; } = 10 * 1024 * 1024;
 
     /// <summary>The size of the largest screen recording that is accepted: 200 MB.</summary>
     [Range(1, int.MaxValue)]

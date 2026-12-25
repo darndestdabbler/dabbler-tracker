@@ -160,7 +160,7 @@ public sealed class AttachmentsControllerTests : IDisposable
     public async Task AFile_MayBeAsLargeAsTheLimit_AndNoLarger()
     {
         var url = await CreateItemAsync(_pm, _api.ProjectA);
-        var content = new byte[AttachmentDto.MaxByteSize + 1];
+        var content = new byte[new AttachmentOptions().MaxImageBytes + 1];
         Png.CopyTo(content, 0);
 
         var tooLarge = await SendAsync(_pm, url, "screen.png", content);
@@ -193,6 +193,21 @@ public sealed class AttachmentsControllerTests : IDisposable
         Assert.Equal(("video/webm", 1000), (added.ContentType, added.ByteSize));
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(content[..^1])), added.Sha256);
         Assert.Equal(added.Sha256, Assert.Single(Stored()).Sha256);
+    }
+
+    [Fact]
+    public async Task Limits_AreThoseOfTheOptions_ForASessionOpenedByAFormLinkToo_ButOnlyThroughWeb()
+    {
+        var options = _api.Services.GetRequiredService<IOptions<AttachmentOptions>>().Value;
+        (options.MaxImageBytes, options.MaxRecordingBytes) = (100, 1000);
+        _developer.DefaultRequestHeaders.Add(ApiHeaders.FormAssignmentId, "1");
+
+        Assert.Equal(
+            new AttachmentLimitsDto(100, 1000),
+            await _developer.GetFromJsonAsync<AttachmentLimitsDto>(ApiRoutes.AttachmentLimits));
+
+        using var outside = _api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await outside.GetAsync(ApiRoutes.AttachmentLimits)).StatusCode);
     }
 
     [Fact]

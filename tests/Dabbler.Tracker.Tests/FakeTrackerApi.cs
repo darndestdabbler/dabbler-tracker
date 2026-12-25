@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Dabbler.Tracker.Shared;
+using Dabbler.Tracker.Shared.Attachments;
 
 namespace Dabbler.Tracker.Tests;
 
@@ -11,7 +13,13 @@ namespace Dabbler.Tracker.Tests;
 /// </summary>
 public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
 {
-    private readonly Dictionary<string, Func<HttpResponseMessage>> _answers = [];
+    /// <summary>What it answers when a page with a FilePicker asks how large a file may be.</summary>
+    public static readonly AttachmentLimitsDto Limits = new(10 * 1024 * 1024, 200 * 1024 * 1024);
+
+    private readonly Dictionary<string, Func<HttpResponseMessage>> _answers = new()
+    {
+        ["GET " + ApiRoutes.AttachmentLimits] = () => new() { Content = JsonContent.Create(Limits) }
+    };
 
     /// <summary>Every request so far, as "METHOD path?query body".</summary>
     public List<string> Requests { get; } = [];
