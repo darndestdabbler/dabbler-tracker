@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ItemLinkType = Dabbler.Tracker.Shared.WorkItems.ItemLinkType;
+using RequirementOrigin = Dabbler.Tracker.Shared.WorkItems.RequirementOrigin;
 using WorkItemResolution = Dabbler.Tracker.Shared.WorkItems.WorkItemResolution;
 using WorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Domain.WorkItems.WorkItemType;
@@ -75,6 +76,32 @@ public sealed class RequirementVerificationTests : IDisposable
             new EditWorkItemRequest(confirmed.RowVersion, "Export", "", "As PDF", [])));
 
         Assert.Null(Stored(confirmed.Number).VerifiedRevisionNumber);
+    }
+
+    [Fact]
+    public async Task AnItem_SaysItsOriginItsEvidence_AndHowFarItsVerificationIs()
+    {
+        using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var url = $"{ItemsUrl}/{AddBaseline().Number}";
+
+        var item = (await pm.GetFromJsonAsync<WorkItemDto>(url))!;
+        Assert.Equal(
+            (RequirementOrigin.Inferred, RequirementVerification.NotYetVerified), (item.Origin, item.Verification));
+        Assert.Equal([new RequirementEvidenceDto("src/Export.cs", "The writer")], item.Evidence);
+
+        item = await ReadAsync(await pm.PostAsJsonAsync($"{url}/confirm", new VerifyRequirementRequest(item.RowVersion)));
+        Assert.Equal(RequirementVerification.Verified, item.Verification);
+
+        item = await ReadAsync(await pm.PutAsJsonAsync(
+            url, new EditWorkItemRequest(item.RowVersion, "Export", "", "As PDF", [])));
+        Assert.Equal(RequirementVerification.ToRevise, item.Verification);
+
+        item = await ReadAsync(await pm.PostAsJsonAsync(
+            $"{url}/not-intended", new VerifyRequirementRequest(item.RowVersion)));
+        Assert.Null(item.Verification);
+        Assert.Single(item.Evidence!);
+        var issue = (await pm.GetFromJsonAsync<WorkItemDto>($"{ItemsUrl}/2"))!;
+        Assert.Equal((null, null, null), (issue.Origin, issue.Verification, issue.Evidence));
     }
 
     [Fact]

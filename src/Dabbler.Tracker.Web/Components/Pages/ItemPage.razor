@@ -41,39 +41,7 @@ else
     }
 
     <MudPaper Class="pa-4 mb-4">
-        @if (!string.IsNullOrWhiteSpace(_item.CurrentRevision.Summary))
-        {
-            <MudText Typo="Typo.h6" HtmlTag="h2">Summary</MudText>
-            <MudText Class="mb-4" data-testid="summary">@_item.CurrentRevision.Summary</MudText>
-        }
-
-        <MudText Typo="Typo.h6" HtmlTag="h2">Specification</MudText>
-        <div class="mb-4" data-testid="specification">
-            @if (string.IsNullOrWhiteSpace(_item.CurrentRevision.SpecificationMarkdown))
-            {
-                <MudText>Nothing is written yet.</MudText>
-            }
-            else
-            {
-                <MarkdownRenderer Content="@_item.CurrentRevision.SpecificationMarkdown"
-                                  Title="@($"{_item.Key} specification")" />
-            }
-        </div>
-
-        <MudText Typo="Typo.h6" HtmlTag="h2">Acceptance criteria</MudText>
-        @if (_item.CurrentRevision.AcceptanceCriteria.Count == 0)
-        {
-            <MudText>There are none yet.</MudText>
-        }
-        else
-        {
-            <ul class="item-list" data-testid="criteria">
-                @foreach (var criterion in _item.CurrentRevision.AcceptanceCriteria)
-                {
-                    <li @key="criterion.Id">@criterion.Text</li>
-                }
-            </ul>
-        }
+        <ItemContent Item="_item" />
 
         <MudText Typo="Typo.caption" Class="d-block mt-4" data-testid="revision">
             Revision @_item.CurrentRevision.RevisionNumber, @Format(_item.CurrentRevision.CreatedAtUtc)
@@ -136,6 +104,10 @@ else
         if (item.PriorityRank is { } rank)
         {
             yield return $"Priority {rank}";
+        }
+        if (RequirementLabels.Describe(item.Origin, item.Verification) is { } origin)
+        {
+            yield return origin;
         }
     }
 

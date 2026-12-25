@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared.WorkItems;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ItemLinkType = Dabbler.Tracker.Domain.WorkItems.ItemLinkType;
+using RequirementOrigin = Dabbler.Tracker.Shared.WorkItems.RequirementOrigin;
 using WorkItemStage = Dabbler.Tracker.Domain.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Domain.WorkItems.WorkItemType;
 
@@ -77,6 +80,56 @@ public sealed class WorkItemQueriesTests : IDisposable
         Assert.Equal("REQ-1 REQ-2 ISS-3", await KeysAsync(TrackerApiFactory.Pm, "PriorityFrom=1"));
     }
 
+    [Theory]
+    [InlineData("Origin=Inferred", "REQ-5 REQ-6 REQ-7 REQ-8")]
+    [InlineData("Origin=Stated", "REQ-1 REQ-2")]
+    [InlineData("Verification=NotYetVerified", "REQ-5")]
+    [InlineData("Verification=ToRevise", "REQ-6")]
+    [InlineData("Verification=Verified", "REQ-7")]
+    [InlineData("Origin=Stated&Verification=Verified", "")]
+    public async Task List_ByOriginOrVerification_ReturnsTheRequirementsThatHaveIt(string query, string expected)
+    {
+        AddBaseline();
+
+        Assert.Equal(expected, await KeysAsync(TrackerApiFactory.Pm, query));
+    }
+
+    [Fact]
+    public async Task List_SaysTheOriginAndTheVerificationOfARequirement()
+    {
+        AddBaseline();
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        var items = await client.GetFromJsonAsync<List<WorkItemSummaryDto>>(ItemsUrl);
+
+        Assert.Equal(
+            [
+                ("REQ-1", RequirementOrigin.Stated, null),
+                ("REQ-2", RequirementOrigin.Stated, null),
+                ("REQ-5", RequirementOrigin.Inferred, RequirementVerification.NotYetVerified),
+                ("REQ-6", RequirementOrigin.Inferred, RequirementVerification.ToRevise),
+                ("REQ-7", RequirementOrigin.Inferred, RequirementVerification.Verified),
+                ("REQ-8", RequirementOrigin.Inferred, null),
+                ("ISS-3", null, null)
+            ],
+            items!.Select(i => (i.Key, i.Origin, i.Verification)));
+    }
+
+    [Fact]
+    public async Task List_OfNoRequirement_ReturnsTheIssuesAndStatedRequirementsThatNameNone()
+    {
+        AddBaseline();
+        Assert.Equal("REQ-1 REQ-2 ISS-3", await KeysAsync(TrackerApiFactory.Pm, "NoRequirement=true"));
+
+        // Another kind of link names no requirement, and being named by a link does not count.
+        Link(1, 2, ItemLinkType.Changes);
+        Link(3, 5, ItemLinkType.RelatesTo);
+        Assert.Equal("REQ-2 ISS-3", await KeysAsync(TrackerApiFactory.Pm, "NoRequirement=true"));
+
+        Link(3, 5, ItemLinkType.Against);
+        Assert.Equal("REQ-2", await KeysAsync(TrackerApiFactory.Pm, "NoRequirement=true"));
+    }
+
     [Fact]
     public async Task List_SaysWhereEachItemIs_AndWhyItIsBlockedOrDeferred()
     {
@@ -97,6 +150,8 @@ public sealed class WorkItemQueriesTests : IDisposable
     [Theory]
     [InlineData("Type=Epic")]
     [InlineData("Stage=99")]
+    [InlineData("Origin=Guessed")]
+    [InlineData("Verification=99")]
     [InlineData("PriorityFrom=1.5")]
     public async Task List_WithAValueThatDoesNotExist_Is400(string query)
     {
@@ -113,6 +168,40 @@ public sealed class WorkItemQueriesTests : IDisposable
         var items = await client.GetFromJsonAsync<List<WorkItemSummaryDto>>($"{ItemsUrl}?{query}");
         return string.Join(" ", items!.Select(i => i.Key));
     }
+
+    /// <summary>
+    /// REQ-5 to REQ-8 in project A, inferred: REQ-5 is as it was imported, REQ-6
+    /// was edited after it was confirmed, REQ-7 is confirmed, and REQ-8 is closed.
+    /// </summary>
+    private void AddBaseline() => _api.Business(db =>
+    {
+        var items = Enumerable.Range(5, 4).Select(number => WorkItem.CreateBaseline(
+            _api.ProjectA,
+            WorkItemType.Requirement,
+            number,
+            number,
+            $"item-{number}",
+            new WorkItemContent($"Item {number}", "", "", []),
+            [new("src/Export.cs", "")],
+            TrackerApiFactory.Pm,
+            DateTime.UtcNow,
+            out _)!).ToList();
+        items[1].Confirm(TrackerApiFactory.Pm, DateTime.UtcNow);
+        items[1].Edit(new WorkItemContent("Item 6", "", "More", []), TrackerApiFactory.Pm, DateTime.UtcNow);
+        items[2].Confirm(TrackerApiFactory.Pm, DateTime.UtcNow);
+        items[3].MarkNotIntended(_api.ProjectA, 9, 9, TrackerApiFactory.Pm, DateTime.UtcNow, out _);
+        db.AddRange(items);
+        return db.SaveChanges();
+    });
+
+    private void Link(int source, int target, ItemLinkType type) => _api.Business(db =>
+    {
+        var items = db.WorkItems.IgnoreQueryFilters().Where(i => i.ProjectId == _api.ProjectA.Id).ToList();
+        db.Add(ItemLink.Create(
+            items.Single(i => i.Number == source), items.Single(i => i.Number == target),
+            type, TrackerApiFactory.Pm, DateTime.UtcNow, out _)!);
+        return db.SaveChanges();
+    });
 
     private static WorkItem NewItem(
         Project project, WorkItemType type, int number, int rank, int reporterUserId, params string[] tags)

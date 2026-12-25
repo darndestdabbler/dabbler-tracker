@@ -8,6 +8,8 @@ using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ItemLinkType = Dabbler.Tracker.Domain.WorkItems.ItemLinkType;
+using RequirementOrigin = Dabbler.Tracker.Domain.WorkItems.RequirementOrigin;
+using SharedRequirementOrigin = Dabbler.Tracker.Shared.WorkItems.RequirementOrigin;
 using SharedWorkItemResolution = Dabbler.Tracker.Shared.WorkItems.WorkItemResolution;
 using SharedWorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using SharedWorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
@@ -55,20 +57,58 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             matching = matching.Where(i => i.Tags.Contains(tag));
         }
 
-        var items = await matching.ToListAsync(ct);
+        if (query.NoRequirement)
+        {
+            matching = matching.Where(i =>
+                (i.Type == WorkItemType.Issue
+                    && !db.ItemLinks.Any(l => l.SourceItemId == i.Id && l.Type == ItemLinkType.Against))
+                || (i.Origin == RequirementOrigin.Stated
+                    && !db.ItemLinks.Any(l => l.SourceItemId == i.Id && l.Type == ItemLinkType.Changes)));
+        }
+
+        var verified = matching.WithVerification();
+        if (query.Verification is { } verification)
+        {
+            verified = verified.Where(i => i.Verification == verification);
+        }
+
+        var items = await verified.ToListAsync(ct);
         return items
-            .OrderBy(i => i.Type).ThenBy(i => i.PriorityRank).ThenBy(i => i.Number)
+            .OrderBy(i => i.Item.Type).ThenBy(i => i.Item.PriorityRank).ThenBy(i => i.Item.Number)
             .Select(i => new WorkItemSummaryDto(
-                i.Number,
-                i.Key,
-                ToShared(i.Type),
-                i.Title,
-                ToShared(i.Stage)!.Value,
-                i.BlockedReason,
-                i.DeferredReason,
-                i.PriorityRank,
-                i.Tags))
+                i.Item.Number,
+                i.Item.Key,
+                ToShared(i.Item.Type),
+                i.Item.Title,
+                ToShared(i.Item.Stage)!.Value,
+                i.Item.BlockedReason,
+                i.Item.DeferredReason,
+                i.Item.PriorityRank,
+                i.Item.Tags,
+                ToShared(i.Item.Origin),
+                i.Verification))
             .ToList();
+    }
+
+    /// <summary>
+    /// The project's inferred requirements that are Done, which are those that
+    /// a PM or BA verifies, whole and in order of priority.
+    /// </summary>
+    [HttpGet("baseline")]
+    public async Task<ActionResult<IReadOnlyList<WorkItemDto>>> Baseline(int projectId, CancellationToken ct)
+    {
+        if (await db.FindMembershipAsync(projectId, User, ct) is null)
+        {
+            return NotFound();
+        }
+
+        var requirements = await db.WorkItems.AsNoTracking().Include(i => i.Revisions)
+            .Where(i => i.ProjectId == projectId)
+            .WithVerification()
+            .Where(i => i.Verification != null)
+            .OrderBy(i => i.Item.PriorityRank).ThenBy(i => i.Item.Number)
+            .ToListAsync(ct);
+        return requirements.Select(i => ToDto(i.Item, parentNumber: null, i.Verification)).ToList();
     }
 
     [HttpGet("{number:int}")]
@@ -340,6 +380,11 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             filters.Add(new(nameof(WorkItem.Stage), "Equals", stage.ToString()));
         }
 
+        if (query.Origin is { } origin)
+        {
+            filters.Add(new(nameof(WorkItem.Origin), "Equals", origin.ToString()));
+        }
+
         if (query.PriorityFrom is { } from)
         {
             filters.Add(new(nameof(WorkItem.PriorityRank), "GreaterThanOrEqual", from));
@@ -465,6 +510,13 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         int? parentNumber = item.ParentItemId is null
             ? null
             : await db.WorkItems.Where(i => i.Id == item.ParentItemId).Select(i => i.Number).SingleAsync(ct);
+        var verification = await db.WorkItems.Where(i => i.Id == item.Id)
+            .WithVerification().Select(i => i.Verification).SingleAsync(ct);
+        return ToDto(item, parentNumber, verification);
+    }
+
+    private static WorkItemDto ToDto(WorkItem item, int? parentNumber, RequirementVerification? verification)
+    {
         var revision = item.CurrentRevision;
         return new WorkItemDto(
             item.Number,
@@ -486,8 +538,16 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
                 revision.SpecificationMarkdown,
                 revision.AcceptanceCriteria.Select(c => new AcceptanceCriterionDto(c.Id, c.Text)).ToList(),
                 revision.CreatedByUserId,
-                revision.CreatedAtUtc));
+                revision.CreatedAtUtc),
+            ToShared(item.Origin),
+            verification,
+            item.Origin == RequirementOrigin.Inferred
+                ? item.Evidence.Select(e => new RequirementEvidenceDto(e.SourcePath, e.Note)).ToList()
+                : null);
     }
+
+    private static SharedRequirementOrigin? ToShared(RequirementOrigin? origin) =>
+        origin is null ? null : Enum.Parse<SharedRequirementOrigin>(origin.Value.ToString());
 
     private static SharedWorkItemType ToShared(WorkItemType type) =>
         Enum.Parse<SharedWorkItemType>(type.ToString());

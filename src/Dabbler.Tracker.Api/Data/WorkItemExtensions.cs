@@ -1,7 +1,19 @@
 using Dabbler.Tracker.Domain.WorkItems;
+using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
+using RequirementOrigin = Dabbler.Tracker.Domain.WorkItems.RequirementOrigin;
+using WorkItemStage = Dabbler.Tracker.Domain.WorkItems.WorkItemStage;
+using WorkItemType = Dabbler.Tracker.Domain.WorkItems.WorkItemType;
 
 namespace Dabbler.Tracker.Api.Data;
+
+/// <summary>An item, and its verification when it is an inferred requirement at Done.</summary>
+public sealed class ItemWithVerification
+{
+    public required WorkItem Item { get; init; }
+
+    public required RequirementVerification? Verification { get; init; }
+}
 
 /// <summary>What more than one controller needs to know of a project's items.</summary>
 public static class WorkItemExtensions
@@ -23,6 +35,22 @@ public static class WorkItemExtensions
             .Where(r => r.WorkItemId == workItemId && r.Kind == RefinementKind.Verify)
             .ToListAsync(ct)
     };
+
+    /// <summary>
+    /// The items, each with its verification. One that lost its verification is
+    /// told from one that never had it by its history.
+    /// </summary>
+    public static IQueryable<ItemWithVerification> WithVerification(this IQueryable<WorkItem> items) =>
+        items.Select(i => new ItemWithVerification
+        {
+            Item = i,
+            Verification =
+                i.Origin != RequirementOrigin.Inferred || i.Stage != WorkItemStage.Done ? null
+                : i.VerifiedRevisionNumber != null ? RequirementVerification.Verified
+                : i.Events.Any(e => e.Kind == WorkItemEventKind.Confirmed || e.Kind == WorkItemEventKind.Corrected)
+                    ? RequirementVerification.ToRevise
+                    : RequirementVerification.NotYetVerified
+        });
 
     /// <summary>
     /// The number and the priority rank of the project's next item of the type,

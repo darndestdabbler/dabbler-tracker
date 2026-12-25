@@ -7,6 +7,7 @@ using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ProjectRole = Dabbler.Tracker.Domain.Projects.ProjectRole;
+using RequirementVerification = Dabbler.Tracker.Shared.WorkItems.RequirementVerification;
 using WorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
 
@@ -196,6 +197,35 @@ public sealed class WorkItemsControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"api/projects/{otherId}/items/1")).StatusCode);
     }
 
+    [Fact]
+    public async Task Baseline_ReturnsTheInferredRequirementsAtDone_Whole_ToAnyMember()
+    {
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        await CreateAsync(developer);
+        _api.Business(db =>
+        {
+            var closed = NewBaseline(_api.ProjectA, 2, 2);
+            closed.MarkNotIntended(_api.ProjectA, 9, 9, TrackerApiFactory.Pm, DateTime.UtcNow, out _);
+            var confirmed = NewBaseline(_api.ProjectA, 3, 4);
+            confirmed.Confirm(TrackerApiFactory.Pm, DateTime.UtcNow);
+            var corrected = NewBaseline(_api.ProjectA, 4, 3);
+            corrected.Edit(
+                new WorkItemContent("Export", "", "As CSV", [(null, "Has a header")]), TrackerApiFactory.Pm, DateTime.UtcNow);
+            db.AddRange(closed, confirmed, corrected, NewBaseline(_api.ProjectB, 1, 1));
+            return db.SaveChanges();
+        });
+
+        var baseline = await developer.GetFromJsonAsync<List<WorkItemDto>>($"{ItemsUrl}/baseline");
+
+        Assert.Equal(
+            [("REQ-4", RequirementVerification.NotYetVerified), ("REQ-3", RequirementVerification.Verified)],
+            baseline!.Select(i => (i.Key, i.Verification!.Value)));
+        var revision = baseline![0].CurrentRevision;
+        Assert.Equal((2, "As CSV"), (revision.RevisionNumber, revision.SpecificationMarkdown));
+        Assert.Equal("Has a header", Assert.Single(revision.AcceptanceCriteria).Text);
+        Assert.Equal([new RequirementEvidenceDto("src/Export.cs", "The writer")], baseline[0].Evidence);
+    }
+
     [Theory]
     [InlineData(TrackerApiFactory.NotOnTheProject)]
     [InlineData(TrackerApiFactory.PmInB)]
@@ -209,6 +239,7 @@ public sealed class WorkItemsControllerTests : IDisposable
         [
             await client.GetAsync(ItemsUrl),
             await client.GetAsync($"{ItemsUrl}/{item.Number}"),
+            await client.GetAsync($"{ItemsUrl}/baseline"),
             await client.PostAsJsonAsync(ItemsUrl, Request()),
             await EditAsync(client, item),
             await SetTagsAsync(client, item, "mine")
@@ -243,6 +274,18 @@ public sealed class WorkItemsControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await EditAsync(ba, pmsItem)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await EditAsync(developer, developersItem)).StatusCode);
     }
+
+    private static WorkItem NewBaseline(Project project, int number, int rank) => WorkItem.CreateBaseline(
+        project,
+        Tracker.Domain.WorkItems.WorkItemType.Requirement,
+        number,
+        rank,
+        $"export-{number}",
+        new WorkItemContent("Export", "", "Writes a file", []),
+        [new("src/Export.cs", "The writer")],
+        TrackerApiFactory.Pm,
+        DateTime.UtcNow,
+        out _)!;
 
     private static CreateWorkItemRequest Request() => new(WorkItemType.Requirement, null, "Export", "", "", []);
 

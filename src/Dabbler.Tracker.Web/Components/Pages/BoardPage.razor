@@ -33,6 +33,9 @@
                    ValueChanged="@(on => Ask(new() { [nameof(Mine)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="Questions for me" Color="Color.Primary" Value="QuestionsForMe"
                    ValueChanged="@(on => Ask(new() { [nameof(QuestionsForMe)] = on ? true : null }))" />
+        <MudSwitch T="bool" Label="No requirement" Color="Color.Primary" Value="NoRequirement"
+                   title="Issues that are against no requirement, and stated requirements that change none"
+                   ValueChanged="@(on => Ask(new() { [nameof(NoRequirement)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="Show deferred" Color="Color.Primary" Value="IncludeDeferred"
                    ValueChanged="@(on => Ask(new() { [nameof(IncludeDeferred)] = on ? true : null }))" />
     </MudStack>
@@ -85,6 +88,7 @@ else
                     <th scope="col">Title</th>
                     <th scope="col">Type</th>
                     <th scope="col">Stage</th>
+                    <th scope="col">Origin</th>
                     <th scope="col">Priority</th>
                     <th scope="col">Tags</th>
                 </tr>
@@ -97,6 +101,7 @@ else
                         <td><MudLink Href="@ItemUrl(item)">@item.Title</MudLink></td>
                         <td>@item.Type</td>
                         <td>@item.Stage @Flags(item)</td>
+                        <td>@RequirementLabels.Describe(item.Origin, item.Verification)</td>
                         <td>@item.PriorityRank</td>
                         <td>@Tagged(item)</td>
                     </tr>
@@ -107,12 +112,33 @@ else
 }
 
 @code {
+    // The panel makes a list of an enum's values only when an item always has one, and shows their bare names.
+    private static readonly List<Choice> Origins =
+        Enum.GetValues<RequirementOrigin>().Select(o => new Choice(o.ToString(), o.ToString())).ToList();
+
+    private static readonly List<Choice> Verifications =
+        Enum.GetValues<RequirementVerification>().Select(v => new Choice(v.ToString(), v.Label())).ToList();
+
     private static readonly FilterConfig<WorkItemSummaryDto> Filters = new(
         // This page keeps the address itself, because it carries more than the panel's filters.
         Dabbler.Components.MasterDetail.FilterMode.ClientSide,
         [
             new FilterProperty<WorkItemSummaryDto>.EnumVal { Property = item => item.Type, Label = "Type" },
             new FilterProperty<WorkItemSummaryDto>.EnumVal { Property = item => item.Stage, Label = "Stage" },
+            new FilterProperty<WorkItemSummaryDto>.ForeignKey<Choice>
+            {
+                Property = item => item.Origin,
+                Label = "Origin",
+                Lookup = new LookupSource<Choice>.Static(Origins),
+                DisplayProperty = choice => choice.Label
+            },
+            new FilterProperty<WorkItemSummaryDto>.ForeignKey<Choice>
+            {
+                Property = item => item.Verification,
+                Label = "Verification",
+                Lookup = new LookupSource<Choice>.Static(Verifications),
+                DisplayProperty = choice => choice.Label
+            },
             new FilterProperty<WorkItemSummaryDto>.Numeric
             {
                 Property = item => item.PriorityRank,
@@ -133,11 +159,14 @@ else
     // Kept as text: the Api says what is wrong with a value it does not know.
     [SupplyParameterFromQuery] public string? Type { get; set; }
     [SupplyParameterFromQuery] public string? Stage { get; set; }
+    [SupplyParameterFromQuery] public string? Origin { get; set; }
+    [SupplyParameterFromQuery] public string? Verification { get; set; }
     [SupplyParameterFromQuery] public string? PriorityFrom { get; set; }
     [SupplyParameterFromQuery] public string? PriorityTo { get; set; }
     [SupplyParameterFromQuery] public string[]? Tags { get; set; }
     [SupplyParameterFromQuery] public bool Mine { get; set; }
     [SupplyParameterFromQuery] public bool QuestionsForMe { get; set; }
+    [SupplyParameterFromQuery] public bool NoRequirement { get; set; }
     [SupplyParameterFromQuery] public bool IncludeDeferred { get; set; }
 
     /// <summary>"list" for the list; the board otherwise.</summary>
@@ -199,6 +228,9 @@ else
         {
             [nameof(Type)] = Value(nameof(WorkItemSummaryDto.Type), FilterOperators.Equals)?.ToString(),
             [nameof(Stage)] = Value(nameof(WorkItemSummaryDto.Stage), FilterOperators.Equals)?.ToString(),
+            [nameof(Origin)] = (Value(nameof(WorkItemSummaryDto.Origin), FilterOperators.Equals) as Choice)?.Value,
+            [nameof(Verification)] =
+                (Value(nameof(WorkItemSummaryDto.Verification), FilterOperators.Equals) as Choice)?.Value,
             [nameof(PriorityFrom)] = Rank(FilterOperators.GreaterThanOrEqual),
             [nameof(PriorityTo)] = Rank(FilterOperators.LessThanOrEqual),
             [nameof(Tags)] = (Value(nameof(WorkItemSummaryDto.Tags), FilterOperators.Contains) as string)
@@ -211,6 +243,8 @@ else
     {
         [nameof(WorkItemSummaryDto.Type)] = Enum.TryParse<WorkItemType>(Type, out var type) ? type : null,
         [nameof(WorkItemSummaryDto.Stage)] = Enum.TryParse<WorkItemStage>(Stage, out var stage) ? stage : null,
+        [nameof(WorkItemSummaryDto.Origin)] = Origins.Find(choice => choice.Value == Origin),
+        [nameof(WorkItemSummaryDto.Verification)] = Verifications.Find(choice => choice.Value == Verification),
         [nameof(WorkItemSummaryDto.PriorityRank) + "_min"] = Rank(PriorityFrom),
         [nameof(WorkItemSummaryDto.PriorityRank) + "_max"] = Rank(PriorityTo),
         [nameof(WorkItemSummaryDto.Tags)] = Tags is { Length: > 0 } ? string.Join(", ", Tags) : null
@@ -218,6 +252,12 @@ else
 
     private static decimal? Rank(string? text) =>
         decimal.TryParse(text, CultureInfo.InvariantCulture, out var rank) ? rank : null;
+
+    /// <summary>A value of the Api's query, and how the panel shows it.</summary>
+    private sealed record Choice(string Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
     private string ItemUrl(WorkItemSummaryDto item) => $"/projects/{ProjectId}/items/{item.Number}";
 

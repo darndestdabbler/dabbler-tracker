@@ -7,7 +7,8 @@ public static class ApiRoutes
     /// A project's own actions are at /{projectId}, its members at
     /// /{projectId}/members, its API tokens at /{projectId}/api-tokens, its
     /// forms at /{projectId}/forms, its deployments at
-    /// /{projectId}/deployments, and its work items at
+    /// /{projectId}/deployments, the inferred requirements that a PM or BA
+    /// verifies at /{projectId}/items/baseline, and its work items at
     /// /{projectId}/items/{number}, each with its files at /attachments/{id},
     /// its comments at /comments/{id}, its links at
     /// /links/{id}, its refinement rounds at /rounds, each with its draft

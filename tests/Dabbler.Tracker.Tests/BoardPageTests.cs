@@ -18,6 +18,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     private const string Items = "GET api/projects/7/items";
 
     private readonly FakeTrackerApi _api = new();
+    private IRenderedComponent<MudPopoverProvider>? _popovers;
 
     public BoardPageTests()
     {
@@ -93,6 +94,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     [InlineData("Show deferred", "?IncludeDeferred=True")]
     [InlineData("My submissions", "?Mine=True")]
     [InlineData("Questions for me", "?QuestionsForMe=True")]
+    [InlineData("No requirement", "?NoRequirement=True")]
     public async Task ASwitch_AsksTheApiAgain_UntilItIsTurnedOff(string label, string query)
     {
         var page = RenderPage();
@@ -125,6 +127,55 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         Assert.Equal(
             Items + "?Type=Issue&Stage=Verify&PriorityFrom=2&PriorityTo=5&Tags=ui&Tags=export", _api.Requests[^1]);
         Assert.EndsWith("?Type=Issue&Stage=Verify&PriorityFrom=2&PriorityTo=5&Tags=ui&Tags=export", Address);
+    }
+
+    [Fact]
+    public async Task OriginAndVerification_AreChosenByTheirLabels_AndKeptInTheAddress()
+    {
+        var page = RenderPage();
+
+        await ChooseAsync("Origin", "Inferred");
+        await ChooseAsync("Verification", "Not yet verified");
+
+        Assert.Equal(Items + "?Origin=Inferred&Verification=NotYetVerified", _api.Requests[^1]);
+        Assert.EndsWith("?Origin=Inferred&Verification=NotYetVerified", Address);
+
+        async Task ChooseAsync(string label, string option)
+        {
+            var select = page.FindComponents<MudSelect<object>>().Single(s => s.Instance.Label == label);
+            await page.InvokeAsync(select.Instance.OpenMenu);
+            await _popovers!.WaitForElements(".mud-list-item").Single(o => o.TextContent.Trim() == option).ClickAsync(new());
+        }
+    }
+
+    [Fact]
+    public void AnAddressWithOriginAndVerification_FillsThemIn()
+    {
+        var page = RenderPage("?Origin=Inferred&Verification=ToRevise&NoRequirement=True");
+
+        Assert.Equal(
+            ["Origin: Inferred", "Verification: To revise"],
+            page.FindAll("[role=search] .mud-chip").Select(chip => chip.TextContent.Trim()));
+        Assert.True(Switch(page, "No requirement").HasAttribute("checked"));
+        Assert.Equal(Items + "?Origin=Inferred&Verification=ToRevise&NoRequirement=True", _api.Requests[^1]);
+    }
+
+    [Fact]
+    public void TheList_SaysWhereARequirementComesFrom_AndWhetherItIsVerified()
+    {
+        _api.Answer(Items, new List<WorkItemSummaryDto>
+        {
+            Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1) with { Origin = RequirementOrigin.Stated },
+            Item(2, "REQ-2", WorkItemType.Requirement, WorkItemStage.Done, 2) with
+            {
+                Origin = RequirementOrigin.Inferred, Verification = RequirementVerification.ToRevise
+            },
+            Item(3, "ISS-3", WorkItemType.Issue, WorkItemStage.Backlog, 1)
+        });
+
+        Assert.Equal(
+            ["Stated", "Inferred, to revise", ""],
+            RenderPage("?View=list").FindAll("tbody td:nth-child(5)").Select(cell => cell.TextContent));
     }
 
     [Fact]
@@ -169,7 +220,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     private IRenderedComponent<BoardPage> RenderPage(string query = "")
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo("/projects/7/board" + query);
-        Render<MudPopoverProvider>();
+        _popovers = Render<MudPopoverProvider>();
         return Render<BoardPage>(parameters => parameters.Add(p => p.ProjectId, 7));
     }
 

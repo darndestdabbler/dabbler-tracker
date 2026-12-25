@@ -325,7 +325,13 @@ A batch is imported as a whole: when one requirement is wrong, the answer is 400
 
 ## Verifying an inferred requirement
 
-A requirement is either stated, because someone asked for it, or inferred, because it was read from an application that already does it. An inferred one starts at Done with its evidence, the files it was read from, and nobody has verified it yet. A PM or BA of the project does that with one of these, each a `POST` on `api/projects/{projectId}/items/{number}`. No page offers them yet.
+A requirement is either stated, because someone asked for it, or inferred, because it was read from an application that already does it. An inferred one starts at Done with its evidence, the files it was read from, and nobody has verified it yet. A PM or BA of the project does that on the project's **Baseline** page, `/projects/{projectId}/baseline`. Its three tabs, each with a count, are:
+
+- **Not yet verified**: nobody has verified the requirement since it was imported.
+- **To revise**: it was verified, and a later edit, or a requirement that [changes it](#links-to-a-requirement), made that stale.
+- **Verified**.
+
+Each requirement shows its specification, its acceptance criteria and its evidence. **Confirm**, **Correct** and **Not intended** are the actions below; the other members of the project only read the page. The page gets its requirements from `GET api/projects/{projectId}/items/baseline`, and each action is a `POST` on `api/projects/{projectId}/items/{number}`:
 
 | Address | Body | What it does |
 |---------|------|--------------|
@@ -340,7 +346,11 @@ A requirement is either stated, because someone asked for it, or inferred, becau
 Two kinds of link, added on the item page like the others, say what an item has to do with a requirement:
 
 - **Against**, from an issue: the application departs from the requirement. The requirement stays verified, because a fix restores it.
-- **Changes**, from a requirement: it alters another one. When it reaches Done, the other one's verification goes stale, and its timeline says which requirement did that. A PM or BA then revises it with `/correct`, so that it still says what the application does. A link that is added after the move to Done makes nothing stale.
+- **Changes**, from a requirement: it alters another one. When it reaches Done, the other one's verification goes stale, and its timeline says which requirement did that. A PM or BA then revises it with **Correct**, so that it still says what the application does. A link that is added after the move to Done makes nothing stale.
+
+### Finding requirements by origin and verification
+
+The work items page filters by **Origin** and by **Verification**, and its list shows both. **No requirement** leaves the items that should name a requirement and do not: the issues without an Against link, and the stated requirements without a Changes link, to another requirement. A link that names the item from the other side does not count.
 
 ## Email notifications
 

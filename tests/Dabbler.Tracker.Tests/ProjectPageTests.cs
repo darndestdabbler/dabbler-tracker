@@ -45,6 +45,7 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
 
         Assert.Equal("Website", page.Find("h1").TextContent);
         Assert.Equal("/projects/7/items/new", page.Find("[data-testid=new-item]").GetAttribute("href"));
+        Assert.Equal("/projects/7/baseline", page.Find("[data-testid=baseline]").GetAttribute("href"));
         Assert.Equal("/projects/7/board", page.Find("[data-testid=work-items]").GetAttribute("href"));
         Assert.Equal("/projects/7/api-tokens", page.Find("[data-testid=api-tokens]").GetAttribute("href"));
         Assert.Equal(["Ann", "Dev"], page.FindAll("tbody tr td:first-child").Select(cell => cell.TextContent));

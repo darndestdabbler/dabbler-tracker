@@ -54,22 +54,7 @@
             @if (_edit is not null)
             {
                 <MudPaper Class="pa-4 my-4" data-testid="editor">
-                    <MudTextField @bind-Value="_edit.Specification" Label="Specification, in Markdown"
-                                  Sizing="InputSizing.Auto" Lines="6" Disabled="_busy" InputId="specification" Class="mb-4" />
-                    <MudText Typo="Typo.h6" HtmlTag="h2">Acceptance criteria</MudText>
-                    @for (var i = 0; i < _edit.Criteria.Count; i++)
-                    {
-                        var criterion = _edit.Criteria[i];
-                        <div @key="criterion" class="criterion-row">
-                            <MudTextField @bind-Value="criterion.Text" Label="@($"Criterion {i + 1}")"
-                                          Sizing="InputSizing.Auto" Lines="1" Disabled="_busy" InputId="@($"criterion-{i + 1}")" />
-                            <MudButton Size="Size.Small" Color="Color.Error" Disabled="_busy"
-                                       aria-label="@($"Remove criterion {i + 1}")"
-                                       OnClick="@(() => _edit.Criteria.Remove(criterion))">Remove</MudButton>
-                        </div>
-                    }
-                    <MudButton Variant="Variant.Outlined" Disabled="_busy" Class="mt-2"
-                               OnClick="@(() => _edit.Criteria.Add(new Criterion()))">Add a criterion</MudButton>
+                    <RevisionEditor Edits="_edit" Disabled="_busy" />
                 </MudPaper>
             }
             else if (!HasChanges)
@@ -136,7 +121,7 @@ else if (_error is null)
     private RevisionProposalDto? _proposal;
 
     // What the person makes of the proposal; null while they do not edit it.
-    private Edits? _edit;
+    private RevisionEdits? _edit;
 
     private string? _error;
     private bool _busy;
@@ -190,11 +175,11 @@ else if (_error is null)
 
     private void ToggleEdit() => _edit = _edit is null ? AsProposed() : null;
 
-    private Edits AsProposed() => new()
+    private RevisionEdits AsProposed() => new()
     {
         Specification = _proposal!.SpecificationMarkdown,
         Criteria = _proposal.AcceptanceCriteria.Where(part => part.After is not null)
-            .Select(part => new Criterion { Id = part.CriterionId, Text = part.After! })
+            .Select(part => new RevisionEdits.Criterion { Id = part.CriterionId, Text = part.After! })
             .ToList()
     };
 
@@ -210,7 +195,7 @@ else if (_error is null)
             new ApproveRevisionRequest(
                 _item.RowVersion,
                 content.Specification,
-                content.Criteria.Select(c => new AcceptanceCriterionInput(c.Id, c.Text)).ToList()));
+                content.CriteriaToSave()));
     }
 
     private Task ApproveWithoutChangeAsync() => DecideAsync(
@@ -257,18 +242,4 @@ else if (_error is null)
         RefinementOutcome.NoChangeNeeded => "no change is needed",
         _ => "it was abandoned"
     };
-
-    private sealed class Edits
-    {
-        public string Specification { get; set; } = "";
-
-        public List<Criterion> Criteria { get; init; } = [];
-    }
-
-    private sealed class Criterion
-    {
-        public Guid? Id { get; init; }
-
-        public string Text { get; set; } = "";
-    }
 }

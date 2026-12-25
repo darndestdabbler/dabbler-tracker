@@ -81,6 +81,32 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void AnInferredRequirement_SaysWhetherItIsVerified_AndWhereItWasReadFrom()
+    {
+        var page = RenderPage(Requirement with
+        {
+            Stage = WorkItemStage.Done,
+            Origin = RequirementOrigin.Inferred,
+            Verification = RequirementVerification.NotYetVerified,
+            Evidence = [new("src/Export.cs", "The <b>writer</b>"), new("tests/ExportTests.cs", "")]
+        });
+
+        Assert.Equal("Requirement · Done · Priority 3 · Inferred, not yet verified", Text(page, "facts"));
+        Assert.Equal(
+            ["src/Export.cs: The <b>writer</b>", "tests/ExportTests.cs"],
+            page.FindAll("[data-testid=evidence] li").Select(evidence => evidence.TextContent));
+    }
+
+    [Fact]
+    public void AStatedRequirement_SaysSo_AndHasNoEvidence()
+    {
+        var page = RenderPage(Requirement with { Origin = RequirementOrigin.Stated });
+
+        Assert.Equal("Requirement · Clarify · Priority 3 · Stated", Text(page, "facts"));
+        Assert.Empty(page.FindAll("[data-testid=evidence]"));
+    }
+
+    [Fact]
     public void TheSpecification_IsRenderedAsMarkdown_WithoutRawHtml()
     {
         var specification = RenderPage(Requirement).Find("[data-testid=specification]");

@@ -48,7 +48,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 34 | Release 0.2.0 (release: 0.2.0) | yes | 2026-12-25 |
 | 35 | Requirement origin and verification | no | 2026-12-25 |
 | 36 | Baseline import and the links to a requirement | no | 2026-12-25 |
-| 37 | The baseline review page | — | not declared |
+| 37 | The baseline review page | no | 2026-12-25 |
 | 38 | The walk-through sample | — | not declared |
 | 39 | Release 0.3.0 (release: 0.3.0) | — | not declared |
 | 40 | Pin renderer 1.3.0 and accept a walkthrough | — | not declared |
@@ -300,3 +300,9 @@ Give a requirement an origin and a verification, so that an application can be b
 **Releasable: no.**
 
 Let an outside agent import a baseline, and link issues and requirements to a requirement. With a project's API token the agent posts a batch of inferred requirements to POST api/dabbler/baseline, each with a stable inference key, a title, a summary, a specification, acceptance criteria and evidence. The post is one transaction and is idempotent by key: a new key creates an inferred requirement at Done, what was last imported under the key changes nothing, changed text adds a revision while nobody has ever verified the requirement, and one that a PM or BA has verified (even if that went stale since) or closed is left alone and reported back as skipped. A work item keeps its inference key, unique in its project, and the number of the revision the import last wrote, so that a person's own edit is not taken for a change by the agent. Tracker reads no repository, and what is posted is only stored: no model is called, and the existing drafters already pass item text as untrusted data. Two link kinds are added: Against, from an issue to the requirement the application departs from, and Changes, from a requirement to the one it alters. When the source of a Changes link reaches Done, the target's verification goes stale and its history names the source; an Against link makes nothing stale. The item page's existing link list and picker name the new kinds. The review page, the filters and showing origin and verification are session 37's.
+
+### Session 37 — The baseline review page
+
+**Releasable: no.**
+
+Give a PM or BA a page to review a project's baseline, and show and filter by where a requirement comes from. The Api says of each requirement its origin (Stated or Inferred), its evidence, and its verification: not yet verified, to revise when it was verified before and that went stale, or verified. The verification is worked out from the verified revision and the item's history, so nothing new is stored. One new read action returns a project's inferred requirements that are Done, whole, for the page. The new Web page at /projects/{id}/baseline, reached from the project page, shows them in three tabs with a count of each; each requirement shows its specification as Markdown, its acceptance criteria and its evidence, and offers a PM or BA Confirm (unless it is verified already), Correct, which edits it in place, and Not intended, which asks first. Other members read it only. The item list takes three more filters, on the board page and in its address: origin, verification, and no requirement, which leaves the issues with no Against link and the stated requirements with no Changes link from them to a requirement. The list view and the item page show the origin and the verification, and the item page the evidence. The README describes the page and the filters.

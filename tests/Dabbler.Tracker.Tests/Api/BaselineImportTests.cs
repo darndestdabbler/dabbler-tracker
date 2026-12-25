@@ -6,6 +6,7 @@ using Dabbler.Tracker.Shared.Projects;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using RequirementOrigin = Dabbler.Tracker.Domain.WorkItems.RequirementOrigin;
 using WorkItemStage = Dabbler.Tracker.Domain.WorkItems.WorkItemStage;
 
 namespace Dabbler.Tracker.Tests.Api;

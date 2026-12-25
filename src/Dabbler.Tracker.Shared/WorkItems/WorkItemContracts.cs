@@ -6,7 +6,9 @@ namespace Dabbler.Tracker.Shared.WorkItems;
 /// An item as a list shows it. Key is what people call it, such as REQ-12.
 /// PriorityRank is its place among the project's requirements, or among its
 /// issues, and null for a task. BlockedReason is null when the item is not
-/// blocked, and DeferredReason when it is not deferred.
+/// blocked, and DeferredReason when it is not deferred. Origin is null for an
+/// item that is not a requirement, and Verification for one that is not an
+/// inferred requirement at Done.
 /// </summary>
 public record WorkItemSummaryDto(
     int Number,
@@ -17,7 +19,9 @@ public record WorkItemSummaryDto(
     string? BlockedReason,
     string? DeferredReason,
     int? PriorityRank,
-    IReadOnlyList<string> Tags);
+    IReadOnlyList<string> Tags,
+    RequirementOrigin? Origin = null,
+    RequirementVerification? Verification = null);
 
 /// <summary>
 /// Which of a project's items to list, sent as the request's query string.
@@ -43,6 +47,16 @@ public record WorkItemQuery
     /// <summary>An item needs every one of them. Null, not empty, without any: MVC does not fill in an empty list.</summary>
     public IReadOnlyList<string?>? Tags { get; init; }
 
+    public RequirementOrigin? Origin { get; init; }
+
+    public RequirementVerification? Verification { get; init; }
+
+    /// <summary>
+    /// Only the items that should name a requirement and do not: an issue that
+    /// is Against none, and a stated requirement that Changes none.
+    /// </summary>
+    public bool NoRequirement { get; init; }
+
     /// <summary>Deferred items are left out unless this is asked for.</summary>
     public bool IncludeDeferred { get; init; }
 }
@@ -50,7 +64,9 @@ public record WorkItemQuery
 /// <summary>
 /// An item with its current revision. RowVersion goes back with a change to
 /// it. BlockedReason is null when the item is not blocked, and
-/// DeferredReason when it is not deferred.
+/// DeferredReason when it is not deferred. Origin is null for an item that is
+/// not a requirement, Verification for one that is not an inferred requirement
+/// at Done, and Evidence for one that is not inferred.
 /// </summary>
 public record WorkItemDto(
     int Number,
@@ -66,7 +82,13 @@ public record WorkItemDto(
     int? ParentNumber,
     int ReporterUserId,
     int RowVersion,
-    WorkItemRevisionDto CurrentRevision);
+    WorkItemRevisionDto CurrentRevision,
+    RequirementOrigin? Origin = null,
+    RequirementVerification? Verification = null,
+    IReadOnlyList<RequirementEvidenceDto>? Evidence = null);
+
+/// <summary>A file that an inferred requirement was read from, by its path in the application's repository, and what is there.</summary>
+public record RequirementEvidenceDto(string SourcePath, string Note);
 
 public record WorkItemRevisionDto(
     int RevisionNumber,
