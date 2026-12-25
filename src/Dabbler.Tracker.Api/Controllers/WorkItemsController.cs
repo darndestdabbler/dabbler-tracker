@@ -1,0 +1,497 @@
+using System.Diagnostics.CodeAnalysis;
+using Dabbler.Api.Querying;
+using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.WorkItems;
+using Dabbler.Tracker.Shared;
+using Dabbler.Tracker.Shared.WorkItems;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ItemLinkType = Dabbler.Tracker.Domain.WorkItems.ItemLinkType;
+using SharedWorkItemResolution = Dabbler.Tracker.Shared.WorkItems.WorkItemResolution;
+using SharedWorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
+using SharedWorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
+using WorkItemResolution = Dabbler.Tracker.Domain.WorkItems.WorkItemResolution;
+using WorkItemStage = Dabbler.Tracker.Domain.WorkItems.WorkItemStage;
+using WorkItemType = Dabbler.Tracker.Domain.WorkItems.WorkItemType;
+
+namespace Dabbler.Tracker.Api.Controllers;
+
+/// <summary>
+/// The requirements, issues and tasks of one project. Every member sees and
+/// creates them; a PM, a BA or the person who reported an item edits it, and
+/// the pipeline says who moves it.
+/// </summary>
+[ApiController]
+[Route(ApiRoutes.Projects + "/{projectId:int}/items")]
+public class WorkItemsController(TrackerDbContext db) : ControllerBase
+{
+    private static readonly ProjectRole[] PmOrBa = [ProjectRole.PM, ProjectRole.BA];
+
+    private static readonly ProjectRole[] PmBaOrDeveloper = [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
+
+    /// <summary>The project's items that match the query, type by type, each in its order of priority.</summary>
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<WorkItemSummaryDto>>> List(
+        int projectId, [FromQuery] WorkItemQuery query, CancellationToken ct)
+    {
+        if (await db.FindMembershipAsync(projectId, User, ct) is null)
+        {
+            return NotFound();
+        }
+
+        var userId = User.UserId();
+        var matching = db.WorkItems.AsNoTracking()
+            .Where(i => i.ProjectId == projectId)
+            .ApplyGridCompositeFilter(ToFilter(query, userId));
+        if (query.QuestionsForMe)
+        {
+            matching = matching.Where(i => db.Comments.Any(
+                c => c.WorkItemId == i.Id && c.AddressedToUserId == userId && c.AnsweredAtUtc == null));
+        }
+
+        foreach (var tag in WorkItem.NormalizeTags(query.Tags ?? []))
+        {
+            matching = matching.Where(i => i.Tags.Contains(tag));
+        }
+
+        var items = await matching.ToListAsync(ct);
+        return items
+            .OrderBy(i => i.Type).ThenBy(i => i.PriorityRank).ThenBy(i => i.Number)
+            .Select(i => new WorkItemSummaryDto(
+                i.Number,
+                i.Key,
+                ToShared(i.Type),
+                i.Title,
+                ToShared(i.Stage)!.Value,
+                i.BlockedReason,
+                i.DeferredReason,
+                i.PriorityRank,
+                i.Tags))
+            .ToList();
+    }
+
+    [HttpGet("{number:int}")]
+    public async Task<ActionResult<WorkItemDto>> Get(int projectId, int number, CancellationToken ct)
+    {
+        if (await db.FindMembershipAsync(projectId, User, ct) is null
+            || await FindAsync(projectId, number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        return await ToDtoAsync(item, ct);
+    }
+
+    /// <summary>Creates an item with its first revision, last in the order of priority.</summary>
+    [HttpPost]
+    public async Task<ActionResult<WorkItemDto>> Create(
+        int projectId, CreateWorkItemRequest request, CancellationToken ct)
+    {
+        if (await db.FindMembershipAsync(projectId, User, ct) is null)
+        {
+            return NotFound();
+        }
+
+        WorkItem? parent = null;
+        if (request.ParentNumber is { } parentNumber)
+        {
+            parent = await FindAsync(projectId, parentNumber, ct);
+            if (parent is null)
+            {
+                ModelState.AddModelError(nameof(request.ParentNumber), "The project has no item with this number.");
+                return ValidationProblem();
+            }
+        }
+
+        var project = await db.Projects.SingleAsync(p => p.Id == projectId, ct);
+        var type = Enum.Parse<WorkItemType>(request.Type!.Value.ToString());
+        var place = await db.FindNextPlaceAsync(projectId, type, ct);
+        var item = WorkItem.Create(
+            project,
+            type,
+            place.Number,
+            place.PriorityRank,
+            parent,
+            ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
+            User.UserId(),
+            DateTime.UtcNow,
+            out var error);
+        if (item is null)
+        {
+            return Invalid(error!);
+        }
+
+        db.Add(item);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Another item took the number between the read above and this save.
+            return Problem(
+                "Another item was created at the same moment. Try again.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        return CreatedAtAction(nameof(Get), new { projectId, number = item.Number }, await ToDtoAsync(item, ct));
+    }
+
+    /// <summary>
+    /// Saves the item's next revision. It is a draft: an earlier approval does
+    /// not cover it.
+    /// </summary>
+    [HttpPut("{number:int}")]
+    public Task<ActionResult<WorkItemDto>> Edit(
+        int projectId, int number, EditWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.Edit(
+                ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
+                member.UserId,
+                DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Replaces the item's tags, which are not part of a revision.</summary>
+    [HttpPut("{number:int}/tags")]
+    public Task<ActionResult<WorkItemDto>> SetTags(
+        int projectId, int number, SetWorkItemTagsRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.SetTags(request.Tags)),
+            ct);
+
+    /// <summary>
+    /// Moves the item to another stage of the pipeline. Once it is Done, the
+    /// verification of each requirement that it changes is stale.
+    /// </summary>
+    [HttpPost("{number:int}/transition")]
+    public async Task<ActionResult<WorkItemDto>> Transition(
+        int projectId, int number, TransitionWorkItemRequest request, CancellationToken ct)
+    {
+        var to = Enum.Parse<WorkItemStage>(request.To!.Value.ToString());
+        WorkItemResolution? resolution = request.Resolution is { } value
+            ? Enum.Parse<WorkItemResolution>(value.ToString())
+            : null;
+        var evidence = await FindEvidenceAsync(projectId, number, ct);
+        var changed = to == WorkItemStage.Done ? await FindChangedByAsync(projectId, number, ct) : [];
+        return await ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) =>
+            {
+                var now = DateTime.UtcNow;
+                var refusal = RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
+                    ?? NotNow(item.Transition(to, resolution, request.Reason, member.UserId, now, evidence));
+                if (refusal is null)
+                {
+                    changed.ForEach(requirement => requirement.MakeVerificationStale(item, member.UserId, now));
+                }
+
+                return refusal;
+            },
+            ct);
+    }
+
+    /// <summary>Marks the item as stuck, in the stage it is in.</summary>
+    [HttpPost("{number:int}/block")]
+    public Task<ActionResult<WorkItemDto>> Block(
+        int projectId, int number, FlagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmBaOrDeveloper)
+                ?? NotNow(item.Block(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    [HttpPost("{number:int}/unblock")]
+    public Task<ActionResult<WorkItemDto>> Unblock(
+        int projectId, int number, UnflagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmBaOrDeveloper)
+                ?? NotNow(item.Unblock(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Parks the item: it keeps its stage until it is resumed.</summary>
+    [HttpPost("{number:int}/defer")]
+    public Task<ActionResult<WorkItemDto>> Defer(
+        int projectId, int number, FlagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa)
+                ?? NotNow(item.Defer(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    [HttpPost("{number:int}/resume")]
+    public Task<ActionResult<WorkItemDto>> Resume(
+        int projectId, int number, UnflagWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa)
+                ?? NotNow(item.Resume(request.Reason, member.UserId, DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Verifies an inferred requirement as it is.</summary>
+    [HttpPost("{number:int}/confirm")]
+    public Task<ActionResult<WorkItemDto>> Confirm(
+        int projectId, int number, VerifyRequirementRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa) ?? NotNow(item.Confirm(member.UserId, DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Saves an inferred requirement's next revision, and verifies that one.</summary>
+    [HttpPost("{number:int}/correct")]
+    public Task<ActionResult<WorkItemDto>> Correct(
+        int projectId, int number, EditWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa)
+                ?? NotNow(item.ReasonToRefuseVerification)
+                ?? Invalid(item.Correct(
+                    ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
+                    member.UserId,
+                    DateTime.UtcNow)),
+            ct);
+
+    /// <summary>
+    /// Closes an inferred requirement, because the application does what it
+    /// says and should not, and splits a linked issue that asks for the change.
+    /// The item's history and its links name the issue.
+    /// </summary>
+    [HttpPost("{number:int}/not-intended")]
+    public async Task<ActionResult<WorkItemDto>> NotIntended(
+        int projectId, int number, VerifyRequirementRequest request, CancellationToken ct)
+    {
+        var project = await db.Projects.SingleOrDefaultAsync(p => p.Id == projectId, ct);
+        var place = await db.FindNextPlaceAsync(projectId, WorkItemType.Issue, ct);
+        var now = DateTime.UtcNow;
+        WorkItem? requirement = null;
+        WorkItem? issue = null;
+
+        // In two saves, because a link needs the id of its issue.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var result = await ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) =>
+            {
+                if (RefuseUnless(member, PmOrBa) is { } refusal)
+                {
+                    return refusal;
+                }
+
+                requirement = item;
+                issue = item.MarkNotIntended(
+                    project!, place.Number, place.PriorityRank, member.UserId, now, out var error);
+                if (issue is not null)
+                {
+                    db.Add(issue);
+                }
+
+                return NotNow(error);
+            },
+            ct);
+        if (result.Value is not null)
+        {
+            db.Add(ItemLink.Create(issue!, requirement!, ItemLinkType.RelatesTo, User.UserId(), now, out _)!);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        return result;
+    }
+
+    /// <summary>What the query asks of the item's own columns. A grid filter cannot look for its tags or its questions.</summary>
+    private static GridCompositeFilter ToFilter(WorkItemQuery query, int userId)
+    {
+        var filters = new List<GridQueryFilter>();
+        if (query.Mine)
+        {
+            filters.Add(new(nameof(WorkItem.ReporterUserId), "Equals", userId));
+        }
+
+        if (query.Type is { } type)
+        {
+            filters.Add(new(nameof(WorkItem.Type), "Equals", type.ToString()));
+        }
+
+        if (query.Stage is { } stage)
+        {
+            filters.Add(new(nameof(WorkItem.Stage), "Equals", stage.ToString()));
+        }
+
+        if (query.PriorityFrom is { } from)
+        {
+            filters.Add(new(nameof(WorkItem.PriorityRank), "GreaterThanOrEqual", from));
+        }
+
+        if (query.PriorityTo is { } to)
+        {
+            filters.Add(new(nameof(WorkItem.PriorityRank), "LessThanOrEqual", to));
+        }
+
+        if (!query.IncludeDeferred)
+        {
+            filters.Add(new(nameof(WorkItem.DeferredReason), "IsEmpty", null));
+        }
+
+        return new GridCompositeFilter { Filters = filters };
+    }
+
+    /// <summary>
+    /// What the pipeline's gates look at. It loads the item's history into the
+    /// context as well, where the item that is moved gets it from.
+    /// </summary>
+    private async Task<GateEvidence> FindEvidenceAsync(int projectId, int number, CancellationToken ct)
+    {
+        var item = await db.WorkItems.Include(i => i.Events)
+            .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
+        return item is null
+            ? GateEvidence.None
+            : await db.FindGateEvidenceAsync(item.Id, ct);
+    }
+
+    /// <summary>The requirements that the item has a Changes link to.</summary>
+    private Task<List<WorkItem>> FindChangedByAsync(int projectId, int number, CancellationToken ct) => (
+        from source in db.WorkItems
+        join link in db.ItemLinks on source.Id equals link.SourceItemId
+        join target in db.WorkItems on link.TargetItemId equals target.Id
+        where source.ProjectId == projectId && source.Number == number && link.Type == ItemLinkType.Changes
+        select target).ToListAsync(ct);
+
+    /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
+    private async Task<ActionResult<WorkItemDto>> ChangeAsync(
+        int projectId,
+        int number,
+        int rowVersion,
+        Func<WorkItem, ProjectMember, ActionResult?> change,
+        CancellationToken ct)
+    {
+        var membership = await db.FindMembershipAsync(projectId, User, ct);
+        if (membership is null || await FindAsync(projectId, number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        if (item.RowVersion != rowVersion)
+        {
+            return ChangedElsewhere();
+        }
+
+        if (change(item, membership) is { } refusal)
+        {
+            return refusal;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Another change came between the read above and this save: the
+            // RowVersion moved on, or the next revision is already there.
+            return ChangedElsewhere();
+        }
+
+        return await ToDtoAsync(item, ct);
+    }
+
+    private Task<WorkItem?> FindAsync(int projectId, int number, CancellationToken ct) =>
+        db.WorkItems.Include(i => i.Revisions)
+            .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
+
+    private ObjectResult? RefuseUnlessEditor(WorkItem item, ProjectMember member) =>
+        item.ReporterUserId == member.UserId || member.Roles.Intersect(PmOrBa).Any()
+            ? null
+            : Problem(
+                "Only a PM or BA of the project, or the person who reported the item, can do this.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+    private ObjectResult? RefuseUnless(ProjectMember member, IReadOnlyList<ProjectRole> allowed) =>
+        member.Roles.Intersect(allowed).Any()
+            ? null
+            : Problem(
+                $"Only a member of the project with one of these roles can do this: {string.Join(", ", allowed)}.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+    /// <summary>A 409 with the reason that the item, as it is now, refuses the change; null without one.</summary>
+    private ObjectResult? NotNow(string? error) =>
+        error is null ? null : Problem(error, statusCode: StatusCodes.Status409Conflict);
+
+    /// <summary>A 400 with what is wrong in the request; null when nothing is.</summary>
+    [return: NotNullIfNotNull(nameof(error))]
+    private ActionResult? Invalid(string? error)
+    {
+        if (error is null)
+        {
+            return null;
+        }
+
+        ModelState.AddModelError("", error);
+        return ValidationProblem();
+    }
+
+    private ObjectResult ChangedElsewhere() => Problem(
+        "This item was changed since you opened it. Reload it to continue from there.",
+        statusCode: StatusCodes.Status409Conflict);
+
+    private static WorkItemContent ToContent(
+        string title, string summary, string specificationMarkdown, IEnumerable<AcceptanceCriterionInput> criteria) =>
+        new(title.Trim(), summary, specificationMarkdown, criteria.Select(c => (c.Id, c.Text)).ToList());
+
+    private async Task<WorkItemDto> ToDtoAsync(WorkItem item, CancellationToken ct)
+    {
+        int? parentNumber = item.ParentItemId is null
+            ? null
+            : await db.WorkItems.Where(i => i.Id == item.ParentItemId).Select(i => i.Number).SingleAsync(ct);
+        var revision = item.CurrentRevision;
+        return new WorkItemDto(
+            item.Number,
+            item.Key,
+            ToShared(item.Type),
+            item.Title,
+            ToShared(item.Stage)!.Value,
+            item.Resolution is { } resolution ? Enum.Parse<SharedWorkItemResolution>(resolution.ToString()) : null,
+            item.BlockedReason,
+            item.DeferredReason,
+            item.PriorityRank,
+            item.Tags,
+            parentNumber,
+            item.ReporterUserId,
+            item.RowVersion,
+            new WorkItemRevisionDto(
+                revision.RevisionNumber,
+                revision.Summary,
+                revision.SpecificationMarkdown,
+                revision.AcceptanceCriteria.Select(c => new AcceptanceCriterionDto(c.Id, c.Text)).ToList(),
+                revision.CreatedByUserId,
+                revision.CreatedAtUtc));
+    }
+
+    private static SharedWorkItemType ToShared(WorkItemType type) =>
+        Enum.Parse<SharedWorkItemType>(type.ToString());
+
+    private static SharedWorkItemStage? ToShared(WorkItemStage? stage) =>
+        stage is null ? null : Enum.Parse<SharedWorkItemStage>(stage.Value.ToString());
+}

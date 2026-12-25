@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 005 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 005 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T00:02:16.874Z by dabbler-ai-router 3.46.0 at 88d16a1bd291e716d12a144e9a3c8c1cb94abce5.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-22T18:25:05.967-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 5: Port signing and form-definition validation into Domain</h3>
+<ol><li>Register.</li><li>Port form-portal's <code>CanonicalJson</code> and ECDSA signature service into <code>Dabbler.Tracker.Domain</code>, renamed to the <code>Dabbler.Tracker.*</code> namespace, with their tests carried into <code>Dabbler.Tracker.Tests</code> as <code>CanonicalJsonTests.cs</code> and <code>SignatureServiceTests.cs</code> (a signature verifies only over the exact canonical JSON it signed).</li><li>Port form-portal's form-definition validation into Domain, with its tests as <code>FormDefinitionValidatorTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Port form-portal's signing and form-definition validation into Dabbler.Tracker.Domain under the Dabbler.Tracker.* namespace: CanonicalJson, the file-backed ECDSA P-256 signature service with its interface, options and JWK record, and FormDefinitionValidator. Behaviour is carried over as it is; the service is named SignatureService so its tests are SignatureServiceTests.cs. Form-portal has no direct tests of CanonicalJson or the signature service, and tests its validation only through a Web preview helper that mirrors it, so the preview's validation cases are carried over and the missing tests are written here. Nothing is wired into the Api, and form-portal's submission framing stays for the session that ports submissions.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/e266129c19bed504a941dbd4d296db90dd83b27a"><code>e266129c19bed504a941dbd4d296db90dd83b27a</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Canonical json</td><td><p>Port CanonicalJson into Dabbler.Tracker.Domain/Signing with its behaviour unchanged, correcting comments that do not hold here, and write CanonicalJsonTests.cs: keys sorted at every level, array order kept, no whitespace, number text kept verbatim, string escaping, equal bytes for differently laid out but equal JSON, and duplicate keys refused with their path.</p></td><td><span class="mono">src/Dabbler.Tracker.Domain/Signing/CanonicalJson.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/CanonicalJsonTests.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~CanonicalJsonTests -- RunConfiguration.TreatNoTestsAsError=true</code></td><td>yes</td></tr>
+<tr><td>Signature service</td><td><p>Port ISignatureService, SigningJwk, the ECDSA signature service (as SignatureService) and its options (as SigningOptions) into Dabbler.Tracker.Domain/Signing, adding the Microsoft.Extensions Logging.Abstractions and Options packages it uses to the Domain project and ignoring generated key files in git. Write SignatureServiceTests.cs over temporary key directories: a signature verifies over the exact canonical JSON it signed and not over changed JSON, an unknown key id or malformed signature is false, the key id survives a restart, a signature from before a rotation still verifies, missing and duplicate previous keys are skipped, an unreadable key file is refused, and a published JWK verifies a signature on its own.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~SignatureServiceTests -- RunConfiguration.TreatNoTestsAsError=true</code></td><td>yes</td></tr>
+<tr><td>Form definition validator</td><td><p>Port FormDefinitionValidator into Dabbler.Tracker.Domain/Forms with its behaviour unchanged, and write FormDefinitionValidatorTests.cs from the validation cases in form-portal's RegisterFormPreviewTests: a valid definition returns its title, description and version; a missing or blank title, missing, empty or non-array sections, and a non-object root are refused with their reasons; a missing version is null and no error.</p></td><td><span class="mono">src/Dabbler.Tracker.Domain/Forms/FormDefinitionValidator.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/FormDefinitionValidatorTests.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormDefinitionValidatorTests -- RunConfiguration.TreatNoTestsAsError=true</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[23:25:05]</span> <span class="muted">run-started</span> session=005 mode=pull</div>
+<div class="line"><span class="at">[23:25:16]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[23:31:32]</span> <span class="muted">run-resumed</span> session=005 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[23:31:32]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[23:31:33]</span> <span class="muted">plan-accepted</span> steps=[&quot;canonical-json&quot;,&quot;signature-service&quot;,&quot;form-definition-validator&quot;]</div>
+<div class="line"><span class="at">[23:31:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[23:31:55]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=canonical-json</div>
+<div class="line"><span class="at">[23:34:27]</span> <span class="muted">run-resumed</span> session=005 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[23:34:27]</span> <span class="muted">answer-taken</span> seq=2 step=canonical-json status=done notes=Ported unchanged; comment corrected and a test pins that emoji are written as escaped surrogate pairs, unlike JSON.stringify</div>
+<div class="line"><span class="at">[23:34:38]</span> <span class="muted">check-started</span> step=canonical-json argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CanonicalJsonTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;]</div>
+<div class="line"><span class="at">[23:35:03]</span> <span class="muted">check-ended</span> step=canonical-json argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CanonicalJsonTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] outcome=<span class="good">passed</span> seconds=25</div>
+<div class="line"><span class="at">[23:35:13]</span> <span class="muted">report-accepted</span> seq=2 step=canonical-json files=[&quot;src/Dabbler.Tracker.Domain/Signing/CanonicalJson.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/CanonicalJsonTests.cs&quot;] notes=Ported unchanged; comment corrected and a test pins that emoji are written as escaped surrogate pairs, unlike JSON.stringify</div>
+<div class="line"><span class="at">[23:35:14]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=signature-service</div>
+<div class="line"><span class="at">[23:38:28]</span> <span class="muted">run-resumed</span> session=005 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[23:38:28]</span> <span class="muted">answer-taken</span> seq=3 step=signature-service status=done notes=Ported with behaviour unchanged; only names and comments differ from form-portal</div>
+<div class="line"><span class="at">[23:38:49]</span> <span class="muted">check-started</span> step=signature-service argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SignatureServiceTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;]</div>
+<div class="line"><span class="at">[23:39:14]</span> <span class="muted">check-ended</span> step=signature-service argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SignatureServiceTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] outcome=<span class="good">passed</span> seconds=25</div>
+<div class="line"><span class="at">[23:39:22]</span> <span class="muted">report-accepted</span> seq=3 step=signature-service files=[] notes=Ported with behaviour unchanged; only names and comments differ from form-portal</div>
+<div class="line"><span class="at">[23:39:22]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=form-definition-validator</div>
+<div class="line"><span class="at">[23:41:12]</span> <span class="muted">run-resumed</span> session=005 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[23:41:12]</span> <span class="muted">answer-taken</span> seq=4 step=form-definition-validator status=done notes=Ported with behaviour unchanged; tests adapted from form-portal's preview tests</div>
+<div class="line"><span class="at">[23:41:36]</span> <span class="muted">check-started</span> step=form-definition-validator argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;]</div>
+<div class="line"><span class="at">[23:42:01]</span> <span class="muted">check-ended</span> step=form-definition-validator argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] outcome=<span class="good">passed</span> seconds=25</div>
+<div class="line"><span class="at">[23:42:12]</span> <span class="muted">report-accepted</span> seq=4 step=form-definition-validator files=[&quot;src/Dabbler.Tracker.Domain/Forms/FormDefinitionValidator.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/FormDefinitionValidatorTests.cs&quot;] notes=Ported with behaviour unchanged; tests adapted from form-portal's preview tests</div>
+<div class="line"><span class="at">[23:42:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[23:42:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[23:42:35]</span> <span class="muted">job-started</span> name=verification pid=65592 log=.dabbler/runs/s5/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[23:47:02]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s5/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[23:47:02]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[23:47:02]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[23:47:12]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[23:47:15]</span> <span class="muted">job-started</span> name=run of record: tracker pid=51028 log=.dabbler/runs/s5/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[23:48:24]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s5/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[23:48:29]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[23:48:29]</span> <span class="muted">job-started</span> name=run of record: e2e pid=43348 log=.dabbler/runs/s5/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[23:49:27]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="bad">1</span> log=.dabbler/runs/s5/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[23:49:27]</span> <span class="muted">tests-failed</span> command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[23:49:34]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CanonicalJsonTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=canonical-json</div>
+<div class="line"><span class="at">[23:49:57]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CanonicalJsonTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=canonical-json outcome=<span class="good">passed</span> seconds=23</div>
+<div class="line"><span class="at">[23:49:57]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SignatureServiceTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=signature-service</div>
+<div class="line"><span class="at">[23:50:20]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SignatureServiceTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=signature-service outcome=<span class="good">passed</span> seconds=23</div>
+<div class="line"><span class="at">[23:50:20]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=form-definition-validator</div>
+<div class="line"><span class="at">[23:50:39]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=form-definition-validator outcome=<span class="good">passed</span> seconds=19</div>
+<div class="line"><span class="at">[23:50:39]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=fix-run-of-record</div>
+<div class="line"><span class="at">[23:54:42]</span> <span class="muted">run-resumed</span> session=005 phase=<span class="milestone">run-of-record</span> mode=pull</div>
+<div class="line"><span class="at">[23:54:42]</span> <span class="muted">answer-taken</span> seq=5 step=fix-run-of-record status=done notes=No change: the cause was outside the tree. The e2e suite needs the Api and Web running (README, Browser tests) and nothing was listening on 5010; both are now running and the suite passes</div>
+<div class="line"><span class="at">[23:54:57]</span> <span class="muted">check-started</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CanonicalJsonTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=canonical-json</div>
+<div class="line"><span class="at">[23:55:22]</span> <span class="muted">check-ended</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CanonicalJsonTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=canonical-json outcome=<span class="good">passed</span> seconds=25</div>
+<div class="line"><span class="at">[23:55:22]</span> <span class="muted">check-started</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SignatureServiceTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=signature-service</div>
+<div class="line"><span class="at">[23:55:48]</span> <span class="muted">check-ended</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SignatureServiceTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=signature-service outcome=<span class="good">passed</span> seconds=26</div>
+<div class="line"><span class="at">[23:55:48]</span> <span class="muted">check-started</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=form-definition-validator</div>
+<div class="line"><span class="at">[23:56:16]</span> <span class="muted">check-ended</span> step=fix-run-of-record argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;,&quot;--&quot;,&quot;RunConfiguration.TreatNoTestsAsError=true&quot;] owner=form-definition-validator outcome=<span class="good">passed</span> seconds=28</div>
+<div class="line"><span class="at">[23:56:25]</span> <span class="muted">report-accepted</span> seq=5 step=fix-run-of-record files=[] notes=No change: the cause was outside the tree. The e2e suite needs the Api and Web running (README, Browser tests) and nothing was listening on 5010; both are now running and the suite passes</div>
+<div class="line"><span class="at">[23:56:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[23:56:55]</span> <span class="muted">run-of-record-standing</span> suite=tracker reason=fresh, green, recorded 2026-12-22T18:48:22.941000-05:00</div>
+<div class="line"><span class="at">[23:57:02]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[23:57:03]</span> <span class="muted">job-started</span> name=run of record: e2e pid=24136 log=.dabbler/runs/s5/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[23:58:03]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s5/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[23:58:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[23:58:43]</span> <span class="muted">committing</span> subject=Session 5: Port signing and form-definition validation into Domain</div>
+<div class="line"><span class="at">[23:59:05]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[23:59:36]</span> <span class="muted">landed</span> commit=e266129c19bed504a941dbd4d296db90dd83b27a</div>
+<div class="line"><span class="at">[23:59:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[23:59:44]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[23:59:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[23:59:51]</span> <span class="muted">job-started</span> name=close pid=19008 log=.dabbler/runs/s5/driver/jobs/close.log</div>
+<div class="line"><span class="at">[00:02:16]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s5/driver/jobs/close.log</div>
+<div class="line"><span class="at">[00:02:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[00:02:16]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td><details><summary>21 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Domain/Signing/SignatureService.cs`, if `Load(path, logger)` throws `InvalidOperationException` on a corrupt entry in `PreviousKeyFiles` during construction, `_active.Ecdsa` and any `LoadedKey` instances already added to `previous` are not disposed before the exception escapes; disposing them in a `catch` block before rethrowing avoids leaving native `ECDsa` handles for the finalizer.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Untested automatic `KeyDirectory` creation in `tests/Dabbler.Tracker.Tests/Domain/SignatureServiceTests.cs` — every test uses `Directory.CreateTempSubdirectory(...)`, which pre-creates `_keyDirectory` before `SignatureService` runs, so removing `Directory.CreateDirectory(keyDir)` from `SignatureService` would still pass the suite.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Precondition:** `_keyDirectory` exists, while `var missingDir = Path.Combine(_keyDirectory, &quot;nested&quot;, &quot;keys&quot;)` does not exist on disk.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Input:** Construct `SignatureService` with `KeyDirectory = missingDir` and `KeyFileName = &quot;active.pkcs8.bin&quot;`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Expectation:** Assert `Directory.Exists(missingDir)` and `File.Exists(Path.Combine(missingDir, &quot;active.pkcs8.bin&quot;))` are both `true` (today's production code creates both, but no test exercises a non-existent directory path).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** Untested post-`Dispose()` behaviour and idempotent `Dispose()` in `tests/Dabbler.Tracker.Tests/Domain/SignatureServiceTests.cs` — `Dispose()` only runs implicitly at the end of `using` blocks.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Precondition:** Create a `SignatureService`, compute `var sig = service.Sign(Payload)` and `var kid = service.ActiveKeyId`, then call `service.Dispose()` twice.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Input:** Invoke `service.Sign(Payload)`, `service.Verify(Payload, sig, kid)`, `service.Verify(Payload, sig, &quot;0000000000000000&quot;)`, `service.GetActivePublicKeyJwk()`, and `service.GetPublishedPublicKeyJwks()`.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Expectation:** The second `Dispose()` succeeds without throwing, and every subsequent method call throws `ObjectDisposedException` (without the `_disposed` guard, `Verify` with an unknown `keyId` or malformed signature would return `false`, and a valid `keyId` could hit `catch (CryptographicException)` and also return `false` instead of throwing `ObjectDisposedException`).</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Nit:** Untested &gt;64-byte / ASN.1 DER signature rejection in `tests/Dabbler.Tracker.Tests/Domain/SignatureServiceTests.cs` — `Verify_MalformedSignature_IsFalse` covers empty and 3-byte inputs (`&quot;AAAA&quot;`), leaving the `sig.Length &gt; 64` path unpinned against valid DER signatures.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Precondition:** Import the persisted `active.pkcs8.bin` generated by `SignatureService` into a standalone `ECDsa` instance.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Input:** Sign `Payload` using `DSASignatureFormat.Rfc3279DerSequence` (~70–72 bytes), base64-encode it, and call `service.Verify(Payload, derBase64, service.ActiveKeyId)`.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Expectation:** `Verify` returns `false` without throwing, pinning that a cryptographically valid DER signature from the active key is rejected in favour of 64-byte IEEE P-1363 `r||s`.</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>**Nit:** Unpinned `Description == null` and optional `formVersion` normalization in `tests/Dabbler.Tracker.Tests/Domain/FormDefinitionValidatorTests.cs` — `result.Description` is never asserted `null` when omitted or non-string, `formVersion` is never tested with whitespace-only or non-string values, and `Validate_SeveralProblems_ReportsThemAll` checks only `Errors.Count == 2`.</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Precondition:** None (stateless `FormDefinitionValidator.Validate`).</td><td>not answered</td></tr>
+<tr><td>15</td><td><strong>minor</strong></td><td>**Input:** Validate `&quot;&quot;&quot;{&quot;formTitle&quot;:&quot;Sample&quot;,&quot;formDescription&quot;:null,&quot;formVersion&quot;:&quot;   &quot;,&quot;sections&quot;:[{&quot;name&quot;:&quot;a&quot;}]}&quot;&quot;&quot;` and `&quot;&quot;&quot;{&quot;formTitle&quot;:&quot;Sample&quot;,&quot;formDescription&quot;:42,&quot;formVersion&quot;:1,&quot;sections&quot;:[{&quot;name&quot;:&quot;a&quot;}]}&quot;&quot;&quot;`; also inspect `result` for `&quot;{}&quot;`.</td><td>not answered</td></tr>
+<tr><td>16</td><td><strong>minor</strong></td><td>**Expectation:** Assert `result.IsValid` is `true`, `result.Description` is `null`, and `result.Version` is `null` for both inputs (today's tests would still pass if omitted `Description` defaulted to `&quot;&quot;` or whitespace `formVersion` were retained instead of normalized to `null`); for `&quot;{}&quot;`, also assert `Assert.False(result.IsValid)` and that the two error messages distinctly reference `formTitle` and `sections`.</td><td>not answered</td></tr>
+<tr><td>17</td><td><strong>minor</strong></td><td>**Nit:** Untested `\uXXXX`-escaped duplicate property names in `tests/Dabbler.Tracker.Tests/Domain/CanonicalJsonTests.cs` — `Canonicalize_DuplicateKey_IsRefusedWithItsPath` only tests identical raw spellings.</td><td>not answered</td></tr>
+<tr><td>18</td><td><strong>minor</strong></td><td>**Precondition:** None (stateless `CanonicalJson.Canonicalize`).</td><td>not answered</td></tr>
+<tr><td>19</td><td><strong>minor</strong></td><td>**Input:** Call `CanonicalJson.Canonicalize(&quot;&quot;&quot;{&quot;a&quot;:1,&quot;\u0061&quot;:2}&quot;&quot;&quot;)`.</td><td>not answered</td></tr>
+<tr><td>20</td><td><strong>minor</strong></td><td>**Expectation:** Throws `CanonicalJson.DuplicateKeyException` with `Path == &quot;$&quot;` and `DuplicateName == &quot;a&quot;`, pinning duplicate detection after JSON string unescaping so it matches `JSON.parse` key collapsing.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>43s</td><td>38</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="bad">failed</span></td><td>36s</td><td></td><td></td><td></td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>30s</td><td>1</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
