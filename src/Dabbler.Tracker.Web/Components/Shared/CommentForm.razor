@@ -1,0 +1,124 @@
+@* Adds a comment to a work item, asks one member of its project a question, or replies to one. *@
+@inject TrackerApiClient Api
+
+<MudPaper Class="pa-4 mt-4">
+    <MudText Typo="Typo.h6" HtmlTag="h3" data-testid="comment-heading">
+        @(Question is null ? "Add a comment" : $"Reply to {Question.UserName}'s question")
+    </MudText>
+    @if (Question is not null)
+    {
+        <div class="reply-to">
+            <MarkdownRenderer Content="@Question.Comment!.Text" MaxLength="200" Title="Question" />
+            <MudButton Size="Size.Small" Disabled="@(_busy || _addedId is not null)"
+                       OnClick="OnReplyCancelled">Do not reply</MudButton>
+        </div>
+    }
+
+    @if (_addedId is not null && _error is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="my-2" data-testid="added">
+            Your comment was added, but not every file is attached yet. Remove the file that was refused, or try again.
+        </MudAlert>
+    }
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="my-2" role="alert" data-testid="comment-error">@_error</MudAlert>
+    }
+
+    <form @onsubmit="SubmitAsync" data-testid="comment-form">
+        <MudTextField @ref="_textField" @bind-Value="_text" Label="Comment" Lines="4" MaxLength="10000" Immediate="true"
+                      InputId="comment" HelperText="Markdown works here." Disabled="@(_busy || _addedId is not null)"
+                      Class="mb-2" />
+        @if (Question is null)
+        {
+            <MudSelect T="int?" @bind-Value="_askedUserId" Label="Ask one person (optional)" Clearable="true"
+                       ToStringFunc="NameOf" Disabled="@(_busy || _addedId is not null)" Class="mb-4"
+                       HelperText="Makes this a question to them, which their first reply answers.">
+                @foreach (var member in _members)
+                {
+                    <MudSelectItem T="int?" Value="member.UserId">@member.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
+
+        <FilePicker @ref="_picker" @bind-Files="_files" Busy="_busy" @bind-Error="_error" AllowRecordings="true" />
+
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_text))">@Submit</MudButton>
+    </form>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    /// <summary>The question to reply to; null to add a comment of its own.</summary>
+    [Parameter] public TimelineEntryDto? Question { get; set; }
+
+    [Parameter] public EventCallback OnReplyCancelled { get; set; }
+
+    /// <summary>Once the comment is there with all of its files.</summary>
+    [Parameter] public EventCallback OnAdded { get; set; }
+
+    private List<ProjectMemberDto> _members = [];
+    private MudTextField<string>? _textField;
+    private string _text = "";
+    private int? _askedUserId;
+    private FilePicker? _picker;
+    private List<FilePicker.ChosenFile> _files = [];
+    private string? _error;
+    private bool _busy;
+
+    // Set once the comment is there, so that only its files are sent again.
+    private int? _addedId;
+
+    private string Submit =>
+        _addedId is not null ? _files.Count > 0 ? "Attach the remaining files" : "Continue"
+        : Question is not null ? "Reply"
+        : _askedUserId is not null ? "Ask"
+        : "Comment";
+
+    public async Task FocusAsync() => await _textField!.FocusAsync();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        var commentsUrl = $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}/comments";
+        _busy = true;
+        _error = null;
+        try
+        {
+            _addedId ??= (await Api.SendAsync<AddedCommentDto>(HttpMethod.Post, commentsUrl, new AddCommentRequest(
+                _text, Question is null ? _askedUserId : null, Question?.Comment!.Id))).Id;
+            while (_files.Count > 0)
+            {
+                await _picker!.SendNextAsync($"{commentsUrl}/{_addedId}/attachments");
+            }
+
+            (_addedId, _text, _askedUserId) = (null, "", null);
+            await OnAdded.InvokeAsync();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string? NameOf(int? userId) => _members.FirstOrDefault(member => member.UserId == userId)?.Name;
+}

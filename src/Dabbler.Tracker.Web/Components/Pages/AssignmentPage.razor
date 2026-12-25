@@ -1,0 +1,179 @@
+@* One assignment, for the person it asks. A session that a form link opened can
+   reach this page and no other, so it needs a signed-in user but no role; the
+   Api decides whose assignment it is. *@
+@page "/assignments/{AssignmentId:int}"
+@layout Dabbler.Tracker.Web.Components.Layout.AuthLayout
+@attribute [Authorize]
+@using System.Text.Json
+@inject TrackerApiClient Api
+
+<PageTitle>@(_form?.FormName ?? "Your form") — Dabbler.Tracker</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8" data-testid="assignment-page">
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" data-testid="error">@_error</MudAlert>
+    }
+    else if (_form is null)
+    {
+        <MudProgressCircular Indeterminate="true" aria-label="Loading the form" />
+    }
+    else
+    {
+        <MudText Typo="Typo.h4" HtmlTag="h1">@_form.FormName</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mb-4" data-testid="project">@_form.ProjectName</MudText>
+        @if (_form.Response?.SubmittedAtUtc is { } submittedAt)
+        {
+            <MudAlert Severity="Severity.Success" role="status" data-testid="submitted">
+                You submitted this form on @Format(submittedAt). Your answers are stored
+                and can no longer be changed.
+            </MudAlert>
+        }
+        else
+        {
+            @if (_refusal is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="not-stored">
+                    Your answers were not stored. @_refusal
+                </MudAlert>
+            }
+            else if (_form.Response is { } draft)
+            {
+                <MudAlert Severity="Severity.Info" Class="mb-2" role="status" data-testid="draft-saved">
+                    Draft saved on @Format(draft.SavedAtUtc). It is not submitted yet.
+                </MudAlert>
+            }
+
+            <section class="mb-4" aria-labelledby="files-heading">
+                <MudText Typo="Typo.h6" HtmlTag="h2" id="files-heading">Files for your answers</MudText>
+                <MudText Typo="Typo.body2">
+                    When the form asks for a screenshot, attach it here and write its name in the form.
+                    To paste one, click outside the form first.
+                </MudText>
+                <FilePicker @ref="_picker" Files="_files" FilesChanged="AttachAsync" Busy="_busy" @bind-Error="_fileError" />
+                @if (_fileError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="file-error">@_fileError</MudAlert>
+                }
+                @if (_form.Attachments.Count > 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2">Attached:</MudText>
+                    <ul class="item-list" data-testid="attached">
+                        @foreach (var file in _form.Attachments)
+                        {
+                            <li @key="file.Id" class="item-title">
+                                <strong>@file.FileName</strong> (@AttachmentDownload.SizeLabel(file.ByteSize))
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <RendererHost @ref="_renderer"
+                          DefinitionJson="@_form.DefinitionJson"
+                          DraftJson="@_form.AnswersJson"
+                          OnDraftSaved="@(answers => StoreAsync("save-draft", answers))"
+                          OnSubmitted="@(answers => StoreAsync("submit", answers))" />
+        }
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public int AssignmentId { get; set; }
+
+    private AssignedFormDto? _form;
+    private string? _error;
+    private string? _refusal;
+    private RendererHost? _renderer;
+
+    private FilePicker? _picker;
+
+    // Chosen, and not attached yet.
+    private List<FilePicker.ChosenFile> _files = [];
+    private string? _fileError;
+    private bool _busy;
+
+    private string AssignmentUrl => $"{ApiRoutes.FormAssignments}/{AssignmentId}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _form = await Api.GetAsync<AssignedFormDto>(AssignmentUrl);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>On a refusal the form stays as the person filled it in.</summary>
+    private async Task StoreAsync(string action, string answersJson)
+    {
+        _refusal = null;
+        try
+        {
+            using var answers = JsonDocument.Parse(answersJson);
+            var response = await Api.SendAsync<FormResponseDto>(
+                HttpMethod.Post,
+                $"{AssignmentUrl}/response/{action}",
+                new SaveFormResponseRequest(answers.RootElement, _form!.Response?.SavedAtUtc));
+            _form = _form with { AnswersJson = answersJson, Response = response };
+        }
+        catch (TrackerApiException ex)
+        {
+            _refusal = ex.Message;
+            return;
+        }
+
+        if (_form.Response.SubmittedAtUtc is null)
+        {
+            await SendFilesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Attaches the chosen files. That takes stored answers, so before the
+    /// first one the answers so far are saved, and the files follow.
+    /// </summary>
+    private Task AttachAsync(List<FilePicker.ChosenFile> files) =>
+        files.Count == 0 ? Task.CompletedTask
+        : _form!.Response is null ? _renderer!.RequestSaveDraftAsync()
+        : SendFilesAsync();
+
+    private async Task SendFilesAsync()
+    {
+        _busy = true;
+        try
+        {
+            while (_files.Count > 0)
+            {
+                var added = await _picker!.SendNextAsync(
+                    $"{AssignmentUrl}/response/attachments", UnusedName(_files[0].Name));
+                _form = _form! with { Attachments = [.. _form.Attachments, added] };
+            }
+        }
+        catch (TrackerApiException ex)
+        {
+            _fileError = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>The form refers to a file by its name, and every pasted screenshot is called image.png.</summary>
+    private string UnusedName(string name)
+    {
+        var unused = name;
+        for (var n = 2; _form!.Attachments.Any(a => a.FileName.Equals(unused, StringComparison.OrdinalIgnoreCase)); n++)
+        {
+            unused = $"{Path.GetFileNameWithoutExtension(name)}-{n}{Path.GetExtension(name)}";
+        }
+
+        return unused;
+    }
+
+    private static string Format(DateTime utc) => $"{utc:d MMMM yyyy} at {utc:HH:mm} UTC";
+}

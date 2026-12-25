@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 002 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 002 transcript</h1>
+<p class="stamp">Rendered 2026-12-22T16:59:19.250Z by dabbler-ai-router 3.45.0 at 24e6c04a999a6bc61e254963071ea795969a85a5.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-22T11:39:55.628-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 2: Propose the structure, then break the plan into numbered sessions</h3>
+<ol><li>Register.</li><li>Read <code>docs/planning/solution-plan.md</code> (or <code>docs/planning/project-plan.md</code> where that is the file this repository keeps its plan in). The plan's constraints are the person's, in their words, and the work follows them. An architecture test is planned only for a constraint the person said, in so many words, is hard: do not ask whether one is, and do not infer it from an example. No session plans a refactor towards a constraint the person did not ask for, and none refuses work because existing code breaks one.</li><li>Where the plan builds new software, propose its structure in the plan before listing sessions: the projects or modules, what each is for, the contract each exposes (what must be true going in, what is guaranteed coming out, how it fails), the dependency direction, and how each is handed over, with the standard command for its form -- for .NET an IIS site package (<code>dotnet publish</code>) or a Windows Service (a Worker Service published for a service host); for Java a runnable jar or a war (<code>mvn package</code> writing into <code>{output}</code>, which <code>packaging.pack</code> requires -- say through a property the POM's jar or war plugin takes as its output directory, <code>-Dhandoff.dir={output}</code>) or an image (Spring Boot's <code>build-image</code>); for the database a SQL migration script (<code>dotnet ef migrations script --idempotent</code>). The real form is produced later, and a tutorial produces the easiest one to test. One module is a fine answer, and most small solutions are one. Where a cut is not obvious, give more than one candidate in plain language, recommend one and say why. Each module is a project: a <code>.csproj</code> listed in the root solution file for .NET, or a Maven module listed in the parent <code>pom.xml</code>, each reaching a sibling by project reference -- a <code>&lt;ProjectReference&gt;</code>, or a dependency at <code>${project.version}</code>. A document, a script or a website is given no skeleton, no modules and no packaging session.</li><li>Break the plan into numbered sessions appended to this file. Each session is a focused unit of work one AI coding session can complete: one <code>### Session &lt;N&gt;: &lt;title&gt;</code> heading, and its steps as a top-level ordered list. Step 1 registers the session and the rest are the work: cross-provider verification, the run of record and the close are the framework's, never steps to plan. Never write a step that says &quot;run the tests&quot; without saying which run it means. Order sessions so earlier ones unblock later ones — a module before the modules that depend on it — and keep at most ~3 work steps per session.</li></ol>
+<p>Where the plan builds new software, the first numbered session is the skeleton. For .NET it writes the solution file and every project the plan names, with their references; for Maven or Gradle, the parent build and every module. Either way it declares the test suite in <code>dabbler.yaml</code> under <code>testing.suites</code>, even before any tests exist -- a suite that covers the whole repository (<code>covers: [&quot;.&quot;]</code>) is <code>expensive: true</code> -- with a hang limit in its command -- <code>dotnet test --blame-hang-timeout 5m</code>, or Surefire's <code>forkedProcessTimeoutInSeconds</code> -- so every later run inherits it. Later sessions fill the modules in and never re-create what the skeleton made.</p>
+<p>Packaging and releases are sessions of their own. Where the structure says how parts are handed over, plan one packaging session -- early, with project files only, or later -- that writes the <code>packaging:</code> block in <code>dabbler.yaml</code> and does nothing else; its check is <code>dabbler packaging --rehearse</code>, which runs the pack and pushes nothing. A release is a session with no steps, headed <code>### Session &lt;N&gt;: Release &lt;version&gt; (release: &lt;version&gt;)</code>; propose its version -- patch, minor or major by what the sessions it releases change -- for the person to approve with the plan.</p>
+<p>The framework then verifies the work cross-provider, runs the suites as the run of record and closes the session. These are the framework's, not steps to plan.</p>
+<p>This session writes the plan and nothing else: it creates, edits or deletes no code, project, build file, test, <code>dabbler.yaml</code> suite or packaging.</p>
+<p><strong>Creates:</strong> the numbered session list the rest of this repository runs, starting, where new software is built, with the skeleton session.</p>
+<p>&gt; Do NOT hand-author <code>sessions.json</code>. The first <code>session start</code> &gt; bootstraps it from this plan — state files are the writers' job.</p>
+<h2>Work Plan</h2>
+<p>Propose the structure of Dabbler Tracker in docs/planning/solution-plan.md, then break the plan into numbered sessions appended to docs/sessions/session-plan.md. The structure section follows the person's decisions (D1-D5, Q1-Q7): the projects of the dabbler-app solution (Web, Api, Shared, Domain, Drafting and the test project), what each is for, the contract each exposes (what must be true going in, what is guaranteed coming out, how it fails), the dependency direction, and how each is handed over with its standard command (dotnet publish for the Web and Api sites, dotnet ef migrations script --idempotent for the database). The session list starts with the skeleton session (the solution file, every project with its references, and the test suite declared in dabbler.yaml with a hang limit), then follows increments 0 to 5 in dependency order with at most about three work steps per session, places one packaging session that writes only the packaging block, and ends releases with step-less release sessions whose versions are proposed for the person to approve. No code, project, build file, test, dabbler.yaml suite or packaging is touched.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/1cffbd8fa52d3663ab76fca406800f3baf0acae0"><code>1cffbd8fa52d3663ab76fca406800f3baf0acae0</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Propose structure</td><td><p>Add a Structure section to docs/planning/solution-plan.md before the session breakdown is used: list the projects (Dabbler.Tracker.Web, Dabbler.Tracker.Api, Dabbler.Tracker.Shared, Dabbler.Tracker.Domain, Dabbler.Tracker.Drafting, and the tests project), what each is for, each one's contract (preconditions, guarantees, failure behaviour), the dependency direction between them (by ProjectReference, all listed in the root solution file), and how each is handed over: the Web and Api as IIS site packages via dotnet publish, the database as an idempotent SQL migration script via dotnet ef migrations script --idempotent; note that Shared, Domain and Drafting ship inside the Api or Web and are not handed over alone. Where a cut is not obvious, give candidates, recommend one and say why. Change no decision.</p></td><td><span class="mono">docs/planning/solution-plan.md</span></td><td><code>git grep -q --all-match -e ## Structure -e dotnet publish -e migrations script --idempotent -e Dabbler.Tracker.Drafting -- docs/planning/solution-plan.md</code></td><td>yes</td></tr>
+<tr><td>Number sessions</td><td><p>Append numbered sessions to docs/sessions/session-plan.md, each a '### Session &lt;N&gt;: &lt;title&gt;' heading with its steps as a top-level ordered list whose step 1 registers the session and the rest (at most about three) are the work. Session 3 is the skeleton: the solution file and every project the structure names with their references, and the test suite declared in dabbler.yaml under testing.suites (covers ['.'], expensive: true, dotnet test --blame-hang-timeout 5m). Later sessions follow increments 0 to 5 in dependency order, fill the modules in and never re-create what the skeleton made, and name which tests they add. Plan one packaging session that writes only the packaging block in dabbler.yaml (checked by dabbler packaging --rehearse), and step-less release sessions headed '### Session &lt;N&gt;: Release &lt;version&gt; (release: &lt;version&gt;)' with proposed versions. No step says 'run the tests'.</p></td><td><span class="mono">docs/sessions/session-plan.md</span></td><td><code>git grep -q --all-match -e ### Session 3: -e blame-hang-timeout -e packaging --rehearse -e (release:  -- docs/sessions/session-plan.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:39:55]</span> <span class="muted">run-started</span> session=002 mode=pull</div>
+<div class="line"><span class="at">[16:39:56]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:41:50]</span> <span class="muted">run-resumed</span> session=002 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:41:50]</span> <span class="muted">answer-taken</span> seq=1 steps=2</div>
+<div class="line"><span class="at">[16:41:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;propose-structure&quot;,&quot;number-sessions&quot;]</div>
+<div class="line"><span class="at">[16:42:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:42:08]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=propose-structure</div>
+<div class="line"><span class="at">[16:44:28]</span> <span class="muted">run-resumed</span> session=002 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:44:28]</span> <span class="muted">answer-taken</span> seq=2 step=propose-structure status=done notes=Added the Structure section (projects, contracts, dependency direction, two non-obvious cuts with recommendations, hand-over commands) and pointers from the header and section 4; no decision changed.</div>
+<div class="line"><span class="at">[16:44:42]</span> <span class="muted">check-started</span> step=propose-structure argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--all-match&quot;,&quot;-e&quot;,&quot;## Structure&quot;,&quot;-e&quot;,&quot;dotnet publish&quot;,&quot;-e&quot;,&quot;migrations script --idempotent&quot;,&quot;-e&quot;,&quot;Dabbler.Tracker.Drafting&quot;,&quot;--&quot;,&quot;docs/planning/solution-plan.md&quot;]</div>
+<div class="line"><span class="at">[16:44:53]</span> <span class="muted">check-ended</span> step=propose-structure argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--all-match&quot;,&quot;-e&quot;,&quot;## Structure&quot;,&quot;-e&quot;,&quot;dotnet publish&quot;,&quot;-e&quot;,&quot;migrations script --idempotent&quot;,&quot;-e&quot;,&quot;Dabbler.Tracker.Drafting&quot;,&quot;--&quot;,&quot;docs/planning/solution-plan.md&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[16:45:01]</span> <span class="muted">report-accepted</span> seq=2 step=propose-structure files=[&quot;docs/planning/solution-plan.md&quot;] notes=Added the Structure section (projects, contracts, dependency direction, two non-obvious cuts with recommendations, hand-over commands) and pointers from the header and section 4; no decision changed.</div>
+<div class="line"><span class="at">[16:45:01]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=number-sessions</div>
+<div class="line"><span class="at">[16:47:40]</span> <span class="muted">run-resumed</span> session=002 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:47:40]</span> <span class="muted">answer-taken</span> seq=3 step=number-sessions status=done notes=Appended sessions 3-32: skeleton (3), increments 0-5 in dependency order with test files named, hand-over script (26), packaging (27), releases 0.1.0 (28, MVP) and 0.2.0 (32) proposed for approval; CI left unplanned until its service is named.</div>
+<div class="line"><span class="at">[16:47:51]</span> <span class="muted">check-started</span> step=number-sessions argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--all-match&quot;,&quot;-e&quot;,&quot;### Session 3:&quot;,&quot;-e&quot;,&quot;blame-hang-timeout&quot;,&quot;-e&quot;,&quot;packaging --rehearse&quot;,&quot;-e&quot;,&quot;(release: &quot;,&quot;--&quot;,&quot;docs/sessions/session-plan.md&quot;]</div>
+<div class="line"><span class="at">[16:48:01]</span> <span class="muted">check-ended</span> step=number-sessions argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--all-match&quot;,&quot;-e&quot;,&quot;### Session 3:&quot;,&quot;-e&quot;,&quot;blame-hang-timeout&quot;,&quot;-e&quot;,&quot;packaging --rehearse&quot;,&quot;-e&quot;,&quot;(release: &quot;,&quot;--&quot;,&quot;docs/sessions/session-plan.md&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[16:48:08]</span> <span class="muted">report-accepted</span> seq=3 step=number-sessions files=[&quot;docs/sessions/session-plan.md&quot;] notes=Appended sessions 3-32: skeleton (3), increments 0-5 in dependency order with test files named, hand-over script (26), packaging (27), releases 0.1.0 (28, MVP) and 0.2.0 (32) proposed for approval; CI left unplanned until its service is named.</div>
+<div class="line"><span class="at">[16:48:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:48:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:48:15]</span> <span class="muted">job-started</span> name=verification pid=37548 log=.dabbler/runs/s2/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:52:53]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s2/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:52:53]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:52:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:52:53]</span> <span class="muted">run-of-record-none</span> reason=no suite declared; nothing to run</div>
+<div class="line"><span class="at">[16:52:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:53:15]</span> <span class="muted">committing</span> subject=Session 2: Propose the structure, then break the plan into numbered ses…</div>
+<div class="line"><span class="at">[16:53:40]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:54:12]</span> <span class="muted">landed</span> commit=1cffbd8fa52d3663ab76fca406800f3baf0acae0</div>
+<div class="line"><span class="at">[16:54:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:54:22]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:54:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:54:34]</span> <span class="muted">job-started</span> name=close pid=63248 log=.dabbler/runs/s2/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:59:19]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s2/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:59:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:59:19]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td><details><summary>3 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `docs/sessions/session-plan.md` (Session 4 Step 4) and `docs/planning/solution-plan.md` (`Structure`), `Dabbler.Tracker.EndToEnd` has no `&lt;ProjectReference&gt;` to `Web` or `Api`, while the `e2e` suite in `dabbler.yaml` covers `src` and runs `dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m`. Session 4's Playwright fixture will need to build/start fresh `Web` and `Api` hosts (rather than pointing at pre-existing `docker/` compose containers) so later sessions' runs of record do not fail when compose is stopped or execute against stale container images.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `docs/sessions/session-plan.md` (Session 3 Step 4), the `tracker` suite declares `test_roots: [tests]` with `test_glob: &quot;*Tests.cs&quot;`, which overlaps `tests/Dabbler.Tracker.EndToEnd/*Tests.cs` once Sessions 4 and 25 add Playwright tests. Narrowing `tracker`'s `test_roots` to `[tests/Dabbler.Tracker.Tests]` (and setting `test_roots: [tests/Dabbler.Tracker.EndToEnd]` on `e2e` in Session 4) keeps suite test roots disjoint.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `docs/planning/solution-plan.md` (`Hand-over`), `dotnet ef migrations script --idempotent --project src/Dabbler.Tracker.Api -o {output}/tracker-database.sql` omits `--startup-project src/Dabbler.Tracker.Api`; when invoked from the repository root (where no `.csproj` exists in the working directory), `dotnet-ef` requires `--startup-project` explicitly, which Session 26's scratch-folder check will surface when `scripts/handover.ps1` is tested.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<p>No test run was recorded.</p>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
