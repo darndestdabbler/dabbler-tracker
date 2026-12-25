@@ -684,7 +684,42 @@ minor release: it adds features and breaks nothing.
 
 ### Session 39: Release 0.3.0 (release: 0.3.0)
 
-### Session 40: Pin renderer 1.3.0 and accept a walkthrough
+### Session 40: Approve in Backlog, and projects without a PM
+
+1. Register.
+2. Let a project do without a PM and a BA, because not every team can
+   afford one. On a project that has no PM, each Developer serves as
+   one: they may do all that a PM or a BA may, their own work included,
+   and are mailed what a PM is mailed. Once the project has a PM, a
+   Developer has only a Developer's rights again. Put the rule in one
+   place in Domain, and have every role check, the notifications, the
+   people a dabbler question goes to, and the roles that the pages act
+   on use it. The stored roles do not change, and the project page says
+   when the developers serve as PM. A change of members is refused only
+   when it leaves neither a PM nor a Developer. Whoever creates a
+   project still starts as its PM, and can make themselves a Developer
+   instead. Tests in `ProjectMemberTests.cs`,
+   `ProjectMembersControllerTests.cs`, `WorkItemTransitionsTests.cs`,
+   `NotificationTests.cs` and `ProjectPageTests.cs`, including a project
+   with one Developer and nobody else, and one with a BA and a
+   Developer.
+3. Add the action with which a PM or BA, or a Developer who serves as
+   one, approves the current revision of a requirement or an issue that
+   is in Backlog. Today only a Clarify round approves, so nothing can
+   take the fast track. It is refused without an acceptance criterion,
+   for a task, in any other stage, and with 409 for an outdated
+   `rowVersion`. A later edit needs a new approval, as always, and the
+   fast track still needs its reason. The item page offers **Approve**
+   in Backlog, and says so when there is no criterion yet. Tests in
+   `WorkItemTests.cs`, `WorkItemApprovalTests.cs`,
+   `WorkItemTransitionsTests.cs` and `ItemPageTests.cs`.
+4. Put the blank-line Issue of `docs/walkthrough.md` on the fast track,
+   in place of the round without a form, and remove the note that says
+   why it could not take it. Bring the README and the role rules in §5
+   and §6 of the solution plan up to date: no project needs a PM or a
+   BA.
+
+### Session 41: Pin renderer 1.3.0 and accept a walkthrough
 
 1. Register.
 2. Move the pin to `renderer-v1.3.0`: change the default of `-Tag` in
@@ -706,7 +741,7 @@ minor release: it adds features and breaks nothing.
    slide show in the hosted renderer, and its Full screen button is
    there.
 
-### Session 41: Walkthrough media from attachments
+### Session 42: Walkthrough media from attachments
 
 1. Register.
 2. Let an attachment be a screen recording. `Attachment` accepts MP4
@@ -730,7 +765,7 @@ minor release: it adds features and breaks nothing.
    `WalkthroughMediaTests.cs`, including no attachment across
    organizations.
 
-### Session 42: Mockups in a Clarify form
+### Session 43: Mockups in a Clarify form
 
 1. Register.
 2. On the page where a PM or BA reviews a draft form, add a
@@ -747,7 +782,7 @@ minor release: it adds features and breaks nothing.
    `ClaudeFormDrafterTests.cs` and `ClaudeRevisionSynthesizerTests.cs`,
    with the fake HTTP handler.
 
-### Session 43: Run evidence and the analyst's check
+### Session 44: Run evidence and the analyst's check
 
 1. Register.
 2. Add the endpoint dabbler uses, with a project token, to post a
@@ -768,15 +803,15 @@ minor release: it adds features and breaks nothing.
    `AnalystCheckTests.cs` and `TestingFormDrafterTests.cs`, with
    `PipelineTests.cs` showing that the gate is not satisfied by it.
 
-Sessions 40 to 43 use the `walkthrough` field that html-json-form-app
+Sessions 41 to 44 use the `walkthrough` field that html-json-form-app
 gains in its sessions 18 to 20: a workflow as a series of images or
 recordings, shown as a slide show, with questions tied to its steps.
 Mockups go to people in Clarify before work starts, and what a run
 built goes to a BA before users are asked to test. Where the evidence
 comes from is dabbler's side and the target repository's, by
 Playwright's screenshots and recordings or by hand; a proposal for that
-is not part of this plan. 0.4.0 (session 44) is a proposal for the
+is not part of this plan. 0.4.0 (session 45) is a proposal for the
 person to approve with this plan, a minor release: it adds features
 and breaks nothing.
 
-### Session 44: Release 0.4.0 (release: 0.4.0)
+### Session 45: Release 0.4.0 (release: 0.4.0)
