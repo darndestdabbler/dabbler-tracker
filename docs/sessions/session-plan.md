@@ -683,3 +683,100 @@ sent to stakeholders is not planned; the review page comes first. 0.3.0
 minor release: it adds features and breaks nothing.
 
 ### Session 39: Release 0.3.0 (release: 0.3.0)
+
+### Session 40: Pin renderer 1.3.0 and accept a walkthrough
+
+1. Register.
+2. Move the pin to `renderer-v1.3.0`: change the default of `-Tag` in
+   `scripts/refresh-renderer.ps1` and run it. This session cannot start
+   until html-json-form-app has run its sessions 18 to 20 and the
+   person has pushed that tag; if the tag is not there, the step is
+   reported blocked. The parity suite in `ValidationParityTests.cs`
+   passes on the new pin, unchanged.
+3. Accept the new format in `FormDefinitionValidator`: `walkthrough`
+   is a display type, with its steps checked as the renderer's schema
+   has them (a step id once in its field, a title, and exactly one of
+   an image with `alt` and a video with a description and a poster),
+   and `aboutStep` on a field that takes an answer names a walkthrough
+   and a step that the form holds. Tests in
+   `FormDefinitionValidatorTests.cs`.
+4. Let the slide show fill the screen: `RendererHost.razor` gives its
+   frame `allow="fullscreen"`. Add to `RendererBridgeTests.cs` in
+   `Dabbler.Tracker.EndToEnd`: a form with a walkthrough opens its
+   slide show in the hosted renderer, and its Full screen button is
+   there.
+
+### Session 41: Walkthrough media from attachments
+
+1. Register.
+2. Let an attachment be a screen recording. `Attachment` accepts MP4
+   and WebM, told by their bytes as the images are. A recording is
+   written to the store as a stream and hashed as it is written, never
+   held whole in memory, and `AttachmentOptions` gains the largest
+   size of an image and of a recording. A download answers range
+   requests, so that a recording can be moved through. Tests in
+   `AttachmentTests.cs`, `FileSystemAttachmentStoreTests.cs` and
+   `AttachmentsControllerTests.cs`, including a range request and a
+   file over the limit.
+3. Let a step of a form that Tracker holds name an attachment of the
+   form's project, as `attachment:<id>`, for an image, a recording or
+   a poster. Publishing a version refuses an id that is not an
+   attachment of that project or is of the wrong kind, and stamps each
+   with the attachment's `sha256`, so the signed response records what
+   the person was shown. Each time a form is handed to the renderer,
+   the Api writes a fresh signed attachment link in place of each
+   name, because a form link outlives a signed link; a copy somebody
+   downloaded keeps links that expire. Tests in
+   `WalkthroughMediaTests.cs`, including no attachment across
+   organizations.
+
+### Session 42: Mockups in a Clarify form
+
+1. Register.
+2. On the page where a PM or BA reviews a draft form, add a
+   walkthrough built from the item's attachments: pick the images and
+   recordings, put them in order, and give each step its title, its
+   caption and its `alt` or description. `QuestionEditor` lets a
+   question be tied to a step. bUnit tests in
+   `ReviewDraftPageTests.cs`.
+3. Give `IFormDrafter` the steps of a walkthrough the item already
+   has, as their titles and captions and never their bytes, so that it
+   may draft questions about a step with `aboutStep` set. They are
+   untrusted data, as answers are. The synthesizer names the step
+   beside the answer behind a proposed change. Tests in
+   `ClaudeFormDrafterTests.cs` and `ClaudeRevisionSynthesizerTests.cs`,
+   with the fake HTTP handler.
+
+### Session 43: Run evidence and the analyst's check
+
+1. Register.
+2. Add the endpoint dabbler uses, with a project token, to post a
+   run's evidence: screenshots in order and a recording, each with a
+   title and a caption, as attachments of the run's item. It is
+   idempotent by run id and evidence key, and is refused with 409 for
+   a run built against an outdated revision, as run events are. Tests
+   in `DabblerEndpointsTests.cs`.
+3. Add the analyst's check. From a run's evidence and the revision's
+   acceptance criteria, draft a form for a BA: the evidence as a
+   walkthrough, and for each criterion Looks right, Wrong or Change
+   request, tied to a step where one shows it, with notes required
+   only on Wrong or Change request. A Wrong lets the BA send the item
+   back to Develop with the notes as the reason, and a Change request
+   opens a Clarify round. It is a check of recordings and not a test
+   of the application: it satisfies no gate, and the Verify → Deploy
+   gate still needs sign-off against a Deployment. Tests in
+   `AnalystCheckTests.cs` and `TestingFormDrafterTests.cs`, with
+   `PipelineTests.cs` showing that the gate is not satisfied by it.
+
+Sessions 40 to 43 use the `walkthrough` field that html-json-form-app
+gains in its sessions 18 to 20: a workflow as a series of images or
+recordings, shown as a slide show, with questions tied to its steps.
+Mockups go to people in Clarify before work starts, and what a run
+built goes to a BA before users are asked to test. Where the evidence
+comes from is dabbler's side and the target repository's, by
+Playwright's screenshots and recordings or by hand; a proposal for that
+is not part of this plan. 0.4.0 (session 44) is a proposal for the
+person to approve with this plan, a minor release: it adds features
+and breaks nothing.
+
+### Session 44: Release 0.4.0 (release: 0.4.0)
