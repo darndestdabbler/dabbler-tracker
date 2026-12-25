@@ -708,9 +708,9 @@
     {
       "number": 32,
       "title": "The dabbler endpoints",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T19:18:27.023000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T19:25:57.054000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
