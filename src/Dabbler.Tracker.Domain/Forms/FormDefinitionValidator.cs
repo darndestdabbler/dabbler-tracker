@@ -25,7 +25,7 @@ public static class FormDefinitionValidator
     private static readonly HashSet<string> ChoiceTypes = ["checkbox-group", "dropdown", "radio"];
 
     /// <summary>The renderer's field types that only show something.</summary>
-    private static readonly HashSet<string> DisplayTypes = ["label", "html-block"];
+    private static readonly HashSet<string> DisplayTypes = ["label", "html-block", "walkthrough"];
 
     public sealed record Result(
         bool IsValid,
@@ -89,8 +89,9 @@ public static class FormDefinitionValidator
     /// <summary>
     /// What is wrong with a drafted Clarify form; empty when nothing is. On top
     /// of <see cref="Validate"/> it has standard sections only, a few questions,
-    /// options for each choice, and each pre-filled answer flagged for the
-    /// person to confirm.
+    /// options for each choice, each pre-filled answer flagged for the person to
+    /// confirm, and walkthroughs that are complete, with each
+    /// <c>aboutStep</c> naming a step that the form holds.
     /// </summary>
     public static IReadOnlyList<string> ValidateClarifyDraft(JsonElement definition)
     {
@@ -102,6 +103,8 @@ public static class FormDefinitionValidator
 
         var errors = new List<string>();
         var fieldIds = new HashSet<string>();
+        var walkthroughSteps = new HashSet<(string? FieldId, string? StepId)>();
+        var aboutSteps = new List<(string FieldId, JsonElement Step)>();
         var questions = 0;
         foreach (var section in definition.GetProperty("sections").EnumerateArray())
         {
@@ -142,11 +145,29 @@ public static class FormDefinitionValidator
                     {
                         errors.Add($"The answer pre-filled in {id} must be flagged requiresHumanReview.");
                     }
+
+                    if (field.TryGetProperty("aboutStep", out var aboutStep))
+                    {
+                        aboutSteps.Add((id, aboutStep));
+                    }
                 }
                 else if (!DisplayTypes.Contains(type))
                 {
                     errors.Add($"The field {id} has no fieldType that the renderer knows.");
                 }
+                else if (type == "walkthrough")
+                {
+                    CheckWalkthrough(id, field, walkthroughSteps, errors);
+                }
+            }
+        }
+
+        // Last, because a question may come before the walkthrough it is about.
+        foreach (var (id, step) in aboutSteps)
+        {
+            if (!walkthroughSteps.Contains((Text(step, "fieldId"), Text(step, "stepId"))))
+            {
+                errors.Add($"The aboutStep of {id} must name a walkthrough in the form and one of its steps.");
             }
         }
 
@@ -158,6 +179,59 @@ public static class FormDefinitionValidator
 
         return errors;
     }
+
+    /// <summary>Adds the walkthrough's steps to <paramref name="found"/>, and what is wrong with them to <paramref name="errors"/>.</summary>
+    private static void CheckWalkthrough(
+        string fieldId, JsonElement field, HashSet<(string? FieldId, string? StepId)> found, List<string> errors)
+    {
+        if (!field.TryGetProperty("steps", out var steps)
+            || steps.ValueKind != JsonValueKind.Array
+            || steps.GetArrayLength() == 0)
+        {
+            errors.Add($"The walkthrough {fieldId} needs steps.");
+            return;
+        }
+
+        foreach (var step in steps.EnumerateArray())
+        {
+            if (!HasTexts(step, "stepId", "title"))
+            {
+                errors.Add($"Each step of the walkthrough {fieldId} needs a stepId and a title.");
+                continue;
+            }
+
+            var stepId = Text(step, "stepId");
+            if (!found.Add((fieldId, stepId)))
+            {
+                errors.Add($"The stepId {stepId} is used more than once in the walkthrough {fieldId}.");
+            }
+
+            var hasImage = step.TryGetProperty("image", out var image);
+            var hasVideo = step.TryGetProperty("video", out var video);
+            if (hasImage == hasVideo)
+            {
+                errors.Add($"The step {stepId} of the walkthrough {fieldId} needs either an image or a video, and not both.");
+            }
+            else if (hasImage && !HasTexts(image, "src", "alt"))
+            {
+                errors.Add($"The image of the step {stepId} of the walkthrough {fieldId} needs a src and an alt.");
+            }
+            else if (hasVideo
+                && !(HasTexts(video, "src", "description")
+                    && Text(video, "contentType") is "video/mp4" or "video/webm"
+                    && video.TryGetProperty("poster", out var poster)
+                    && HasTexts(poster, "src", "alt")))
+            {
+                errors.Add(
+                    $"The video of the step {stepId} of the walkthrough {fieldId} needs a src, a contentType of "
+                    + "video/mp4 or video/webm, a description, and a poster with a src and an alt.");
+            }
+        }
+    }
+
+    /// <summary>Whether each of the properties holds text that is not blank.</summary>
+    private static bool HasTexts(JsonElement element, params string[] names) =>
+        names.All(name => !string.IsNullOrWhiteSpace(Text(element, name)));
 
     /// <summary>The property's text; null when there is none.</summary>
     private static string? Text(JsonElement element, string name) =>

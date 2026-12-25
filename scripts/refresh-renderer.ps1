@@ -7,7 +7,7 @@ The default of -Tag is the release Tracker is pinned to. To move the pin,
 change that default and run the script again.
 #>
 param(
-    [string]$Tag = 'renderer-v1.2.0',
+    [string]$Tag = 'renderer-v1.3.0',
     [string]$Source = (Join-Path $PSScriptRoot '..\..\html-json-form-app')
 )
 

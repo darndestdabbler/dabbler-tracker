@@ -52,7 +52,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 38 | The walk-through sample | no | 2026-12-25 |
 | 39 | Release 0.3.0 (release: 0.3.0) | yes | 2026-12-25 |
 | 40 | Approve in Backlog, and projects without a PM | no | 2026-12-25 |
-| 41 | Pin renderer 1.3.0 and accept a walkthrough | — | not declared |
+| 41 | Pin renderer 1.3.0 and accept a walkthrough | no | 2026-12-25 |
 | 42 | Walkthrough media from attachments | — | not declared |
 | 43 | Mockups in a Clarify form | — | not declared |
 | 44 | Run evidence and the analyst's check | — | not declared |
@@ -329,3 +329,9 @@ Release 0.3.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Let a project do without a PM and a BA: while it has no PM, each of its Developers serves as one, by one rule in Domain that the role checks, the notifications, the recipients of a dabbler question and the pages use. Let a SystemAdmin make themselves a PM of any project of their active organization, from the projects page. Let a PM or BA, or a Developer who serves as one, approve the current revision of a requirement or an issue in Backlog, so that it can take the fast track. Bring the walk-through, the README and sections 5 and 6 of the solution plan up to date.
+
+### Session 41 — Pin renderer 1.3.0 and accept a walkthrough
+
+**Releasable: no.**
+
+Move the renderer pin to renderer-v1.3.0, accept the new walkthrough display field and the aboutStep reference in FormDefinitionValidator, and let the walkthrough's slide show fill the screen in the hosted renderer. The pin comes first and depends on the renderer-v1.3.0 tag of html-json-form-app, which exists only once that repository has run its sessions 18 to 20 and a person has pushed the tag.

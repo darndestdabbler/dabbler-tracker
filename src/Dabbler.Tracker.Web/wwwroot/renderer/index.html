@@ -103,9 +103,7 @@
             font-size: 13px;
             color: rgba(255, 255, 255, 0.85);
             font-style: italic;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            overflow-wrap: anywhere;
             max-width: 260px;
         }
 
@@ -178,10 +176,13 @@
             box-shadow: 0 10px 18px rgba(23, 50, 61, 0.18);
         }
 
+        /* Date and time controls use :focus: focus sits on a part inside them,
+           and not every browser then matches :focus-visible on the control. */
         .button:focus-visible,
         .jump-select:focus-visible,
         .text-input:focus-visible,
         .field-control:focus-visible,
+        .field-control:is([type="date"], [type="time"], [type="datetime-local"]):focus,
         .nav-button:focus-visible {
             outline: 3px solid var(--accent-strong);
             outline-offset: 2px;
@@ -685,6 +686,206 @@
             padding: 0 4px;
             border-radius: 4px;
             font-size: 0.95em;
+        }
+
+        .walkthrough {
+            display: grid;
+            gap: 18px;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .walkthrough-step {
+            min-width: 0;
+            padding: 14px 18px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: rgba(15, 23, 42, 0.04);
+            overflow-wrap: anywhere;
+        }
+
+        .walkthrough-title {
+            margin: 0 0 10px;
+            font-weight: 700;
+        }
+
+        .walkthrough-number {
+            margin-inline-end: 6px;
+            color: var(--muted);
+        }
+
+        .walkthrough-view {
+            justify-self: start;
+        }
+
+        .walkthrough-open {
+            position: relative;
+            display: block;
+            max-width: 100%;
+            padding: 0;
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: none;
+            cursor: zoom-in;
+        }
+
+        .walkthrough-open:focus-visible {
+            outline: 3px solid var(--accent-strong);
+            outline-offset: 2px;
+        }
+
+        .walkthrough-image {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+        }
+
+        .walkthrough-play-mark {
+            position: absolute;
+            inset: 0;
+            width: 64px;
+            height: 64px;
+            margin: auto;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            background: var(--accent-strong);
+        }
+
+        .walkthrough-play-mark::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 0;
+            height: 0;
+            margin: auto;
+            translate: 3px 0;
+            border-block: 13px solid transparent;
+            border-inline-start: 21px solid #ffffff;
+        }
+
+        .walkthrough-description,
+        .walkthrough-caption {
+            margin: 10px 0 0;
+        }
+
+        /* A description may give each thing that happens a line of its own. */
+        .walkthrough-description,
+        .slide-show-description {
+            white-space: pre-line;
+        }
+
+        /* On paper, where the recording is stands in for playing it. */
+        .walkthrough-address {
+            display: none;
+        }
+
+        .walkthrough-missing {
+            padding: 14px 18px;
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius-sm);
+            background: #ffffff;
+        }
+
+        .walkthrough-missing-alt {
+            margin: 0 0 6px;
+        }
+
+        .slide-show {
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            max-height: none;
+            padding: 0;
+            border: 0;
+            color: var(--text);
+        }
+
+        .slide-show-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+            padding: 18px 22px;
+            overflow-y: auto;
+            background: #ffffff;
+            overflow-wrap: anywhere;
+        }
+
+        .slide-show-title,
+        .slide-show-description,
+        .slide-show-caption {
+            margin: 0;
+        }
+
+        .slide-show-title {
+            font-size: 1.25rem;
+        }
+
+        .slide-show-title .walkthrough-number {
+            display: block;
+            font-size: 1rem;
+        }
+
+        /* Takes the height the text and buttons leave. In a very short window
+           it keeps a height that can be seen, and the panel scrolls. */
+        .slide-show-image {
+            flex: 1 0 12rem;
+            height: 0;
+        }
+
+        .slide-show-image .walkthrough-image,
+        .slide-show-video {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            border-radius: 0;
+            object-fit: contain;
+        }
+
+        .slide-show-video:focus-visible {
+            outline: 3px solid var(--accent-strong);
+            outline-offset: 2px;
+        }
+
+        .slide-show-image .walkthrough-missing-recording {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .slide-show-image .walkthrough-missing-recording .walkthrough-image {
+            flex: 1;
+            min-height: 0;
+        }
+
+        .slide-show-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .slide-show-controls .button[aria-disabled="true"] {
+            cursor: not-allowed;
+            opacity: 0.55;
+            transform: none;
+            box-shadow: none;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .slide-show-image > * {
+                animation: slide-show-step 200ms ease;
+            }
+        }
+
+        @keyframes slide-show-step {
+            from {
+                opacity: 0;
+            }
         }
 
         /* Supported ways to call text out in authored HTML (questionHtml,
@@ -1312,11 +1513,19 @@
             font-weight: 700;
         }
 
+        .field-about-step {
+            justify-self: start;
+            padding-block: 5px;
+            text-align: start;
+            overflow-wrap: anywhere;
+        }
+
+        .field-about-step,
         .field-follow-up-action {
             min-height: 32px;
-            padding: 0 12px;
+            padding-inline: 12px;
             border: 1px solid var(--accent);
-            border-radius: 999px;
+            border-radius: 16px;
             background: #ffffff;
             color: var(--accent-strong);
             font: inherit;
@@ -1324,11 +1533,14 @@
             cursor: pointer;
         }
 
+        .field-about-step:hover:enabled,
+        .field-about-step:focus-visible,
         .field-follow-up-action:hover:enabled,
         .field-follow-up-action:focus-visible {
             background: var(--accent-soft);
         }
 
+        .field-about-step:focus-visible,
         .field-follow-up-action:focus-visible {
             outline: 2px solid var(--accent-strong);
             outline-offset: 2px;
@@ -1402,6 +1614,41 @@
         }
 
         @media print {
+            /* On screen the page is one window tall and the form scrolls
+               inside it. Printed that way, only the first page comes out. */
+            html,
+            body,
+            .workspace,
+            .content-area {
+                display: block;
+                height: auto;
+                overflow: visible;
+            }
+
+            .section-card {
+                overflow: visible;
+            }
+
+            /* Browsers overlap the items of a grid that spans pages, so what
+               stacks on screen as a grid prints as blocks. */
+            .form-sections,
+            .section-grid,
+            .walkthrough,
+            .field {
+                display: block;
+            }
+
+            .canvas-header,
+            .section-card,
+            .section-grid > .field,
+            .field > * + * {
+                margin-top: 8px;
+            }
+
+            .section-grid > .field + .field {
+                margin-top: 18px;
+            }
+
             body {
                 background: #ffffff;
                 color: #111111;
@@ -1420,6 +1667,9 @@
             .canvas-form-meta,
             .unsupported-note,
             .save-toast,
+            .walkthrough-view,
+            .walkthrough-play-mark,
+            .slide-show,
             .branding-footer {
                 display: none !important;
             }
@@ -1428,6 +1678,8 @@
                 box-shadow: none;
                 border-color: #cccccc;
                 background: #ffffff;
+                page-break-inside: avoid;
+                break-inside: avoid;
                 page-break-after: avoid;
                 break-after: avoid;
             }
@@ -1444,6 +1696,16 @@
                 color: #7f1d1d;
             }
 
+            /* Code prints as large as the text around it. The named fonts
+               matter: a browser shrinks text whose only font is "monospace"
+               (to 12px in Firefox on Linux) before applying the em size. */
+            .field-question-html code,
+            .html-block code,
+            .branding-footer code {
+                font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+                font-size: 1em;
+            }
+
             .field-follow-up {
                 background: #ffffff;
                 color: #111111;
@@ -1451,6 +1713,17 @@
 
             .field-follow-up-action {
                 display: none;
+            }
+
+            /* Every step prints with its number, so on paper the button's
+               text still says which step the question is about. */
+            .field-about-step {
+                display: block;
+                min-height: 0;
+                padding: 0;
+                border: 0;
+                background: none;
+                color: inherit;
             }
 
             .tab-panel[hidden] {
@@ -1480,9 +1753,29 @@
 
             .field,
             .checkbox-row,
-            .label-field {
+            .label-field,
+            .walkthrough-step,
+            .walkthrough-image {
                 page-break-inside: avoid;
                 break-inside: avoid;
+            }
+
+            /* The space below keeps the printed footer, which every page
+               repeats over its last lines, off the step's caption. */
+            .walkthrough-step {
+                padding: 0 0 36px;
+                border: 0;
+                background: none;
+            }
+
+            .walkthrough-title {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+
+            .walkthrough-address {
+                display: block;
+                margin: 10px 0 0;
             }
 
             .print-footer {
@@ -1737,6 +2030,22 @@
 
     <div id="save-toast" class="save-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <dialog id="slide-show" class="slide-show" aria-labelledby="slide-show-title">
+        <div id="slide-show-panel" class="slide-show-panel">
+            <h2 id="slide-show-title" class="slide-show-title" aria-live="polite" aria-atomic="true"></h2>
+            <div id="slide-show-image" class="slide-show-image"></div>
+            <p id="slide-show-description" class="slide-show-description"></p>
+            <p id="slide-show-caption" class="slide-show-caption"></p>
+            <div class="slide-show-controls">
+                <button id="slide-show-previous" class="button secondary" type="button">Previous</button>
+                <button id="slide-show-next" class="button secondary" type="button" autofocus>Next</button>
+                <button id="slide-show-play" class="button secondary" type="button">Play</button>
+                <button id="slide-show-full-screen" class="button secondary" type="button" hidden>Full screen</button>
+                <button id="slide-show-close" class="button" type="button">Close</button>
+            </div>
+        </div>
+    </dialog>
+
     <footer id="print-footer" class="print-footer" aria-hidden="true">
         <p class="print-footer-line">
             <span class="print-footer-label">Form:</span>
@@ -1827,10 +2136,23 @@
                 return { errors, hiddenFields };
             }
 
-            // The section's value fields in form order, one per row where it repeats.
-            function collectSectionFields(section) {
+            // The walkthroughs that `visible` or `visibleWhen` hides. validateForm
+            // leaves them out, as it does every field with no value.
+            function findHiddenWalkthroughs(formData, lockedSectionIds = []) {
+                const sections = formData.sections.filter((section) => !lockedSectionIds.includes(section.sectionId));
+                const fields = sections.flatMap((section) => collectSectionFields(section));
+                const isWalkthrough = (field) => Boolean(field) && field.fieldType === "walkthrough";
+                return sections
+                    .flatMap((section) => collectSectionFields(section, isWalkthrough))
+                    .filter((entry) => isFieldHidden(fields, entry))
+                    .map(({ sectionId, tabId, rowIndex, fieldId }) => ({ sectionId, tabId, rowIndex, fieldId }));
+            }
+
+            // The section's value fields (or those isWanted picks) in form order,
+            // one per row where it repeats.
+            function collectSectionFields(section, isWanted = isValueField) {
                 const collect = (fields, tabId, row, rowIndex) => (fields || [])
-                    .filter(isValueField)
+                    .filter((field) => isWanted(field))
                     .map((field) => ({
                         sectionId: section.sectionId ?? null,
                         tabId,
@@ -2201,6 +2523,7 @@
             // validateForm is the contract; the rest is for the renderer.
             return {
                 validateForm,
+                findHiddenWalkthroughs,
                 isValueField,
                 isValueEmpty,
                 isRichtextEmpty,
@@ -2260,7 +2583,7 @@
         } = validationCore;
 
         function isDisplayOnlyField(field) {
-            return Boolean(field) && (field.fieldType === "label" || field.fieldType === "html-block");
+            return Boolean(field) && ["label", "html-block", "walkthrough"].includes(field.fieldType);
         }
 
         // ---------------------------------------------------------------
@@ -2446,6 +2769,23 @@
         const accessCodeGateForm = document.getElementById("access-code-gate-form");
         const accessCodeInput = document.getElementById("access-code-input");
 
+        const slideShow = document.getElementById("slide-show");
+        const slideShowTitle = document.getElementById("slide-show-title");
+        const slideShowImage = document.getElementById("slide-show-image");
+        const slideShowDescription = document.getElementById("slide-show-description");
+        const slideShowCaption = document.getElementById("slide-show-caption");
+        const slideShowPrevious = document.getElementById("slide-show-previous");
+        const slideShowNext = document.getElementById("slide-show-next");
+        const slideShowPlay = document.getElementById("slide-show-play");
+        const slideShowFullScreen = document.getElementById("slide-show-full-screen");
+        const slideShowClose = document.getElementById("slide-show-close");
+        const slideShowPanel = document.getElementById("slide-show-panel");
+        const SLIDE_PLAY_MS = 5000;
+        const RECORDING_REFUSED = "This recording was not loaded: its address is not one a form may use.";
+        // What the open slide show is showing, the control that opened it, and
+        // the timer that moves it on while it plays.
+        const slides = { steps: [], index: 0, opener: null, playTimer: null };
+
         const supportsFileSystemAccess = "showOpenFilePicker" in window && "showSaveFilePicker" in window;
 
         openButton.addEventListener("click", openFormFile);
@@ -2462,6 +2802,18 @@
         fallbackFileInput.addEventListener("change", handleFallbackFileOpen);
         accessCodeGateForm.addEventListener("submit", handleAccessCodeFormSubmit);
         accessCodeInput.addEventListener("keydown", handleAccessCodeKeydown);
+        slideShowPrevious.addEventListener("click", () => moveToSlide(slides.index - 1));
+        slideShowNext.addEventListener("click", () => moveToSlide(slides.index + 1));
+        slideShowPlay.addEventListener("click", toggleSlidePlay);
+        slideShowFullScreen.hidden = !document.fullscreenEnabled;
+        slideShowFullScreen.addEventListener("click", toggleSlideFullScreen);
+        document.addEventListener("fullscreenchange", function handleFullScreenChange() {
+            slideShowFullScreen.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+        });
+        slideShowClose.addEventListener("click", () => slideShow.close());
+        slideShow.addEventListener("close", handleSlideShowClose);
+        // On the document: a click on the image leaves focus on no control.
+        document.addEventListener("keydown", handleSlideShowKeydown);
         jumpSelect.addEventListener("change", () => {
             if (jumpSelect.value) {
                 activateNavigationTarget(jumpSelect.value);
@@ -3060,6 +3412,7 @@
             canvasFormMeta.hidden = false;
             canvasMeta.hidden = false;
             formSections.hidden = false;
+            slideShow.close();
             formSections.replaceChildren();
 
             const brandingSubtitle = (formData.branding && typeof formData.branding.instructionalText === "string" && formData.branding.instructionalText)
@@ -3393,6 +3746,24 @@
                 return fieldWrapper;
             }
 
+            if (field.fieldType === "walkthrough") {
+                fieldWrapper.dataset.fieldType = "walkthrough";
+                const label = document.createElement("div");
+                label.className = "field-label";
+                label.id = `${buildControlId(context, field)}-label`;
+                label.textContent = field.fieldLabel || "";
+                const steps = renderWalkthroughSteps(field.steps);
+                steps.setAttribute("aria-labelledby", label.id);
+                const viewButton = document.createElement("button");
+                viewButton.type = "button";
+                viewButton.className = "button secondary walkthrough-view";
+                viewButton.textContent = "View as slide show";
+                viewButton.setAttribute("aria-describedby", label.id);
+                viewButton.addEventListener("click", () => openSlideShow(field.steps, 0, viewButton));
+                fieldWrapper.append(label, viewButton, steps);
+                return fieldWrapper;
+            }
+
             const controlId = buildControlId(context, field);
             const valueRef = createValueRef(context, field);
             const bundle = createFieldControlBundle(context, field, controlId, valueRef);
@@ -3439,6 +3810,11 @@
                 }
             } else if (bundle.label) {
                 fieldWrapper.appendChild(bundle.label);
+            }
+
+            const aboutStepButton = renderAboutStepButton(field.aboutStep);
+            if (aboutStepButton) {
+                fieldWrapper.appendChild(aboutStepButton);
             }
 
             fieldWrapper.appendChild(bundle.element);
@@ -3490,6 +3866,348 @@
             applyFollowUpPresentation(entry);
 
             return fieldWrapper;
+        }
+
+        // A walkthrough is data, not authored HTML: every element is built here
+        // and every string in it is shown as plain text.
+        function renderWalkthroughSteps(steps) {
+            const list = document.createElement("ol");
+            list.className = "walkthrough";
+            // Safari stops announcing a list once its markers are styled away.
+            list.setAttribute("role", "list");
+
+            (Array.isArray(steps) ? steps : []).forEach((step, index) => {
+                const item = document.createElement("li");
+                item.className = "walkthrough-step";
+
+                const title = document.createElement("p");
+                title.className = "walkthrough-title";
+                const number = document.createElement("span");
+                number.className = "walkthrough-number";
+                number.textContent = `Step ${index + 1}`;
+                title.append(number, " ", step.title || "");
+                item.appendChild(title);
+
+                const wrapInButton = (img) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "walkthrough-open";
+                    const action = document.createElement("span");
+                    action.className = "sr-only";
+                    action.textContent = step.video
+                        ? `View step ${index + 1}, a recording, in the slide show: `
+                        : `View step ${index + 1} in the slide show: `;
+                    button.append(action, img);
+                    if (step.video) {
+                        const playMark = document.createElement("span");
+                        playMark.className = "walkthrough-play-mark";
+                        playMark.setAttribute("aria-hidden", "true");
+                        button.appendChild(playMark);
+                    }
+                    button.addEventListener("click", () => openSlideShow(steps, index, button));
+                    return button;
+                };
+                const appendText = (className, text) => {
+                    const paragraph = document.createElement("p");
+                    paragraph.className = className;
+                    paragraph.textContent = text;
+                    item.appendChild(paragraph);
+                };
+
+                if (step.video) {
+                    const address = resolveWalkthroughSrc(step.video.src);
+                    item.appendChild(address
+                        ? renderWalkthroughImage(step.video.poster || {}, wrapInButton)
+                        : renderMissingRecording(step.video, RECORDING_REFUSED));
+                    appendText("walkthrough-description", step.video.description || "");
+                    if (address) {
+                        appendText("walkthrough-address", `Recording: ${address}`);
+                    }
+                } else {
+                    item.appendChild(renderWalkthroughImage(step.image || {}, wrapInButton));
+                }
+
+                if (step.caption) {
+                    appendText("walkthrough-caption", step.caption);
+                }
+
+                list.appendChild(item);
+            });
+
+            return list;
+        }
+
+        // A recording in the browser's own player. It plays only when the person
+        // presses its play button.
+        function renderRecording(video, stepNumber) {
+            const src = resolveWalkthroughSrc(video.src);
+            if (!src) {
+                return renderMissingRecording(video, RECORDING_REFUSED);
+            }
+
+            const player = document.createElement("video");
+            player.className = "slide-show-video";
+            player.controls = true;
+            player.preload = "metadata";
+            // Without this an iPhone plays it outside the page.
+            player.playsInline = true;
+            player.poster = resolveWalkthroughSrc((video.poster || {}).src, { allowImageData: true });
+            player.setAttribute("aria-label", `Recording of step ${stepNumber}`);
+
+            const showMissing = () => {
+                player.replaceWith(renderMissingRecording(video, "This recording could not be loaded."));
+            };
+            const source = document.createElement("source");
+            source.src = src;
+            source.type = video.contentType || "";
+            // An address that fails is told to the source; a recording that
+            // breaks off or cannot be decoded is told to the player.
+            source.addEventListener("error", showMissing);
+            player.addEventListener("error", showMissing);
+            player.appendChild(source);
+
+            const captionsSrc = resolveWalkthroughSrc((video.captions || {}).src);
+            if (captionsSrc) {
+                // A browser reads captions from another site only for a player
+                // that asks both servers for leave.
+                if (new URL(captionsSrc).origin !== window.location.origin) {
+                    player.crossOrigin = "anonymous";
+                }
+                const track = document.createElement("track");
+                track.kind = "captions";
+                track.srclang = video.captions.language || "";
+                track.label = track.srclang;
+                track.src = captionsSrc;
+                track.default = true;
+                player.appendChild(track);
+            }
+
+            return player;
+        }
+
+        // What takes the place of a recording that cannot be shown. Its
+        // description is under it, as it is under every recording.
+        function renderMissingRecording(video, message) {
+            const box = document.createElement("div");
+            box.className = "walkthrough-missing walkthrough-missing-recording";
+            const note = document.createElement("p");
+            note.className = "field-help";
+            note.textContent = message;
+            box.append(renderWalkthroughImage(video.poster || {}), note);
+            return box;
+        }
+
+        // wrapImage may put the image inside another element; a message takes
+        // the place of both where the image cannot be shown.
+        function renderWalkthroughImage(image, wrapImage = (img) => img) {
+            const src = resolveWalkthroughSrc(image.src, { allowImageData: true });
+            if (!src) {
+                return renderMissingImage(image.alt, "This image was not loaded: its address is not one a form may use.");
+            }
+
+            const img = document.createElement("img");
+            img.className = "walkthrough-image";
+            img.alt = image.alt || "";
+            const shown = wrapImage(img);
+            img.addEventListener("error", function handleImageError() {
+                shown.replaceWith(renderMissingImage(image.alt, "This image could not be loaded."));
+            });
+            img.src = src;
+            return shown;
+        }
+
+        function renderMissingImage(alt, message) {
+            const box = document.createElement("div");
+            box.className = "walkthrough-missing";
+
+            const altText = document.createElement("p");
+            altText.className = "walkthrough-missing-alt";
+            altText.textContent = alt || "";
+
+            const note = document.createElement("p");
+            note.className = "field-help";
+            note.textContent = message;
+
+            box.append(altText, note);
+            return box;
+        }
+
+        // The full address of a file a walkthrough may load, or "" when src is
+        // not an https: address or an address relative to this page. An image
+        // may also be a data: address of a PNG, JPEG, GIF or WebP image.
+        function resolveWalkthroughSrc(src, { allowImageData = false } = {}) {
+            if (!isNonEmptyString(src)) {
+                return "";
+            }
+
+            const parse = (address, base) => {
+                try {
+                    return new URL(address, base);
+                } catch (error) {
+                    return null;
+                }
+            };
+
+            const absolute = parse(src);
+            if (absolute) {
+                const isAllowed = absolute.protocol === "https:"
+                    || (allowImageData && /^data:image\/(png|jpeg|gif|webp)[;,]/i.test(absolute.href));
+                return isAllowed ? absolute.href : "";
+            }
+
+            // "//host/image.png" has no scheme but names another host, so it is
+            // not relative to this page.
+            const page = new URL(document.baseURI);
+            const relative = parse(src, page);
+            return relative && relative.protocol === page.protocol && relative.host === page.host
+                ? relative.href
+                : "";
+        }
+
+        // The button that shows the step a question is about, or null when
+        // aboutStep names no step of a walkthrough the person may see.
+        function renderAboutStepButton(aboutStep) {
+            if (!aboutStep) {
+                return null;
+            }
+
+            const walkthrough = state.formData.sections
+                .filter((section) => !isSectionLocked(section.sectionId))
+                .flatMap((section) => [section, ...(section.tabs || [])])
+                .flatMap((holder) => holder.fields || [])
+                .find((field) => field.fieldType === "walkthrough" && field.fieldId === aboutStep.fieldId);
+            const steps = walkthrough && Array.isArray(walkthrough.steps) ? walkthrough.steps : [];
+            const index = steps.findIndex((step) => step.stepId === aboutStep.stepId);
+            if (index === -1) {
+                return null;
+            }
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "field-about-step";
+            button.dataset.walkthroughId = aboutStep.fieldId;
+            button.textContent = `See step ${index + 1}: ${steps[index].title || ""}`;
+            button.addEventListener("click", () => openSlideShow(steps, index, button));
+            return button;
+        }
+
+        function openSlideShow(steps, index, opener) {
+            slides.steps = steps;
+            slides.opener = opener;
+            slideShowPlay.hidden = steps.length < 2;
+            goToSlide(index);
+            slideShow.showModal();
+        }
+
+        function goToSlide(index) {
+            const step = slides.steps[index];
+            if (!step) {
+                return;
+            }
+
+            pauseRecording();
+            slides.index = index;
+            const number = document.createElement("span");
+            number.className = "walkthrough-number";
+            number.textContent = `Step ${index + 1} of ${slides.steps.length}`;
+            slideShowTitle.replaceChildren(number, " ", step.title || "");
+            slideShowImage.replaceChildren(step.video
+                ? renderRecording(step.video, index + 1)
+                : renderWalkthroughImage(step.image || {}));
+            slideShowDescription.textContent = step.video ? step.video.description || "" : "";
+            slideShowDescription.hidden = !step.video;
+            slideShowCaption.textContent = step.caption || "";
+            slideShowCaption.hidden = !step.caption;
+            // Not `disabled`, which would drop the focus of the button just used.
+            slideShowPrevious.setAttribute("aria-disabled", String(index === 0));
+            slideShowNext.setAttribute("aria-disabled", String(index === slides.steps.length - 1));
+        }
+
+        function handleSlideShowKeydown(event) {
+            if (!slideShow.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+                return;
+            }
+
+            // The recording's own controls use these keys to move through it.
+            if (event.target instanceof HTMLVideoElement) {
+                return;
+            }
+
+            const target = {
+                ArrowLeft: slides.index - 1,
+                ArrowRight: slides.index + 1,
+                Home: 0,
+                End: slides.steps.length - 1
+            }[event.key];
+            if (target !== undefined) {
+                event.preventDefault();
+                moveToSlide(target);
+            }
+        }
+
+        // A move the person makes, which pauses Play.
+        function moveToSlide(index) {
+            pauseSlides();
+            goToSlide(index);
+        }
+
+        function toggleSlidePlay() {
+            if (slides.playTimer !== null) {
+                pauseSlides();
+                return;
+            }
+
+            const lastIndex = slides.steps.length - 1;
+            // A recording takes as long as it takes, so Play waits at one for
+            // the person, who moves on from it with Play or as from any step.
+            const stopsHere = () => slides.index === lastIndex || Boolean(slides.steps[slides.index].video);
+            if (stopsHere()) {
+                goToSlide(slides.index === lastIndex ? 0 : slides.index + 1);
+                if (stopsHere()) {
+                    return;
+                }
+            }
+            slideShowPlay.textContent = "Pause";
+            slides.playTimer = window.setInterval(function playNextSlide() {
+                goToSlide(slides.index + 1);
+                if (stopsHere()) {
+                    pauseSlides();
+                }
+            }, SLIDE_PLAY_MS);
+        }
+
+        function pauseSlides() {
+            window.clearInterval(slides.playTimer);
+            slides.playTimer = null;
+            slideShowPlay.textContent = "Play";
+        }
+
+        function pauseRecording() {
+            const player = slideShowImage.querySelector("video");
+            if (player) {
+                player.pause();
+            }
+        }
+
+        // Browsers refuse to fill the screen with a <dialog> itself, so what
+        // fills it is the panel that holds everything in the dialog.
+        function toggleSlideFullScreen() {
+            const change = document.fullscreenElement
+                ? document.exitFullscreen()
+                : slideShowPanel.requestFullscreen();
+            // Where the browser refuses, the slide show still covers the window.
+            change.catch(() => {});
+        }
+
+        // Safari does not focus a button that is clicked, so the browser alone
+        // would not return focus to it.
+        function handleSlideShowClose() {
+            pauseSlides();
+            pauseRecording();
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+            slides.opener.focus();
         }
 
         function buildEntryKey(context, field) {
@@ -5296,6 +6014,7 @@
             state.validation = validationCore.validateForm(state.formData, lockedSectionIds);
 
             applyConditionalVisibility();
+            applyWalkthroughVisibility(lockedSectionIds);
             revalidateAllFields();
             revalidateRepeatingBounds();
             updateValidationSummary();
@@ -5306,6 +6025,24 @@
             for (const entry of state.registryEntries) {
                 entry.isConditionallyHidden = hiddenKeys.has(entry.entryKey);
                 entry.wrapper.classList.toggle("is-conditionally-hidden", entry.isConditionallyHidden);
+            }
+        }
+
+        function applyWalkthroughVisibility(lockedSectionIds) {
+            const hiddenKeys = new Set(
+                validationCore.findHiddenWalkthroughs(state.formData, lockedSectionIds).map(buildLocationKey)
+            );
+            const shownIds = new Set();
+            for (const wrapper of formSections.querySelectorAll('.field[data-field-type="walkthrough"]')) {
+                const isHidden = hiddenKeys.has(buildLocationKey(wrapper.dataset));
+                wrapper.classList.toggle("is-conditionally-hidden", isHidden);
+                if (!isHidden) {
+                    shownIds.add(wrapper.dataset.fieldId);
+                }
+            }
+            // A question does not open a walkthrough the form is hiding.
+            for (const button of formSections.querySelectorAll(".field-about-step")) {
+                button.hidden = !shownIds.has(button.dataset.walkthroughId);
             }
         }
 

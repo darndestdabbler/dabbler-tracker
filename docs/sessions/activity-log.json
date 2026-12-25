@@ -369,6 +369,13 @@
       "dateTime": "2026-12-25T08:04:42.624000-05:00",
       "task": "Let a project do without a PM and a BA: while it has no PM, each of its Developers serves as one, by one rule in Domain that the role checks, the notifications, the recipients of a dabbler question and the pages use. Let a SystemAdmin make themselves a PM of any project of their active organization, from the projects page. Let a PM or BA, or a Developer who serves as one, approve the current revision of a requirement or an issue in Backlog, so that it can take the fast track. Bring the walk-through, the README and sections 5 and 6 of the solution plan up to date.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 41,
+      "dateTime": "2026-12-25T08:49:03.363000-05:00",
+      "task": "Move the renderer pin to renderer-v1.3.0, accept the new walkthrough display field and the aboutStep reference in FormDefinitionValidator, and let the walkthrough's slide show fill the screen in the hosted renderer. The pin comes first and depends on the renderer-v1.3.0 tag of html-json-form-app, which exists only once that repository has run its sessions 18 to 20 and a person has pushed the tag.",
+      "releasable": false
     }
   ]
 }

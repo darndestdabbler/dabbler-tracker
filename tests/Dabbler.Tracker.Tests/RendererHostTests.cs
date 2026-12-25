@@ -34,6 +34,10 @@ public sealed class RendererHostTests : BunitContext
     }
 
     [Fact]
+    public void Iframe_LetsTheSlideShowFillTheScreen() =>
+        Assert.Equal("fullscreen", RenderHost().Find("iframe").GetAttribute("allow"));
+
+    [Fact]
     public async Task APreview_ShowsTheForm_WithoutButtons()
     {
         var host = Render<RendererHost>(parameters => parameters

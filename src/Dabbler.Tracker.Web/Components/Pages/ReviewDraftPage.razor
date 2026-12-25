@@ -97,7 +97,7 @@ else if (_round is not null)
                     @foreach (var field in fields.OfType<JsonObject>())
                     {
                         <QuestionEditor @key="field" Field="field" Disabled="_busy" OnRemove="@(() => fields.Remove(field))"
-                                        Number="@(field["fieldType"]?.ToString() is "label" or "html-block" ? null : ++number)" />
+                                        Number="@(field["fieldType"]?.ToString() is "label" or "html-block" or "walkthrough" ? null : ++number)" />
                     }
                 }
 

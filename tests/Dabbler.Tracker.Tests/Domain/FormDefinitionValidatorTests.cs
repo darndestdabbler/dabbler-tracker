@@ -145,12 +145,101 @@ public sealed class FormDefinitionValidatorTests
     }
 
     [Fact]
+    public void ValidateClarifyDraft_AcceptsAWalkthroughAndAQuestionAboutAStep()
+    {
+        var errors = ValidateDraft(
+        [
+            Question(1), Question(2), QuestionAbout("""{"fieldId":"flow","stepId":"send"}"""),
+            Walkthrough($$"""{"stepId":"open","title":"Open",{{Image}}},{"stepId":"send","title":"Send",{{Video}}}"""),
+            // A stepId is unique in its field only.
+            Walkthrough($$"""{"stepId":"open","title":"Open",{{Image}}}""", "other-flow")
+        ]);
+
+        Assert.Empty(errors);
+    }
+
+    [Theory]
+    [InlineData("", "The walkthrough flow needs steps.")]
+    [InlineData("7", "Each step of the walkthrough flow needs a stepId and a title.")]
+    [InlineData("""{"title":"Open",""" + Image + "}", "Each step of the walkthrough flow needs a stepId and a title.")]
+    [InlineData("""{"stepId":"open","title":" ",""" + Image + "}", "Each step of the walkthrough flow needs a stepId and a title.")]
+    [InlineData(
+        """{"stepId":"open","title":"Open",""" + Image + """},{"stepId":"open","title":"Again",""" + Image + "}",
+        "The stepId open is used more than once in the walkthrough flow.")]
+    [InlineData("""{"stepId":"open","title":"Open"}""", EitherImageOrVideo)]
+    [InlineData("""{"stepId":"open","title":"Open",""" + Image + "," + Video + "}", EitherImageOrVideo)]
+    public void ValidateClarifyDraft_RefusesAnIncompleteWalkthrough(string steps, string expected) =>
+        Assert.Equal(
+            expected, Assert.Single(ValidateDraft([Question(1), Question(2), Question(3), Walkthrough(steps)])));
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{"src":"a.png"}""")]
+    [InlineData("""{"src":"a.png","alt":""}""")]
+    [InlineData("""{"alt":"The list"}""")]
+    public void ValidateClarifyDraft_RefusesAStepImageWithoutItsSourceOrAlt(string image) =>
+        Assert.Equal(
+            "The image of the step open of the walkthrough flow needs a src and an alt.",
+            Assert.Single(ValidateDraft(
+            [
+                Question(1), Question(2), Question(3),
+                Walkthrough($$"""{"stepId":"open","title":"Open","image":{{image}}}""")
+            ])));
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{"contentType":"video/mp4","description":"Opens","poster":{"src":"a.png","alt":"The list"}}""")]
+    [InlineData("""{"src":"a.mov","contentType":"video/quicktime","description":"Opens","poster":{"src":"a.png","alt":"The list"}}""")]
+    [InlineData("""{"src":"a.mp4","contentType":"video/mp4","poster":{"src":"a.png","alt":"The list"}}""")]
+    [InlineData("""{"src":"a.mp4","contentType":"video/mp4","description":"Opens"}""")]
+    [InlineData("""{"src":"a.mp4","contentType":"video/mp4","description":"Opens","poster":{"src":"a.png"}}""")]
+    public void ValidateClarifyDraft_RefusesAnIncompleteStepVideo(string video) =>
+        Assert.StartsWith(
+            "The video of the step open of the walkthrough flow needs a src,",
+            Assert.Single(ValidateDraft(
+            [
+                Question(1), Question(2), Question(3),
+                Walkthrough($$"""{"stepId":"open","title":"Open","video":{{video}}}""")
+            ])));
+
+    [Theory]
+    [InlineData("""{"fieldId":"flow","stepId":"gone"}""")]
+    [InlineData("""{"fieldId":"q1","stepId":"open"}""")]
+    [InlineData("""{"fieldId":"flow"}""")]
+    [InlineData("null")]
+    public void ValidateClarifyDraft_RefusesAnAboutStepThatTheFormDoesNotHold(string aboutStep) =>
+        Assert.Equal(
+            "The aboutStep of q3 must name a walkthrough in the form and one of its steps.",
+            Assert.Single(ValidateDraft(
+            [
+                Walkthrough($$"""{"stepId":"open","title":"Open",{{Image}}}"""),
+                Question(1), Question(2), QuestionAbout(aboutStep)
+            ])));
+
+    [Fact]
     public void ValidateClarifyDraft_RefusesWhatTheRendererCannotLoad()
     {
         using var doc = JsonDocument.Parse("{}");
 
         Assert.Equal(2, FormDefinitionValidator.ValidateClarifyDraft(doc.RootElement).Count);
     }
+
+    private const string EitherImageOrVideo =
+        "The step open of the walkthrough flow needs either an image or a video, and not both.";
+
+    private const string Image = """
+        "image":{"src":"a.png","alt":"The list"}
+        """;
+
+    private const string Video = """
+        "video":{"src":"a.mp4","contentType":"video/mp4","description":"Opens the list","poster":{"src":"a.png","alt":"The list"}}
+        """;
+
+    private static string Walkthrough(string steps, string fieldId = "flow") =>
+        $$"""{"fieldId":"{{fieldId}}","fieldLabel":"The flow","fieldType":"walkthrough","steps":[{{steps}}]}""";
+
+    private static string QuestionAbout(string aboutStep) =>
+        $$"""{"fieldId":"q3","fieldLabel":"Right?","fieldType":"text","aboutStep":{{aboutStep}}}""";
 
     private static string Question(int number) =>
         $$"""{"fieldId":"q{{number}}","fieldLabel":"Question {{number}}","fieldType":"text"}""";

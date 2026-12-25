@@ -17,7 +17,7 @@ public sealed class RendererBridgeTests : IAsyncLifetime
 
     private const string HostPage = """
         <!doctype html>
-        <iframe id="renderer" src="/renderer/index.html?embedded=1"></iframe>
+        <iframe id="renderer" src="/renderer/index.html?embedded=1" allow="fullscreen"></iframe>
         <iframe id="sibling" srcdoc="<p>Another window</p>"></iframe>
         <script type="module">
             import { createHost } from '/js/renderer-bridge.js';
@@ -96,6 +96,20 @@ public sealed class RendererBridgeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AWalkthrough_OpensItsSlideShow_WithAFullScreenButton()
+    {
+        await LoadFormAsync(WalkthroughForm);
+
+        await Renderer.GetByRole(AriaRole.Button, new() { Name = "View as slide show" }).ClickAsync();
+
+        var slideShow = Renderer.GetByRole(AriaRole.Dialog, new() { Name = "Step 1 of 1" });
+        await Assertions.Expect(slideShow.GetByRole(AriaRole.Img, new() { Name = "The list of requests" }))
+            .ToBeVisibleAsync();
+        await Assertions.Expect(slideShow.GetByRole(AriaRole.Button, new() { Name = "Full screen" }))
+            .ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task RequestSaveDraft_HandsOverTheFormAsItStands()
     {
         await LoadFormAsync(Form("1.0"));
@@ -169,6 +183,20 @@ public sealed class RendererBridgeTests : IAsyncLifetime
     }
 
     private ILocator NameField => Renderer.GetByRole(AriaRole.Textbox, new() { Name = "Full name" });
+
+    private const string WalkthroughForm = """
+        {
+          "formTitle": "Requests",
+          "formVersion": "1.0",
+          "status": "blank",
+          "sections": [ { "sectionId": "flow", "sectionTitle": "The flow", "sectionType": "standard", "fields": [
+            { "fieldId": "request-flow", "fieldLabel": "Sending a request", "fieldType": "walkthrough", "steps": [
+              { "stepId": "open-list", "title": "Open the list", "image": {
+                "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                "alt": "The list of requests" } } ] }
+          ] } ]
+        }
+        """;
 
     /// <summary>A form with one required field, filled in when a name is given.</summary>
     private static string Form(string version, string name = "") => JsonSerializer.Serialize(new

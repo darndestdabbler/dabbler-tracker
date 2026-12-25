@@ -83,6 +83,18 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void AWalkthrough_IsANote_AndNotAQuestion()
+    {
+        _api.Answer($"GET {Round}/draft", DraftOf(Draft.Replace("\"label\" },", "\"walkthrough\" },")));
+
+        var page = RenderPage();
+
+        Assert.Equal(
+            ["Note", "Question 1", "Question 2", "Question 3", "Question 4"],
+            page.FindAll("[data-testid=editor] h2").Select(heading => heading.TextContent));
+    }
+
+    [Fact]
     public async Task SavingWithoutAChange_KeepsTheDraftAsItWas()
     {
         var page = RenderPage();
