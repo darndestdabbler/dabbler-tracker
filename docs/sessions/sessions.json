@@ -880,9 +880,9 @@
     {
       "number": 40,
       "title": "Approve in Backlog, and projects without a PM",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-25T08:02:38.100000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-25T08:20:01.193000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
