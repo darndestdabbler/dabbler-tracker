@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 026 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 026 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T20:05:25.636Z by dabbler-ai-router 3.47.0 at 67579e1e31e5288841bec9f13a9e20ceff99e8c1.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T14:46:30.303-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 26: Testing forms</h3>
+<ol><li>Register.</li><li>Draft a testing form from the revision's acceptance criteria and the run's change summary: Pass / Fail / Change request per criterion, a screenshot and notes required only on Fail or Change request (<code>visibleWhen</code>). Tests in <code>TestingFormDrafterTests.cs</code>.</li><li>Pin each testing assignment to a Deployment, so a later Deployment never inherits an earlier sign-off. Tests in <code>TestingAssignmentsTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Ask people to test what was built, with a form drafted for them and pinned to one Deployment. TestingFormDrafter in Drafting makes the testing form in code, without AI, because everything in it is already written: it shows the change summary of the development run and where the build is, and asks Pass, Fail or Change request for each acceptance criterion of the approved revision. Notes and a screenshot are shown and required only on Fail or Change request (visibleWhen). The pinned renderer has no field for a file, so the screenshot field takes the name of an image attached to the answers; the assignment page gets the file picker to attach it, and the Api refuses a submission that names an image that is not attached. For an item in Verify, a PM or BA picks members of the project, and the Api opens a Verify round, publishes the form, and creates and mails one assignment each, pinned to the revision and to the latest test deployment that carries the item since it last went to Develop. A later deployment therefore starts with no answers, and its testers are asked again. Every member can list an item's testing rounds with the build each is about and who has answered. Testing is requested through the Api, with no new page. What a Fail or a Change request does, and the Verify to Deploy gate, is session 27.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/c234c5c7a7478ad436a23b14bd978ff208b7e275"><code>c234c5c7a7478ad436a23b14bd978ff208b7e275</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Form drafter</td><td><p>Add TestingFormDrafter to Drafting: from the item, the approved revision, the run's change summary and the deployment it makes the .form.json, with one section per criterion whose field ids hold the criterion's id. Tests in TestingFormDrafterTests.cs, including that the renderer's validation, run by FormValidator, requires notes and a screenshot on Fail and Change request and not on Pass, and that text people wrote is not taken for HTML.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TestingFormDrafterTests</code></td><td>yes</td></tr>
+<tr><td>Pinned round</td><td><p>Add DeploymentId to FormAssignment with a migration. Let the pipeline find the build to test: the approved revision, its latest passed run and the latest test deployment since the item last went to Develop, or why there is none. Let RefinementRound open a Verify round whose assignments are pinned to that revision and deployment. Tests in PipelineTests.cs and RefinementRoundTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~PipelineTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code></td><td>yes</td></tr>
+<tr><td>Testing assignments</td><td><p>Add the Api's actions to request testing, for a PM or BA, and to list an item's testing rounds, for every member. Publishing a round's form and mailing its links moves out of RefinementRoundsController into one class that both controllers use. Tests in TestingAssignmentsTests.cs, including that a later deployment starts with no answers while the earlier one keeps its own.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TestingAssignmentsTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~SendRoundTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundsControllerTests</code></td><td>yes</td></tr>
+<tr><td>Screenshots</td><td><p>Let the person who answers attach images on the assignment page, list what is attached, and refuse a submitted testing form whose Fail or Change request names a screenshot that is not among the attached images. Tests in FormResponsesControllerTests.cs, FormAssignmentsControllerTests.cs and AssignmentPageTests.cs. Describe testing in the README, then try the whole path in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormResponsesControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormAssignmentsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AssignmentPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[19:46:30]</span> <span class="muted">run-started</span> session=026 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[19:46:30]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[19:49:23]</span> <span class="muted">run-resumed</span> session=026 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[19:49:23]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[19:49:23]</span> <span class="muted">plan-accepted</span> steps=[&quot;form-drafter&quot;,&quot;pinned-round&quot;,&quot;testing-assignments&quot;,&quot;screenshots&quot;]</div>
+<div class="line"><span class="at">[19:49:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[19:49:26]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=form-drafter</div>
+<div class="line"><span class="at">[19:50:26]</span> <span class="muted">run-resumed</span> session=026 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[19:50:26]</span> <span class="muted">answer-taken</span> seq=2 step=form-drafter status=done notes=TestingFormDrafter with its tests; notes and screenshot are required only on Fail or Change request, as the renderer's own validation sees it</div>
+<div class="line"><span class="at">[19:50:27]</span> <span class="muted">check-started</span> step=form-drafter argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TestingFormDrafterTests&quot;]</div>
+<div class="line"><span class="at">[19:50:34]</span> <span class="muted">check-ended</span> step=form-drafter argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TestingFormDrafterTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[19:50:35]</span> <span class="muted">report-accepted</span> seq=2 step=form-drafter files=[] notes=TestingFormDrafter with its tests; notes and screenshot are required only on Fail or Change request, as the renderer's own validation sees it</div>
+<div class="line"><span class="at">[19:50:35]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=pinned-round</div>
+<div class="line"><span class="at">[19:51:50]</span> <span class="muted">run-resumed</span> session=026 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[19:51:50]</span> <span class="muted">answer-taken</span> seq=3 step=pinned-round status=done notes=FormAssignment.DeploymentId with its migration, Pipeline.FindBuildToTest, and RefinementRound.RequestTesting, which pins each assignment to the revision and the deployment</div>
+<div class="line"><span class="at">[19:51:52]</span> <span class="muted">check-started</span> step=pinned-round argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;]</div>
+<div class="line"><span class="at">[19:51:58]</span> <span class="muted">check-ended</span> step=pinned-round argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[19:51:58]</span> <span class="muted">check-started</span> step=pinned-round argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;]</div>
+<div class="line"><span class="at">[19:52:04]</span> <span class="muted">check-ended</span> step=pinned-round argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[19:52:04]</span> <span class="muted">check-started</span> step=pinned-round argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[19:52:12]</span> <span class="muted">check-ended</span> step=pinned-round argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[19:52:13]</span> <span class="muted">report-accepted</span> seq=3 step=pinned-round files=[] notes=FormAssignment.DeploymentId with its migration, Pipeline.FindBuildToTest, and RefinementRound.RequestTesting, which pins each assignment to the revision and the deployment</div>
+<div class="line"><span class="at">[19:52:13]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=testing-assignments</div>
+<div class="line"><span class="at">[19:54:11]</span> <span class="muted">run-resumed</span> session=026 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[19:54:11]</span> <span class="muted">answer-taken</span> seq=4 step=testing-assignments status=done notes=POST and GET testing-rounds; RoundFormSender publishes and mails for both kinds of round; a later deployment starts with no answers</div>
+<div class="line"><span class="at">[19:54:12]</span> <span class="muted">check-started</span> step=testing-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TestingAssignmentsTests&quot;]</div>
+<div class="line"><span class="at">[19:54:22]</span> <span class="muted">check-ended</span> step=testing-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TestingAssignmentsTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[19:54:22]</span> <span class="muted">check-started</span> step=testing-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SendRoundTests&quot;]</div>
+<div class="line"><span class="at">[19:54:34]</span> <span class="muted">check-ended</span> step=testing-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SendRoundTests&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[19:54:34]</span> <span class="muted">check-started</span> step=testing-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundsControllerTests&quot;]</div>
+<div class="line"><span class="at">[19:54:44]</span> <span class="muted">check-ended</span> step=testing-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[19:54:45]</span> <span class="muted">report-accepted</span> seq=4 step=testing-assignments files=[] notes=POST and GET testing-rounds; RoundFormSender publishes and mails for both kinds of round; a later deployment starts with no answers</div>
+<div class="line"><span class="at">[19:54:45]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=screenshots</div>
+<div class="line"><span class="at">[20:00:05]</span> <span class="muted">run-resumed</span> session=026 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[20:00:05]</span> <span class="muted">answer-taken</span> seq=5 step=screenshots status=done notes=File picker on the assignment page, the Api's screenshot check, README; tried in the running stack from the mailed link to a submitted Fail with a pasted screenshot, and a new round for a later build</div>
+<div class="line"><span class="at">[20:00:08]</span> <span class="muted">check-started</span> step=screenshots argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests&quot;]</div>
+<div class="line"><span class="at">[20:00:25]</span> <span class="muted">check-ended</span> step=screenshots argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests&quot;] outcome=<span class="good">passed</span> seconds=17</div>
+<div class="line"><span class="at">[20:00:25]</span> <span class="muted">check-started</span> step=screenshots argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormAssignmentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[20:00:48]</span> <span class="muted">check-ended</span> step=screenshots argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormAssignmentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=23</div>
+<div class="line"><span class="at">[20:00:48]</span> <span class="muted">check-started</span> step=screenshots argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AssignmentPageTests&quot;]</div>
+<div class="line"><span class="at">[20:01:00]</span> <span class="muted">check-ended</span> step=screenshots argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AssignmentPageTests&quot;] outcome=<span class="good">passed</span> seconds=12</div>
+<div class="line"><span class="at">[20:01:02]</span> <span class="muted">report-accepted</span> seq=5 step=screenshots files=[] notes=File picker on the assignment page, the Api's screenshot check, README; tried in the running stack from the mailed link to a submitted Fail with a pasted screenshot, and a new round for a later build</div>
+<div class="line"><span class="at">[20:01:02]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[20:01:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[20:01:07]</span> <span class="muted">job-started</span> name=verification pid=55692 log=.dabbler/runs/s26/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[20:02:44]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s26/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[20:02:44]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[20:02:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[20:02:47]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[20:02:47]</span> <span class="muted">job-started</span> name=run of record: tracker pid=14536 log=.dabbler/runs/s26/driver/jobs/run-of-record-tracker.log usual=0:21</div>
+<div class="line"><span class="at">[20:03:36]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s26/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[20:03:37]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[20:03:37]</span> <span class="muted">job-started</span> name=run of record: e2e pid=61216 log=.dabbler/runs/s26/driver/jobs/run-of-record-e2e.log usual=0:25</div>
+<div class="line"><span class="at">[20:04:48]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s26/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[20:04:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[20:04:59]</span> <span class="muted">committing</span> subject=Session 26: Testing forms</div>
+<div class="line"><span class="at">[20:05:01]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[20:05:09]</span> <span class="muted">landed</span> commit=c234c5c7a7478ad436a23b14bd978ff208b7e275</div>
+<div class="line"><span class="at">[20:05:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[20:05:10]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[20:05:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[20:05:11]</span> <span class="muted">job-started</span> name=close pid=43660 log=.dabbler/runs/s26/driver/jobs/close.log</div>
+<div class="line"><span class="at">[20:05:25]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s26/driver/jobs/close.log</div>
+<div class="line"><span class="at">[20:05:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[20:05:25]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-helium</td><td>google</td><td>api</td><td><details><summary>9 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `AssignmentPage.razor` — `_fileError` is never cleared when `SendFilesAsync()` starts, so a prior upload error alert remains visible even after a subsequent upload succeeds.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `AssignmentPage.razor` — `AttachAsync` triggers `_renderer!.RequestSaveDraftAsync()` before the first upload when `_form.Response is null`, which is a no-op if the iframe has not finished loading yet (`_loaded == false`), leaving the chosen file unattached without telling the user.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `AssignmentPage.razor` — If a user clicks &quot;Save draft&quot; while `SendFilesAsync()` is already awaiting an in-flight upload, `StoreAsync` calls `SendFilesAsync()` concurrently and can upload `_files[0]` twice before `_files.RemoveAt(0)` executes; likewise, if `_files[0]` is permanently rejected by the Api, picking a second valid file retries `_files[0]` and stops without uploading the new file.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** `TestingFormDrafterTests.cs` — The `Validate` helper puts every `(FieldId, Value)` pair into every section (including the `build` `html-block` section and both criterion sections). It works only because `FormValidator` ignores unrecognized fields inside a section; placing each answer inside its own `criterion-{n}` section would match what the renderer submits.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** Test case to consider in `FormResponsesControllerTests.cs` — **Precondition:** testing assignment for an item with two acceptance criteria (`c1`, `c2`) and no attachments. **Input:** submit `c1` as `Pass` with a stale screenshot name `&quot;old.gif&quot;` and `c2` as `Fail` with `&quot;missing.gif&quot;`. **Expectation:** 400 with a single validation error keyed to `ScreenshotFieldId(c2.Id)` and no error for `c1`.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** Test case to consider in `FormResponsesControllerTests.cs` — **Precondition:** developer has two testing assignments (`A` and `B`) and attaches an image `&quot;screen.gif&quot;` to `A`'s draft only. **Input:** submit `B` with `Fail` and screenshot `&quot;screen.gif&quot;`. **Expectation:** 400 refusing submission because `&quot;screen.gif&quot;` is not attached to `B`'s response.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** Test case to consider in `AssignmentPageTests.cs` — **Precondition:** assignment page loaded with a saved draft (`_form.Response != null`), first upload of `&quot;notes.png&quot;` refused with 400 `&quot;This is not an image.&quot;` so `file-error` is shown. **Input:** remove the rejected file and choose a valid `&quot;ok.png&quot;` that returns 200. **Expectation:** `&quot;ok.png&quot;` appears in `[data-testid=attached]` and `[data-testid=file-error]` is cleared (today's code leaves the stale error alert visible).</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit:** Test case to consider in `TestingAssignmentsTests.cs` — **Precondition:** item in `Verify` with a project member holding only the `BA` role (not `PM`). **Input:** `POST api/projects/{id}/items/1/testing-rounds` as the BA. **Expectation:** 200 OK creating the round and assignments (currently only `PM`, `Developer`, `PmInB`, and `NotOnTheProject` are exercised).</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit:** `RefinementRound.RequestTesting` trusts callers to validate `item.Stage == Verify`, non-empty `recipients`, and valid `build`, unlike `RefinementRound.RequestClarification` which enforces its invariants directly and returns `out string? error`.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>43s</td><td>849</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>65s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,52 @@
+@* What an item asks for now, in its current revision, and where an inferred requirement was read from. *@
+@if (!string.IsNullOrWhiteSpace(Item.CurrentRevision.Summary))
+{
+    <MudText Typo="Typo.h6" HtmlTag="@HeadingTag">Summary</MudText>
+    <MudText Class="mb-4" data-testid="summary">@Item.CurrentRevision.Summary</MudText>
+}
+
+<MudText Typo="Typo.h6" HtmlTag="@HeadingTag">Specification</MudText>
+<div class="mb-4" data-testid="specification">
+    @if (string.IsNullOrWhiteSpace(Item.CurrentRevision.SpecificationMarkdown))
+    {
+        <MudText>Nothing is written yet.</MudText>
+    }
+    else
+    {
+        <MarkdownRenderer Content="@Item.CurrentRevision.SpecificationMarkdown"
+                          Title="@($"{Item.Key} specification")" />
+    }
+</div>
+
+<MudText Typo="Typo.h6" HtmlTag="@HeadingTag">Acceptance criteria</MudText>
+@if (Item.CurrentRevision.AcceptanceCriteria.Count == 0)
+{
+    <MudText>There are none yet.</MudText>
+}
+else
+{
+    <ul class="item-list" data-testid="criteria">
+        @foreach (var criterion in Item.CurrentRevision.AcceptanceCriteria)
+        {
+            <li @key="criterion.Id">@criterion.Text</li>
+        }
+    </ul>
+}
+
+@if (Item.Evidence is not null)
+{
+    <MudText Typo="Typo.h6" HtmlTag="@HeadingTag" Class="mt-4">Evidence</MudText>
+    <ul class="item-list" data-testid="evidence">
+        @foreach (var evidence in Item.Evidence)
+        {
+            <li class="item-title"><code>@evidence.SourcePath</code>@(string.IsNullOrWhiteSpace(evidence.Note) ? "" : $": {evidence.Note}")</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorkItemDto Item { get; set; } = null!;
+
+    /// <summary>The level of the headings below that of the item itself.</summary>
+    [Parameter] public string HeadingTag { get; set; } = "h2";
+}

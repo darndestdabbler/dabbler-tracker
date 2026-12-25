@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 036 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 036 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T11:18:45.767Z by dabbler-ai-router 3.48.0 at 03a0287756504604b96b2f648476000d060508a7.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T06:04:55.336-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 36: Baseline import and the links to a requirement</h3>
+<ol><li>Register.</li><li>Add the endpoint an outside agent uses, with a project token, to post a batch of inferred requirements: each with a stable inference key, a title, a summary, a specification, acceptance criteria and evidence. Tracker reads no repository and runs no code; the agent does the reading. The post is idempotent by inference key: a repeat changes nothing, changed text adds a revision to a requirement nobody has verified yet, and a verified or closed requirement is never touched and is reported back as skipped. What is posted is untrusted data and is never used as an instruction to any model. Tests in <code>BaselineImportTests.cs</code>.</li><li>Add two link kinds beside duplicates, relates-to and blocks. <code>Against</code>: an issue says the application departs from a requirement. <code>Changes</code>: a requirement alters another requirement. When the source of a <code>Changes</code> link reaches Done, the target's verification goes stale and its history says why, so a person revises it and it stays the statement of what the application does. An <code>Against</code> link makes nothing stale: a fix restores the requirement. Tests in <code>ItemLinkTests.cs</code>, <code>ItemLinksControllerTests.cs</code> and <code>WorkItemTransitionsTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Let an outside agent import a baseline, and link issues and requirements to a requirement. With a project's API token the agent posts a batch of inferred requirements to POST api/dabbler/baseline, each with a stable inference key, a title, a summary, a specification, acceptance criteria and evidence. The post is one transaction and is idempotent by key: a new key creates an inferred requirement at Done, what was last imported under the key changes nothing, changed text adds a revision while nobody has ever verified the requirement, and one that a PM or BA has verified (even if that went stale since) or closed is left alone and reported back as skipped. A work item keeps its inference key, unique in its project, and the number of the revision the import last wrote, so that a person's own edit is not taken for a change by the agent. Tracker reads no repository, and what is posted is only stored: no model is called, and the existing drafters already pass item text as untrusted data. Two link kinds are added: Against, from an issue to the requirement the application departs from, and Changes, from a requirement to the one it alters. When the source of a Changes link reaches Done, the target's verification goes stale and its history names the source; an Against link makes nothing stale. The item page's existing link list and picker name the new kinds. The review page, the filters and showing origin and verification are session 37's.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/f778f91b8427faa30c084a78e7544e1fb637de99"><code>f778f91b8427faa30c084a78e7544e1fb637de99</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Inference key</td><td><p>In Domain, give a baseline its inference key and the number of the revision the import last wrote, and add the method that imports it again: unchanged, updated with a new revision, or skipped with the reason when it is closed or was ever verified. Criteria with the same text keep their ids. Map the two columns with an index unique by project and key, and add the migration. Tests in WorkItemTests.cs and TrackerDbContextTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261225110758_AddInferenceKey.Designer.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261225110758_AddInferenceKey.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/RequirementVerificationTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs</span></td><td>done</td></tr>
+<tr><td>Baseline import</td><td><p>Add POST api/dabbler/baseline with its contracts in Shared: the whole batch is saved or none of it, and the answer says for each key which item it is and whether it was created, updated, unchanged or skipped, and why. Tests in BaselineImportTests.cs. Describe it in the README and in ApiRoutes.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/BaselineController.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/BaselineContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/BaselineImportTests.cs</span></td><td>done</td></tr>
+<tr><td>Link kinds</td><td><p>Add the link kinds Against (an issue to a requirement) and Changes (a requirement to a requirement) in Domain and Shared, refused between items of other types, and their labels in Web's ItemLinks. Tests in ItemLinkTests.cs, ItemLinksControllerTests.cs and ItemPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/ItemLink.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/ItemLinkContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/ItemLinks.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ItemLinksControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/ItemLinkTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Stale on done</td><td><p>When the source of a Changes link moves to Done, make the verification of each target that has one stale, with an event of its own in the target's history that names the source. An Against link does nothing. Tests in WorkItemTests.cs and WorkItemTransitionsTests.cs. Describe the links in the README and the solution plan. Then bring up the compose stack with this session's code and migration, for the e2e suite.</p></td><td><span class="mono">README.md</span><br><span class="mono">docs/planning/solution-plan.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/WorkItemEvent.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/TimelineEntryKind.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WorkItemTransitionsTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:04:55]</span> <span class="muted">run-started</span> session=036 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[11:04:56]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:06:45]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:06:45]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[11:06:45]</span> <span class="muted">plan-accepted</span> steps=[&quot;inference-key&quot;,&quot;baseline-import&quot;,&quot;link-kinds&quot;,&quot;stale-on-done&quot;]</div>
+<div class="line"><span class="at">[11:06:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:06:47]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=inference-key</div>
+<div class="line"><span class="at">[11:08:23]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:08:23]</span> <span class="muted">answer-taken</span> seq=2 step=inference-key status=done notes=A baseline keeps its inference key and a hash of the text last imported, in place of the planned revision number: a revision does not hold the title, so the number could not tell a person's edited title from a changed import. The migration is AddInferenceKey.</div>
+<div class="line"><span class="at">[11:08:24]</span> <span class="muted">report-accepted</span> seq=2 step=inference-key files=[&quot;src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261225110758_AddInferenceKey.Designer.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261225110758_AddInferenceKey.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/RequirementVerificationTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs&quot;] notes=A baseline keeps its inference key and a hash of the text last imported, in place of the planned revision number: a revision does not hold the title, so the number could not tell a person's edited title from a changed import. The migration is AddInferenceKey.</div>
+<div class="line"><span class="at">[11:08:24]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=baseline-import</div>
+<div class="line"><span class="at">[11:09:41]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:09:41]</span> <span class="muted">answer-taken</span> seq=3 step=baseline-import status=done notes=POST api/dabbler/baseline imports a batch in one save, by inference key, and answers with what became of each requirement.</div>
+<div class="line"><span class="at">[11:09:43]</span> <span class="muted">report-accepted</span> seq=3 step=baseline-import files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/BaselineController.cs&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/BaselineContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/BaselineImportTests.cs&quot;] notes=POST api/dabbler/baseline imports a batch in one save, by inference key, and answers with what became of each requirement.</div>
+<div class="line"><span class="at">[11:09:43]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=link-kinds</div>
+<div class="line"><span class="at">[11:10:28]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:10:28]</span> <span class="muted">answer-taken</span> seq=4 step=link-kinds status=done notes=Against links an issue to a requirement and Changes a requirement to a requirement; the item page's list and picker name both.</div>
+<div class="line"><span class="at">[11:10:29]</span> <span class="muted">report-accepted</span> seq=4 step=link-kinds files=[&quot;src/Dabbler.Tracker.Domain/WorkItems/ItemLink.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/ItemLinkContracts.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/ItemLinks.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ItemLinksControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/ItemLinkTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemPageTests.cs&quot;] notes=Against links an issue to a requirement and Changes a requirement to a requirement; the item page's list and picker name both.</div>
+<div class="line"><span class="at">[11:10:29]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=stale-on-done</div>
+<div class="line"><span class="at">[11:13:00]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:13:00]</span> <span class="muted">answer-taken</span> seq=5 step=stale-on-done status=done notes=A requirement that reaches Done makes stale the verification of each requirement it has a Changes link to, with a VerificationStale event that names it; Against does nothing. The compose stack runs this code with the AddInferenceKey migration applied.</div>
+<div class="line"><span class="at">[11:13:01]</span> <span class="muted">report-accepted</span> seq=5 step=stale-on-done files=[&quot;README.md&quot;,&quot;docs/planning/solution-plan.md&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/WorkItemEvent.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/TimelineEntryKind.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WorkItemTransitionsTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs&quot;] notes=A requirement that reaches Done makes stale the verification of each requirement it has a Changes link to, with a VerificationStale event that names it; Against does nothing. The compose stack runs this code with the AddInferenceKey migration applied.</div>
+<div class="line"><span class="at">[11:13:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:13:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:13:02]</span> <span class="muted">job-started</span> name=verification pid=43364 log=.dabbler/runs/s36/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:14:32]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s36/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:14:32]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[11:14:32]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[11:14:32]</span> <span class="muted">instruction-issued</span> seq=6 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[11:14:52]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[11:14:52]</span> <span class="muted">answer-taken</span> seq=6 round=1 dispositions=1</div>
+<div class="line"><span class="at">[11:14:52]</span> <span class="muted">dispute-recorded</span> round=1 finding=0</div>
+<div class="line"><span class="at">[11:14:52]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[] reject=[0] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;reject&quot;,&quot;reason&quot;:&quot;The session plan asks for behaviour, not for this column: a repeat changes nothing, and changed text adds a revision. The declaration named a revision number only as the means, 'so that a person's own edit is not taken for a change by the agent'. While building it, that means turned out not to work: WorkItemRevision holds no title, only WorkItem.Title does and an edit overwrites it, so from a revision number the import could not tell what title it last wrote, and a person's edited title would be taken for a change by the agent. ImportedTextHash, a hash of the title, summary, specification and criteria last imported, serves the same purpose and covers the title. The replacement was stated in the notes of the inference-key step. ImportAgain_OfTheSameText_ChangesNothing_EvenAfterAPersonsEdit edits the title and text and shows that the repeat changes nothing. Nothing would read a stored revision number, so adding one would be a column without a use.&quot;}]</div>
+<div class="line"><span class="at">[11:14:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:14:53]</span> <span class="muted">job-started</span> name=verification pid=54616 log=.dabbler/runs/s36/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:16:26]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s36/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:16:26]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[11:16:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[11:16:26]</span> <span class="muted">instruction-issued</span> seq=7 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[11:16:40]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[11:16:40]</span> <span class="muted">answer-taken</span> seq=7 round=2 dispositions=1</div>
+<div class="line"><span class="at">[11:16:40]</span> <span class="muted">answer-taken</span> seq=7 round=2 dispositions=1</div>
+<div class="line"><span class="at">[11:16:40]</span> <span class="muted">dispositions-rejected</span> seq=7 rejection=1 reasons=[&quot;finding 0: verify dispute: refused -- docs/sessions/project-work-plan.md is 45117 bytes, over the inline cap (16384); cite the relevant passage as docs/sessions/project-work-plan.md:START-END so it rides the prompt whole instead of being truncated.&quot;]</div>
+<div class="line"><span class="at">[11:16:40]</span> <span class="muted">instruction-issued</span> seq=8 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[11:16:59]</span> <span class="muted">run-resumed</span> session=036 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[11:16:59]</span> <span class="muted">answer-taken</span> seq=8 round=2 dispositions=1</div>
+<div class="line"><span class="at">[11:16:59]</span> <span class="muted">dispute-recorded</span> round=2 finding=0</div>
+<div class="line"><span class="at">[11:16:59]</span> <span class="muted">dispositions-accepted</span> round=2 fix=[] reject=[0] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;reject&quot;,&quot;reason&quot;:&quot;The reviewer now agrees that ImportedTextHash does what the number was declared for: a repeat changes nothing, even after a person edits the title. What is left is that the number would record which revision an import wrote. Nobody asked for that. Session 36 of the approved session plan names no such record, and nor does session 37, which shows origin, verification and evidence. The number appears only in the orchestrator's own declaration, whose sentence gives its purpose: 'so that a person's own edit is not taken for a change by the agent'. That purpose is met by other means, and the change was stated in the notes of the inference-key step. No code, page or planned session would read the number. The failure scenario names 'history/review code' that does not exist, and a single number would name only the last imported revision, not every one, so it would not give that history either. A stored column that nothing reads is what the rule against over-engineering forbids.&quot;}]</div>
+<div class="line"><span class="at">[11:16:59]</span> <span class="muted">judgment-asked</span> round=2 findings=[0]</div>
+<div class="line"><span class="at">[11:17:17]</span> <span class="muted">judgment-given</span> round=2 by=gemini-4-hydrogen/google outcomes=[{&quot;finding&quot;:0,&quot;outcome&quot;:&quot;OVERRULED&quot;,&quot;reasons&quot;:&quot;`docs/sessions/session-plan.md` (Sessions 36–37) does not require tracking or displaying which revision an import last wrote, and `docs/sessions/project-work-plan.md` (line 302) mentions that revision number solely as a mechanism \&quot;so that a person's own edit is not taken for a change by the agent.\&quot; That purpose is fulfilled by `ImportedTextHash` in `src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs` and verified by `ImportAgain_OfTheSameText_ChangesNothing_EvenAfterAPersonsEdit` in `tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs`. No code or planned session consumes a last-imported revision number, so omitting an unused column is not a defect.&quot;}]</div>
+<div class="line"><span class="at">[11:17:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:17:18]</span> <span class="muted">verification-settled</span> reason=terminal-row</div>
+<div class="line"><span class="at">[11:17:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:17:18]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[11:17:18]</span> <span class="muted">job-started</span> name=run of record: tracker pid=17388 log=.dabbler/runs/s36/driver/jobs/run-of-record-tracker.log usual=0:31</div>
+<div class="line"><span class="at">[11:17:52]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s36/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[11:17:52]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[11:17:52]</span> <span class="muted">job-started</span> name=run of record: e2e pid=47776 log=.dabbler/runs/s36/driver/jobs/run-of-record-e2e.log usual=0:33</div>
+<div class="line"><span class="at">[11:18:27]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s36/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[11:18:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:18:29]</span> <span class="muted">committing</span> subject=Session 36: Baseline import and the links to a requirement</div>
+<div class="line"><span class="at">[11:18:30]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[11:18:33]</span> <span class="muted">landed</span> commit=f778f91b8427faa30c084a78e7544e1fb637de99</div>
+<div class="line"><span class="at">[11:18:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:18:34]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:18:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:18:35]</span> <span class="muted">job-started</span> name=close pid=44900 log=.dabbler/runs/s36/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:18:45]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s36/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:18:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[11:18:45]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Baseline imports do not persist the revision number last written by the agent.</td><td>disputed — The session plan asks for behaviour, not for this column: a repeat changes nothing, and changed text adds a revision. The declaration named a revision number only as the means, 'so that a person's own edit is not taken for a change by the agent'. While building it, that means turned out not to work: WorkItemRevision holds no title, only WorkItem.Title does and an edit overwrites it, so from a revision number the import could not tell what title it last wrote, and a person's edited title would be taken for a change by the agent. ImportedTextHash, a hash of the title, summary, specification and criteria last imported, serves the same purpose and covers the title. The replacement was stated in the notes of the inference-key step. ImportAgain_OfTheSameText_ChangesNothing_EvenAfterAPersonsEdit edits the title and text and shows that the repeat changes nothing. Nothing would read a stored revision number, so adding one would be a column without a use.</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>[KEPT round 1, finding 0] Imported revision provenance remains absent**</td><td>disputed — The reviewer now agrees that ImportedTextHash does what the number was declared for: a repeat changes nothing, even after a person edits the title. What is left is that the number would record which revision an import wrote. Nobody asked for that. Session 36 of the approved session plan names no such record, and nor does session 37, which shows origin, verification and evidence. The number appears only in the orchestrator's own declaration, whose sentence gives its purpose: 'so that a person's own edit is not taken for a change by the agent'. That purpose is met by other means, and the change was stated in the notes of the inference-key step. No code, page or planned session would read the number. The failure scenario names 'history/review code' that does not exist, and a single number would name only the last imported revision, not every one, so it would not give that history either. A stored column that nothing reads is what the rule against over-engineering forbids. — OVERRULED: `docs/sessions/session-plan.md` (Sessions 36–37) does not require tracking or displaying which revision an import last wrote, and `docs/sessions/project-work-plan.md` (line 302) mentions that revision number solely as a mechanism &quot;so that a person's own edit is not taken for a change by the agent.&quot; That purpose is fulfilled by `ImportedTextHash` in `src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs` and verified by `ImportAgain_OfTheSameText_ChangesNothing_EvenAfterAPersonsEdit` in `tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs`. No code or planned session consumes a last-imported revision number, so omitting an unused column is not a defect.</td></tr>
+</table></td></tr>
+<tr><td>3</td><td></td><td><span class="good">VERIFIED</span></td><td>gemini-4-hydrogen</td><td>google</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>31s</td><td>970</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>33s</td><td>76</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<details><summary><strong>verification</strong> exit <span class="bad">4</span></summary>
+<pre>verify: round 2 — ISSUES_FOUND with 1 blocking finding(s) (verifier mai-code-2/microsoft). Raw output: D:\Projects\dabbler-tracker\.dabbler\runs\s36\round-2-verifier-output.md
+agency: 21 read(s), 0 search(es), 0 listing(s); 1 read(s) were transformed; 1 read(s) of the transport's own handoff file, not counted
+Fix what the findings cite, then re-run `dabbler verify --sessions-dir docs/sessions`: the next round reviews the whole change again, and the complete suite remains the run of record after the final verified tree.
+</pre></details>
+</main>
+</body>
+</html>
