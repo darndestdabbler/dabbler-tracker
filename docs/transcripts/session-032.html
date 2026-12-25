@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 032 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 032 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T00:26:04.229Z by dabbler-ai-router 3.47.0 at b96fdf0bead9895d61fee448b2f19a1b34dd4a10.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T19:18:39.804-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 32: The dabbler endpoints</h3>
+<ol><li>Register.</li><li>Add the endpoints dabbler uses with a project token: pull a spec pack, and post run events idempotently by run id, refusing results built against an outdated revision with 409. Tests in <code>DabblerEndpointsTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Let dabbler exchange work with Tracker by itself, with a project's API token, in place of the exchange by hand. Two addresses are added under api/dabbler, for the items of the token's project: one pulls the spec pack of an item in Develop, and one posts the results of a run. Posting is idempotent by run id: a run the item already has is answered with what was recorded, and nothing is added. New results built against a revision that is no longer the one to develop are refused with 409, as are results for an item that is not in Develop. Both use the exporter and the import that the exchange by hand uses. A token has no user, so an imported run and its entry in the timeline name the PM who issued the token. No table changes.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/4fc88af3ad204a36427a8c39aa4a12642c1bc683"><code>4fc88af3ad204a36427a8c39aa4a12642c1bc683</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Revision to develop</td><td><p>Give WorkItem one property that says which revision is to be developed: the approved one, or the current one when none is approved, as for a task. SpecPackExporter uses it in place of its own expression, so that the pack and the check for outdated results cannot disagree. Test it in WorkItemTests.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTests|FullyQualifiedName~SpecPackExporterTests</code></td><td>yes</td></tr>
+<tr><td>Dabbler endpoints</td><td><p>Add DabblerController at api/dabbler/items/{number}, for the token's project only: GET /spec-pack?repository=... answers with the pack of an item in Develop, and POST /runs takes the same results as the import by hand. A run id the item already has is answered with the recorded run, also when two posts arrive at once and also after the item moved on; new results of an outdated revision, or for an item outside Develop, are 409; wrong results are 400; an item the project does not have is 404. The token's sign-in also carries the id of the PM who issued it, as a claim of its own and not as a user id, and the run is recorded in that PM's name. Share the mapping of a run with DevelopmentRunsController. Tests in DabblerEndpointsTests.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DabblerEndpointsTests|FullyQualifiedName~DevelopmentRunsControllerTests|FullyQualifiedName~ApiTokenAuthenticationTests</code></td><td>yes</td></tr>
+<tr><td>Readme</td><td><p>Describe the two addresses in the README, in 'Handing work to dabbler': how to call them with a token, what a repeated run id and an outdated revision are answered with, and in whose name a run is recorded.</p></td><td></td><td><code>git grep -q api/dabbler/items/ -- README.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[00:18:39]</span> <span class="muted">run-started</span> session=032 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[00:18:39]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[00:19:59]</span> <span class="muted">run-resumed</span> session=032 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[00:19:59]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[00:20:00]</span> <span class="muted">plan-accepted</span> steps=[&quot;revision-to-develop&quot;,&quot;dabbler-endpoints&quot;,&quot;readme&quot;]</div>
+<div class="line"><span class="at">[00:20:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[00:20:01]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=revision-to-develop</div>
+<div class="line"><span class="at">[00:20:37]</span> <span class="muted">run-resumed</span> session=032 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:20:37]</span> <span class="muted">answer-taken</span> seq=2 step=revision-to-develop status=done notes=WorkItem.RevisionToDevelop says which revision is developed, and the exporter uses it</div>
+<div class="line"><span class="at">[00:20:38]</span> <span class="muted">check-started</span> step=revision-to-develop argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests|FullyQualifiedName~SpecPackExporterTests&quot;]</div>
+<div class="line"><span class="at">[00:20:48]</span> <span class="muted">check-ended</span> step=revision-to-develop argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests|FullyQualifiedName~SpecPackExporterTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[00:20:49]</span> <span class="muted">report-accepted</span> seq=2 step=revision-to-develop files=[] notes=WorkItem.RevisionToDevelop says which revision is developed, and the exporter uses it</div>
+<div class="line"><span class="at">[00:20:49]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=dabbler-endpoints</div>
+<div class="line"><span class="at">[00:22:07]</span> <span class="muted">run-resumed</span> session=032 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:22:07]</span> <span class="muted">answer-taken</span> seq=3 step=dabbler-endpoints status=done notes=Spec pack pull and idempotent run post under api/dabbler/items; the answer to two posts at the same instant is implemented but has no test</div>
+<div class="line"><span class="at">[00:22:08]</span> <span class="muted">check-started</span> step=dabbler-endpoints argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DabblerEndpointsTests|FullyQualifiedName~DevelopmentRunsControllerTests|FullyQualifiedName~ApiTokenAuthenticationTests&quot;]</div>
+<div class="line"><span class="at">[00:22:21]</span> <span class="muted">check-ended</span> step=dabbler-endpoints argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DabblerEndpointsTests|FullyQualifiedName~DevelopmentRunsControllerTests|FullyQualifiedName~ApiTokenAuthenticationTests&quot;] outcome=<span class="good">passed</span> seconds=13</div>
+<div class="line"><span class="at">[00:22:23]</span> <span class="muted">report-accepted</span> seq=3 step=dabbler-endpoints files=[] notes=Spec pack pull and idempotent run post under api/dabbler/items; the answer to two posts at the same instant is implemented but has no test</div>
+<div class="line"><span class="at">[00:22:23]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=readme</div>
+<div class="line"><span class="at">[00:23:26]</span> <span class="muted">run-resumed</span> session=032 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:23:26]</span> <span class="muted">answer-taken</span> seq=4 step=readme status=done notes=README describes the two addresses, repeats, outdated results and whose name a run is under</div>
+<div class="line"><span class="at">[00:23:27]</span> <span class="muted">check-started</span> step=readme argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;api/dabbler/items/&quot;,&quot;--&quot;,&quot;README.md&quot;]</div>
+<div class="line"><span class="at">[00:23:28]</span> <span class="muted">check-ended</span> step=readme argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;api/dabbler/items/&quot;,&quot;--&quot;,&quot;README.md&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[00:23:28]</span> <span class="muted">report-accepted</span> seq=4 step=readme files=[] notes=README describes the two addresses, repeats, outdated results and whose name a run is under</div>
+<div class="line"><span class="at">[00:23:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[00:23:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[00:23:30]</span> <span class="muted">job-started</span> name=verification pid=41648 log=.dabbler/runs/s32/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[00:24:37]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s32/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[00:24:37]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[00:24:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[00:24:37]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[00:24:37]</span> <span class="muted">job-started</span> name=run of record: tracker pid=37348 log=.dabbler/runs/s32/driver/jobs/run-of-record-tracker.log usual=0:32</div>
+<div class="line"><span class="at">[00:25:07]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s32/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[00:25:07]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[00:25:08]</span> <span class="muted">job-started</span> name=run of record: e2e pid=28188 log=.dabbler/runs/s32/driver/jobs/run-of-record-e2e.log usual=0:32</div>
+<div class="line"><span class="at">[00:25:43]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s32/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[00:25:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[00:25:45]</span> <span class="muted">committing</span> subject=Session 32: The dabbler endpoints</div>
+<div class="line"><span class="at">[00:25:47]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[00:25:49]</span> <span class="muted">landed</span> commit=4fc88af3ad204a36427a8c39aa4a12642c1bc683</div>
+<div class="line"><span class="at">[00:25:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[00:25:50]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[00:25:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[00:25:50]</span> <span class="muted">job-started</span> name=close pid=37624 log=.dabbler/runs/s32/driver/jobs/close.log</div>
+<div class="line"><span class="at">[00:26:04]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s32/driver/jobs/close.log</div>
+<div class="line"><span class="at">[00:26:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[00:26:04]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `DabblerController.PostRun` checks stage and revision from a tracked snapshot, but `WorkItem.RecordImport` deliberately does not advance `RowVersion`. If another request edits or moves the item between `FindItemAsync` and `SaveChangesAsync`, an outdated or post-Develop run can still be accepted. A concurrency test should edit or transition the item after the dabbler endpoint’s snapshot is loaded but before save, then expect 409 and no run/event.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>28s</td><td>901</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>34s</td><td>76</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

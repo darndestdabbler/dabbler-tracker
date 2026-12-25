@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 031 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 031 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T00:17:34.010Z by dabbler-ai-router 3.47.0 at 5e50ce2adc94ca6224290d9f2e72ef3b970e7a21.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T19:06:40.727-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 31: Project API tokens</h3>
+<ol><li>Register.</li><li>Add project-scoped API tokens in Api: issued and revoked by a PM, stored only as hashes, bound to one organization's project, with an authentication handler. Tests in <code>ApiTokenServiceTests.cs</code> and <code>ApiTokenAuthenticationTests.cs</code>.</li><li>Add the Web page to issue and revoke them, with bUnit tests in <code>ApiTokensPageTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Give dabbler and other automation a way into the Api without a person's sign-in: API tokens, each bound to one project of one organization. A PM of the project issues a token under a name, sees its text that one time, lists the project's tokens and revokes them; the Api stores only a SHA-256 hash, as it does for form links. An authentication handler reads the token from the Authorization: Bearer header and signs the request in as the project, in its organization, with no user. A token opens only the addresses under api/dabbler, and nothing else opens those, so every action that expects a person stays closed to it. The one address there for now names the token's project, to check a token with; the spec pack and run endpoints are session 32. Web gets a page for PMs, linked from the project page, to issue and revoke tokens.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/7aab0f68aaad192ac83b8d7bcab561c30fc365ec"><code>7aab0f68aaad192ac83b8d7bcab561c30fc365ec</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Api tokens</td><td><p>Add the ApiToken entity with its mapping and migration, ApiTokenService to issue, list, revoke and find tokens, and a controller at api/projects/{projectId}/api-tokens for the project's PMs. The token's text is in the answer to issuing it only; the table has its hash. A revoked token stays listed, with who revoked it kept. Tests in ApiTokenServiceTests.cs, through the service and the Api, and in TrackerDbContextTests.cs for the organization filter.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ApiTokenServiceTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code></td><td>yes</td></tr>
+<tr><td>Token authentication</td><td><p>Add ApiTokenAuthenticationHandler, and let the Api's gate use it for the addresses under api/dabbler and for no other. Add api/dabbler/project, which names the token's project. Tests in ApiTokenAuthenticationTests.cs: a valid token, a missing, unknown, malformed and revoked one, a token at the addresses for people, a person at the addresses for tokens, and that a token sees its own organization only.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ApiTokenAuthenticationTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ProgramTests</code></td><td>yes</td></tr>
+<tr><td>Tokens page</td><td><p>Add the Web page at /projects/{projectId}/api-tokens, where a PM issues a token, copies its text the one time it is shown, and revokes tokens after confirming. Link it from the project page, for PMs. Tests in ApiTokensPageTests.cs and ProjectPageTests.cs. Describe the tokens in the README, then try the whole path in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ApiTokensPageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ProjectPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[00:06:40]</span> <span class="muted">run-started</span> session=031 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[00:06:41]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[00:08:02]</span> <span class="muted">run-resumed</span> session=031 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[00:08:02]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[00:08:02]</span> <span class="muted">plan-accepted</span> steps=[&quot;api-tokens&quot;,&quot;token-authentication&quot;,&quot;tokens-page&quot;]</div>
+<div class="line"><span class="at">[00:08:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[00:08:04]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=api-tokens</div>
+<div class="line"><span class="at">[00:10:03]</span> <span class="muted">run-resumed</span> session=031 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:10:03]</span> <span class="muted">answer-taken</span> seq=2 step=api-tokens status=done notes=Added the ApiToken entity, its migration, ApiTokenService and the PM-only controller, with tests</div>
+<div class="line"><span class="at">[00:10:05]</span> <span class="muted">check-started</span> step=api-tokens argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApiTokenServiceTests&quot;]</div>
+<div class="line"><span class="at">[00:10:15]</span> <span class="muted">check-ended</span> step=api-tokens argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApiTokenServiceTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[00:10:15]</span> <span class="muted">check-started</span> step=api-tokens argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[00:10:24]</span> <span class="muted">check-ended</span> step=api-tokens argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[00:10:25]</span> <span class="muted">report-accepted</span> seq=2 step=api-tokens files=[] notes=Added the ApiToken entity, its migration, ApiTokenService and the PM-only controller, with tests</div>
+<div class="line"><span class="at">[00:10:25]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=token-authentication</div>
+<div class="line"><span class="at">[00:11:22]</span> <span class="muted">run-resumed</span> session=031 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:11:22]</span> <span class="muted">answer-taken</span> seq=3 step=token-authentication status=done notes=Added the token authentication handler; the gate uses it for api/dabbler only, where /project names the token's project</div>
+<div class="line"><span class="at">[00:11:24]</span> <span class="muted">check-started</span> step=token-authentication argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApiTokenAuthenticationTests&quot;]</div>
+<div class="line"><span class="at">[00:11:35]</span> <span class="muted">check-ended</span> step=token-authentication argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApiTokenAuthenticationTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[00:11:35]</span> <span class="muted">check-started</span> step=token-authentication argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProgramTests&quot;]</div>
+<div class="line"><span class="at">[00:11:42]</span> <span class="muted">check-ended</span> step=token-authentication argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProgramTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[00:11:43]</span> <span class="muted">report-accepted</span> seq=3 step=token-authentication files=[] notes=Added the token authentication handler; the gate uses it for api/dabbler only, where /project names the token's project</div>
+<div class="line"><span class="at">[00:11:43]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=tokens-page</div>
+<div class="line"><span class="at">[00:14:26]</span> <span class="muted">run-resumed</span> session=031 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:14:26]</span> <span class="muted">answer-taken</span> seq=4 step=tokens-page status=done notes=Added the API tokens page for PMs, linked from the project page, and the README section; tried issue, use and revoke in the running app</div>
+<div class="line"><span class="at">[00:14:29]</span> <span class="muted">check-started</span> step=tokens-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApiTokensPageTests&quot;]</div>
+<div class="line"><span class="at">[00:14:35]</span> <span class="muted">check-ended</span> step=tokens-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApiTokensPageTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[00:14:35]</span> <span class="muted">check-started</span> step=tokens-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProjectPageTests&quot;]</div>
+<div class="line"><span class="at">[00:14:42]</span> <span class="muted">check-ended</span> step=tokens-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProjectPageTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[00:14:43]</span> <span class="muted">report-accepted</span> seq=4 step=tokens-page files=[] notes=Added the API tokens page for PMs, linked from the project page, and the README section; tried issue, use and revoke in the running app</div>
+<div class="line"><span class="at">[00:14:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[00:14:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[00:14:44]</span> <span class="muted">job-started</span> name=verification pid=25832 log=.dabbler/runs/s31/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[00:15:50]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s31/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[00:15:50]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[00:15:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[00:15:51]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[00:15:51]</span> <span class="muted">job-started</span> name=run of record: tracker pid=48104 log=.dabbler/runs/s31/driver/jobs/run-of-record-tracker.log usual=0:32</div>
+<div class="line"><span class="at">[00:16:22]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s31/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[00:16:23]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[00:16:23]</span> <span class="muted">job-started</span> name=run of record: e2e pid=48884 log=.dabbler/runs/s31/driver/jobs/run-of-record-e2e.log usual=0:28</div>
+<div class="line"><span class="at">[00:16:58]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s31/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[00:16:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[00:17:03]</span> <span class="muted">committing</span> subject=Session 31: Project API tokens</div>
+<div class="line"><span class="at">[00:17:05]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[00:17:10]</span> <span class="muted">landed</span> commit=7aab0f68aaad192ac83b8d7bcab561c30fc365ec</div>
+<div class="line"><span class="at">[00:17:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[00:17:10]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[00:17:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[00:17:11]</span> <span class="muted">job-started</span> name=close pid=6380 log=.dabbler/runs/s31/driver/jobs/close.log</div>
+<div class="line"><span class="at">[00:17:34]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s31/driver/jobs/close.log</div>
+<div class="line"><span class="at">[00:17:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[00:17:34]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>29s</td><td>893</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>32s</td><td>76</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
