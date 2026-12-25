@@ -1,0 +1,944 @@
+{
+  "schemaVersion": 5,
+  "sessions": [
+    {
+      "number": 1,
+      "title": "Author or import the solution plan",
+      "status": "complete",
+      "startedAt": "2026-12-22T11:18:30.557000-05:00",
+      "completedAt": "2026-12-22T11:32:41.618000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.45.0",
+      "startCommit": "b43aceef2d429ad17e2ae8a5f7f67085655a213b"
+    },
+    {
+      "number": 2,
+      "title": "Propose the structure, then break the plan into numbered sessions",
+      "status": "complete",
+      "startedAt": "2026-12-22T11:38:43.426000-05:00",
+      "completedAt": "2026-12-22T11:55:59.466000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.45.0",
+      "startCommit": "298f1241a4a7d4ea2cb15def5a9873e35076d959"
+    },
+    {
+      "number": 3,
+      "title": "Skeleton \u2014 the solution, its projects and the test suite",
+      "status": "complete",
+      "startedAt": "2026-12-22T11:59:14.654000-05:00",
+      "completedAt": "2026-12-22T12:36:11.757000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.45.0",
+      "startCommit": "24e6c04a999a6bc61e254963071ea795969a85a5"
+    },
+    {
+      "number": 4,
+      "title": "Remove the template's samples; sign-in end to end",
+      "status": "complete",
+      "startedAt": "2026-12-22T13:11:35.736000-05:00",
+      "completedAt": "2026-12-22T14:26:04.774000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 2,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.45.0",
+      "startCommit": "bef173c07814d094452ad03d64ca1a30956745c5"
+    },
+    {
+      "number": 5,
+      "title": "Port signing and form-definition validation into Domain",
+      "status": "complete",
+      "startedAt": "2026-12-22T18:22:40.043000-05:00",
+      "completedAt": "2026-12-22T19:01:10.180000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "e69570619291ebbe07c61c521cafd252a8b9fe27"
+    },
+    {
+      "number": 6,
+      "title": "Sign strings the way JSON.stringify writes them",
+      "status": "complete",
+      "startedAt": "2026-12-23T01:52:30.357000-05:00",
+      "completedAt": "2026-12-23T02:01:37.321000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "0fb48e7ff6369727d934e58972ce5e095e9b352e"
+    },
+    {
+      "number": 7,
+      "title": "The pinned renderer, its host page and the bridge",
+      "status": "complete",
+      "startedAt": "2026-12-23T04:03:19.870000-05:00",
+      "completedAt": "2026-12-23T04:25:48.291000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "a7e176447e4f0d8fc31c6c8dbd3946a4b4b84aff"
+    },
+    {
+      "number": 8,
+      "title": "The business DbContext, tenant scoping and the first migration",
+      "status": "complete",
+      "startedAt": "2026-12-23T04:46:26.871000-05:00",
+      "completedAt": "2026-12-23T04:59:42.487000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "640e2a6a11cf49c371d1cdc0a4f5614ae0f46f97"
+    },
+    {
+      "number": 9,
+      "title": "The compose stack runs under Podman",
+      "status": "complete",
+      "startedAt": "2026-12-23T06:06:08.865000-05:00",
+      "completedAt": "2026-12-23T06:12:47.910000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-argon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "818324de8ea39882aa67a1d3bb1ec4efafb37aa3"
+    },
+    {
+      "number": 10,
+      "title": "Projects and members",
+      "status": "complete",
+      "startedAt": "2026-12-23T06:21:05.524000-05:00",
+      "completedAt": "2026-12-23T10:33:53.691000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 2,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "95f6d24cc6ee4609fa2ad5d95bf738da353260e4"
+    },
+    {
+      "number": 11,
+      "title": "Form definitions, versions and assignments",
+      "status": "complete",
+      "startedAt": "2026-12-23T10:42:38.575000-05:00",
+      "completedAt": "2026-12-23T10:51:10.249000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "18f7048d9c59f67eeeb5dc833c71436ccf7db3ae"
+    },
+    {
+      "number": 12,
+      "title": "Form links with POST redemption and the 6-digit code",
+      "status": "complete",
+      "startedAt": "2026-12-23T10:55:06.907000-05:00",
+      "completedAt": "2026-12-23T11:14:48.883000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 2,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "3fc3d72799d33c726a0790d467596ef780362898"
+    },
+    {
+      "number": 13,
+      "title": "Drafts, signed submission and the purge job",
+      "status": "complete",
+      "startedAt": "2026-12-23T11:28:25.829000-05:00",
+      "completedAt": "2026-12-23T11:40:33.024000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "2b842e09391739069e98428a12de4f66d136778c"
+    },
+    {
+      "number": 14,
+      "title": "Server-side validation with Jint, and the assignment block",
+      "status": "complete",
+      "startedAt": "2026-12-23T11:46:31.127000-05:00",
+      "completedAt": "2026-12-24T04:43:28.695000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.2",
+      "startCommit": "f5511359bd3bf0a8ba8421d33bb6aea0de6bbc14"
+    },
+    {
+      "number": 15,
+      "title": "Work items and revisions",
+      "status": "complete",
+      "startedAt": "2026-12-24T05:41:20.017000-05:00",
+      "completedAt": "2026-12-24T05:53:27.016000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.46.2",
+      "startCommit": "3948b5943d7273177a544b1fc9ec3565841502ab"
+    },
+    {
+      "number": 16,
+      "title": "The pipeline and its history",
+      "status": "complete",
+      "startedAt": "2026-12-24T08:08:50.255000-05:00",
+      "completedAt": "2026-12-24T08:18:23.768000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "d288642c7d5a4ddc2ca3c515f4e5487720fa4d1e"
+    },
+    {
+      "number": 17,
+      "title": "The board and the list",
+      "status": "complete",
+      "startedAt": "2026-12-24T09:13:26.920000-05:00",
+      "completedAt": "2026-12-24T09:28:26.825000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "50643c34be5392e82d8a1a942ae0b09ca7b15edf"
+    },
+    {
+      "number": 18,
+      "title": "Intake and attachments",
+      "status": "complete",
+      "startedAt": "2026-12-24T11:20:47.828000-05:00",
+      "completedAt": "2026-12-24T11:36:20.123000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "1baa2397a6109f63bfb725fb37018bff776ebe59"
+    },
+    {
+      "number": 19,
+      "title": "Comments, item links and PII deletion",
+      "status": "complete",
+      "startedAt": "2026-12-24T11:40:12.230000-05:00",
+      "completedAt": "2026-12-24T12:04:34.994000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "a113dbc66f360d62ac4b398204b94fe541cdd98c"
+    },
+    {
+      "number": 20,
+      "title": "Refinement rounds",
+      "status": "complete",
+      "startedAt": "2026-12-24T12:05:25.090000-05:00",
+      "completedAt": "2026-12-24T12:14:59.454000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "cd91db55e34f81edafb2ecfb1e6bb2e082c56557"
+    },
+    {
+      "number": 21,
+      "title": "AI form drafting",
+      "status": "complete",
+      "startedAt": "2026-12-24T12:15:31.415000-05:00",
+      "completedAt": "2026-12-24T12:29:49.717000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "c18abad7c86eaccd63c0e12e838647ba75db3e6b"
+    },
+    {
+      "number": 22,
+      "title": "Review and send",
+      "status": "complete",
+      "startedAt": "2026-12-24T12:35:08.698000-05:00",
+      "completedAt": "2026-12-24T12:50:55.213000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "43febcedfac8f9bc016d258eb347b426a919bb03"
+    },
+    {
+      "number": 23,
+      "title": "Proposed revisions and approval",
+      "status": "complete",
+      "startedAt": "2026-12-24T13:05:32.180000-05:00",
+      "completedAt": "2026-12-24T13:26:51.083000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "34b3de47294baba8c9c773d27c1714b8e4c34059"
+    },
+    {
+      "number": 24,
+      "title": "Spec packs and development runs",
+      "status": "complete",
+      "startedAt": "2026-12-24T13:31:06.275000-05:00",
+      "completedAt": "2026-12-24T13:45:56.349000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "78dd8ee11c54911888f86520cc46b7ab46858027"
+    },
+    {
+      "number": 25,
+      "title": "Deployments and their gates",
+      "status": "complete",
+      "startedAt": "2026-12-24T14:01:38.373000-05:00",
+      "completedAt": "2026-12-24T14:13:01.829000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-neon",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "fe5207bb3d83541492a9fd436d4de8320ce7a594"
+    },
+    {
+      "number": 26,
+      "title": "Testing forms",
+      "status": "complete",
+      "startedAt": "2026-12-24T14:46:21.355000-05:00",
+      "completedAt": "2026-12-24T15:05:18.637000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gemini-4-helium",
+        "verifierProvider": "google",
+        "transport": "api"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "80de9ea173f91312998aafb286597491bce88738"
+    },
+    {
+      "number": 27,
+      "title": "Sign-off and the MVP loop",
+      "status": "complete",
+      "startedAt": "2026-12-24T15:07:56.986000-05:00",
+      "completedAt": "2026-12-24T15:21:20.104000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "22b530102c57d9948f86fb9545b001caac9801cc"
+    },
+    {
+      "number": 28,
+      "title": "The hand-over script",
+      "status": "complete",
+      "startedAt": "2026-12-24T15:22:38.722000-05:00",
+      "completedAt": "2026-12-24T15:28:19.935000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "712f72e020f4f1e604b0f19d1a09f2e91ed7e590"
+    },
+    {
+      "number": 29,
+      "title": "Packaging",
+      "status": "complete",
+      "startedAt": "2026-12-24T15:54:39.765000-05:00",
+      "completedAt": "2026-12-24T17:38:56.666000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "aa963befd7ca9e1de16ac58e7fc0a9648f105b65"
+    },
+    {
+      "number": 30,
+      "title": "Release 0.1.0 (release: 0.1.0)",
+      "status": "complete",
+      "startedAt": "2026-12-24T17:42:04.736000-05:00",
+      "completedAt": "2026-12-24T17:42:34.928000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "31548bbeecaa3ad34017cf8a0c78d778149d9ed6",
+      "verificationVerdict": null
+    },
+    {
+      "number": 31,
+      "title": "Project API tokens",
+      "status": "complete",
+      "startedAt": "2026-12-24T19:06:29.542000-05:00",
+      "completedAt": "2026-12-24T19:17:25.138000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "de0556b3ce879dafab275ee74bec4ac8bf948acb"
+    },
+    {
+      "number": 32,
+      "title": "The dabbler endpoints",
+      "status": "complete",
+      "startedAt": "2026-12-24T19:18:27.023000-05:00",
+      "completedAt": "2026-12-24T19:25:57.054000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "614c9f97751dcc8ca8c98c375153018767321e3d"
+    },
+    {
+      "number": 33,
+      "title": "Mid-session clarification and notifications",
+      "status": "complete",
+      "startedAt": "2026-12-24T22:20:24.461000-05:00",
+      "completedAt": "2026-12-25T02:03:33.474000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 2,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "3a24cf74933039e75e7b3804f30da8d577e47c21"
+    },
+    {
+      "number": 34,
+      "title": "Release 0.2.0 (release: 0.2.0)",
+      "status": "complete",
+      "startedAt": "2026-12-25T03:50:45.409000-05:00",
+      "completedAt": "2026-12-25T03:51:27.505000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "48ca63181744522f26c944de87c350a0a83c2ee6",
+      "verificationVerdict": null
+    },
+    {
+      "number": 35,
+      "title": "Requirement origin and verification",
+      "status": "complete",
+      "startedAt": "2026-12-25T05:09:32.695000-05:00",
+      "completedAt": "2026-12-25T05:23:44.998000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "4fa27291c26fdb8ace198c8a4a6a08c5d50ddbab"
+    },
+    {
+      "number": 36,
+      "title": "Baseline import and the links to a requirement",
+      "status": "complete",
+      "startedAt": "2026-12-25T06:04:37.312000-05:00",
+      "completedAt": "2026-12-25T06:18:39.330000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 3,
+        "verifierModel": "gemini-4-hydrogen",
+        "verifierProvider": "google",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "e892f5b85c0d3a3f9afaa3515386081929ab7ca1"
+    },
+    {
+      "number": 37,
+      "title": "The baseline review page",
+      "status": "complete",
+      "startedAt": "2026-12-25T06:31:07.381000-05:00",
+      "completedAt": "2026-12-25T06:47:04.656000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "82c2f4d198990b68bf19734d82c28a870d312eeb"
+    },
+    {
+      "number": 38,
+      "title": "The walk-through sample",
+      "status": "complete",
+      "startedAt": "2026-12-25T07:30:38.841000-05:00",
+      "completedAt": "2026-12-25T07:48:54.127000-05:00",
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "09e2b51d3454cb04bfbd40edbe7a71399af118c0"
+    },
+    {
+      "number": 39,
+      "title": "Release 0.3.0 (release: 0.3.0)",
+      "status": "complete",
+      "startedAt": "2026-12-25T07:50:05.439000-05:00",
+      "completedAt": "2026-12-25T07:51:09.637000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "4d40eda8c7ac2b5b88e0136b45a5dfe29d11fd68",
+      "verificationVerdict": null
+    },
+    {
+      "number": 40,
+      "title": "Approve in Backlog, and projects without a PM",
+      "status": "in-progress",
+      "startedAt": "2026-12-25T08:02:38.100000-05:00",
+      "completedAt": null,
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": null,
+      "startCommit": "85c236f6fe366202d0854dae5517bb785cd81048",
+      "frameworkVersion": "3.47.0"
+    },
+    {
+      "number": 41,
+      "title": "Pin renderer 1.3.0 and accept a walkthrough",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 42,
+      "title": "Walkthrough media from attachments",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 43,
+      "title": "Mockups in a Clarify form",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 44,
+      "title": "Run evidence and the analyst's check",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 45,
+      "title": "Release 0.4.0 (release: 0.4.0)",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    }
+  ]
+}

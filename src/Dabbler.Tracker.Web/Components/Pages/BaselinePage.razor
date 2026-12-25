@@ -1,0 +1,76 @@
+@* Where a PM or BA goes through what was inferred from an application, and says of each requirement whether it is right. *@
+@page "/projects/{ProjectId:int}/baseline"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+
+<PageTitle>@(_project is null ? "Baseline" : $"{_project.Name} baseline") — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}")">Back to the project</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="my-4">@(_project is null ? "Baseline" : $"{_project.Name} baseline")</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" data-testid="error">@_error</MudAlert>
+}
+else if (_items is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the baseline" />
+}
+else
+{
+    <div class="review">
+        <MudText Class="mb-4">
+            These requirements were read from the application as it is. A PM or BA says of each whether it is right:
+            confirm it, correct it, or say that the application should not do this.
+        </MudText>
+
+        @* All panels are kept, so that a correction someone is writing survives a look at another tab. *@
+        <MudTabs KeepPanelsAlive="true" TabPanelsClass="pt-4" aria-label="Requirements by verification">
+            @foreach (var verification in Enum.GetValues<RequirementVerification>())
+            {
+                var items = _items.Where(item => item.Verification == verification).ToList();
+                <MudTabPanel @key="verification" Text="@($"{verification.Label()} ({items.Count})")">
+                    <div data-testid="@verification">
+                        @if (items.Count == 0)
+                        {
+                            <MudText data-testid="none">There are no requirements here.</MudText>
+                        }
+                        @foreach (var item in items)
+                        {
+                            <BaselineRequirement @key="item.Number" ProjectId="ProjectId" Item="item"
+                                                 CanVerify="CanVerify" OnChanged="Replace" />
+                        }
+                    </div>
+                </MudTabPanel>
+            }
+        </MudTabs>
+    </div>
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    private ProjectDto? _project;
+    private List<WorkItemDto>? _items;
+    private string? _error;
+
+    private bool CanVerify => _project!.MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+            _items = await Api.GetAsync<List<WorkItemDto>>($"{ApiRoutes.Projects}/{ProjectId}/items/baseline");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>Shows the requirement where it now belongs; one that is closed has no verification, and is on no tab.</summary>
+    private void Replace(WorkItemDto changed) =>
+        _items![_items.FindIndex(item => item.Number == changed.Number)] = changed;
+}
