@@ -781,11 +781,40 @@ minor release: it adds features and breaks nothing.
    `WalkthroughMediaTests.cs`, including no attachment across
    organizations.
 
-### Session 43: Mockups in a Clarify form
+### Session 43: Recordings in Web, and the files a published form shows
+
+1. Register.
+2. Let a person add a screen recording in Web. `FilePicker` takes MP4
+   and WebM where its page allows them, which the intake page and the
+   comment form do; a form's respondent still attaches images only. A
+   recording goes from the browser through Web to the Api as a stream
+   and is never held whole in Web's memory, with its progress shown
+   and a way to cancel. Web asks the Api for the largest image and the
+   largest recording, and says them in the picker. bUnit tests in
+   `FilePickerTests.cs`, and `TrackerApiClientTests.cs` for the
+   streamed send. Add a Playwright test in `Dabbler.Tracker.EndToEnd`,
+   as `RecordingUploadTests.cs`, with a real recording that Playwright
+   makes in the test and not a stand-in: add it to a comment, publish a
+   form whose walkthrough has it as a step, play it in the hosted
+   renderer, and move to a later point in it.
+3. Keep the files a published form shows. Deleting a comment is
+   refused with 409, and the reason, while a published form version
+   names one of its attachments; a draft form protects nothing, because
+   publishing already refuses a name with no attachment. Deleting a
+   person's data still removes what it must, and the form then says
+   that the file could not be loaded. Tests in
+   `CommentsControllerTests.cs` and `PiiDeletionTests.cs`.
+
+Playwright records WebM, and its own Chromium plays no MP4, so the
+test of step 2 proves WebM only. Before relying on MP4, the person
+plays a real one in Edge or Chrome.
+
+### Session 44: Mockups in a Clarify form
 
 1. Register.
 2. On the page where a PM or BA reviews a draft form, add a
-   walkthrough built from the item's attachments: pick the images and
+   walkthrough built from the attachments of the item and of its
+   comments: pick the images and
    recordings, put them in order, and give each step its title, its
    caption and its `alt` or description. `QuestionEditor` lets a
    question be tied to a step. bUnit tests in
@@ -798,7 +827,7 @@ minor release: it adds features and breaks nothing.
    `ClaudeFormDrafterTests.cs` and `ClaudeRevisionSynthesizerTests.cs`,
    with the fake HTTP handler.
 
-### Session 44: Run evidence and the analyst's check
+### Session 45: Run evidence and the analyst's check
 
 1. Register.
 2. Add the endpoint dabbler uses, with a project token, to post a
@@ -819,15 +848,15 @@ minor release: it adds features and breaks nothing.
    `AnalystCheckTests.cs` and `TestingFormDrafterTests.cs`, with
    `PipelineTests.cs` showing that the gate is not satisfied by it.
 
-Sessions 41 to 44 use the `walkthrough` field that html-json-form-app
+Sessions 41 to 45 use the `walkthrough` field that html-json-form-app
 gains in its sessions 18 to 20: a workflow as a series of images or
 recordings, shown as a slide show, with questions tied to its steps.
 Mockups go to people in Clarify before work starts, and what a run
 built goes to a BA before users are asked to test. Where the evidence
 comes from is dabbler's side and the target repository's, by
 Playwright's screenshots and recordings or by hand; a proposal for that
-is not part of this plan. 0.4.0 (session 45) is a proposal for the
+is not part of this plan. 0.4.0 (session 46) is a proposal for the
 person to approve with this plan, a minor release: it adds features
 and breaks nothing.
 
-### Session 45: Release 0.4.0 (release: 0.4.0)
+### Session 46: Release 0.4.0 (release: 0.4.0)
