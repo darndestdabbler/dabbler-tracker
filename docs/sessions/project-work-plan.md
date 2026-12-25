@@ -49,7 +49,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 35 | Requirement origin and verification | no | 2026-12-25 |
 | 36 | Baseline import and the links to a requirement | no | 2026-12-25 |
 | 37 | The baseline review page | no | 2026-12-25 |
-| 38 | The walk-through sample | — | not declared |
+| 38 | The walk-through sample | no | 2026-12-25 |
 | 39 | Release 0.3.0 (release: 0.3.0) | — | not declared |
 | 40 | Pin renderer 1.3.0 and accept a walkthrough | — | not declared |
 | 41 | Walkthrough media from attachments | — | not declared |
@@ -306,3 +306,13 @@ Let an outside agent import a baseline, and link issues and requirements to a re
 **Releasable: no.**
 
 Give a PM or BA a page to review a project's baseline, and show and filter by where a requirement comes from. The Api says of each requirement its origin (Stated or Inferred), its evidence, and its verification: not yet verified, to revise when it was verified before and that went stale, or verified. The verification is worked out from the verified revision and the item's history, so nothing new is stored. One new read action returns a project's inferred requirements that are Done, whole, for the page. The new Web page at /projects/{id}/baseline, reached from the project page, shows them in three tabs with a count of each; each requirement shows its specification as Markdown, its acceptance criteria and its evidence, and offers a PM or BA Confirm (unless it is verified already), Correct, which edits it in place, and Not intended, which asks first. Other members read it only. The item list takes three more filters, on the board page and in its address: origin, verification, and no requirement, which leaves the issues with no Against link and the stated requirements with no Changes link from them to a requirement. The list view and the item page show the origin and the verification, and the item page the evidence. The README describes the page and the filters.
+
+### Session 38 — The walk-through sample
+
+**Releasable: no.**
+
+Session 38 adds the walk-through sample: samples/csv-parser/, a copy of the csv-parser-dotnet code and tests with no documents, two defects left as found and one planted; scripts/walkthrough-reset.ps1, which puts a fresh copy of it in an empty folder as a new git repository; samples/csv-parser-inference.md, the instruction for an agent that infers its requirements and posts them to the import endpoint; samples/csv-parser-baseline.json, the batch such a reading gives; BaselineWalkthroughTests.cs, a Playwright test that imports that batch, confirms one requirement and marks the skipped-row one Not intended; and docs/walkthrough.md, the two-hour script a person follows. The application's own source does not change, and the sample stays out of Dabbler.Tracker.slnx and both suites.
+
+**Amended after acceptance:**
+
+- 2026-12-25 — the remaining steps, replaced: baseline, walkthrough-test, walkthrough-doc -> baseline, walkthrough-test, walkthrough-doc: The blank-line and quoted-field defects are filed as issues, not inferred as requirements, and the application has no way to approve an item in Backlog for the fast track (claude-code (anthropic, claude-opus-5-6))

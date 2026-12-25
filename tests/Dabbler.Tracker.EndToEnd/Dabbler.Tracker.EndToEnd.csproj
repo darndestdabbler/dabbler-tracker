@@ -21,6 +21,8 @@
   <ItemGroup>
     <!-- Both test projects run these: Jint and the browser must agree -->
     <None Include="..\validation-parity-cases.json" Link="validation-parity-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What BaselineWalkthroughTests imports -->
+    <None Include="..\..\samples\csv-parser-baseline.json" Link="csv-parser-baseline.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

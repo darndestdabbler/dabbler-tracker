@@ -10,6 +10,9 @@ Generated from the **dabbler-app** template — a multi-project starter with a B
 - `src/Dabbler.Tracker.Shared/` — shared contracts and models
 - `tests/Dabbler.Tracker.Tests/` — xUnit and bUnit tests
 - `tests/Dabbler.Tracker.EndToEnd/` — Playwright tests over the running app
+- `samples/csv-parser/` — an application with nothing written down, for the walk-through; it is not in the solution
+
+To see all of it work, follow the [walk-through](docs/walkthrough.md): it brings that application in, and takes two bugs and a requirement to Done in two hours.
 
 ## Before you run
 

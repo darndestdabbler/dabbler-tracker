@@ -340,6 +340,21 @@
       "dateTime": "2026-12-25T06:32:52.145000-05:00",
       "task": "Give a PM or BA a page to review a project's baseline, and show and filter by where a requirement comes from. The Api says of each requirement its origin (Stated or Inferred), its evidence, and its verification: not yet verified, to revise when it was verified before and that went stale, or verified. The verification is worked out from the verified revision and the item's history, so nothing new is stored. One new read action returns a project's inferred requirements that are Done, whole, for the page. The new Web page at /projects/{id}/baseline, reached from the project page, shows them in three tabs with a count of each; each requirement shows its specification as Markdown, its acceptance criteria and its evidence, and offers a PM or BA Confirm (unless it is verified already), Correct, which edits it in place, and Not intended, which asks first. Other members read it only. The item list takes three more filters, on the board page and in its address: origin, verification, and no requirement, which leaves the issues with no Against link and the stated requirements with no Changes link from them to a requirement. The list view and the item page show the origin and the verification, and the item page the evidence. The README describes the page and the filters.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 38,
+      "dateTime": "2026-12-25T07:31:31.315000-05:00",
+      "task": "Session 38 adds the walk-through sample: samples/csv-parser/, a copy of the csv-parser-dotnet code and tests with no documents, two defects left as found and one planted; scripts/walkthrough-reset.ps1, which puts a fresh copy of it in an empty folder as a new git repository; samples/csv-parser-inference.md, the instruction for an agent that infers its requirements and posts them to the import endpoint; samples/csv-parser-baseline.json, the batch such a reading gives; BaselineWalkthroughTests.cs, a Playwright test that imports that batch, confirms one requirement and marks the skipped-row one Not intended; and docs/walkthrough.md, the two-hour script a person follows. The application's own source does not change, and the sample stays out of Dabbler.Tracker.slnx and both suites.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 38,
+      "dateTime": "2026-12-25T07:35:32.337000-05:00",
+      "what": "the remaining steps, replaced: baseline, walkthrough-test, walkthrough-doc -> baseline, walkthrough-test, walkthrough-doc",
+      "reason": "The blank-line and quoted-field defects are filed as issues, not inferred as requirements, and the application has no way to approve an item in Backlog for the fast track",
+      "by": "claude-code (anthropic, claude-opus-5-6)"
     }
   ]
 }
