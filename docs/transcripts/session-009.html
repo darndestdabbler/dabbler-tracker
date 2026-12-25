@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 009 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 009 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T11:12:51.008Z by dabbler-ai-router 3.46.0 at 59495f371195dded213cd91fc0cb6f09c618a430.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T06:06:14.360-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 9: The compose stack runs under Podman</h3>
+<ol><li>Register.</li><li>Fix the images and the app stack. The Api's <code>Dockerfile</code> copies <code>nuget.config</code>, and the project files and source of every project the Api references (Shared, Domain, Drafting): today it copies only Shared and the Api, so the build fails. Web's <code>Dockerfile</code> copies Shared too. In <code>docker/docker-compose.app.yml</code>, Web listens on 5010 inside its container as well as outside, because the login page posts to its own browser address; <code>Services__WebSelfBaseUrl</code>, which nothing reads, goes; and <code>Testing__ActionTracking__Enabled</code> is <code>true</code>, which the browser tests need. Checks: <code>podman build</code> of each image. Before reporting, bring the whole stack up with <code>podman compose</code> and pass the browser tests against it.</li><li>Change the compose files' comments and the README's container commands to <code>podman</code>, with <code>--wait</code> on <code>up</code>, and <code>127.0.0.1,1433</code> in place of <code>localhost,1433</code> for reaching the stack's SQL Server from the host, which times out under Podman on Windows. Say in the README that the Api's migration is applied to the stack's database.</li></ol>
+<h2>Work Plan</h2>
+<p>Make the compose stack build and run under Podman. The Api image copies nuget.config and every project the Api references (Shared, Domain, Drafting), and the Web image copies Shared. In the app compose file, Web listens on 5010 inside its container as well as outside, because the login page posts to its own browser address; the unread Services__WebSelfBaseUrl goes; and action tracking is on, which the browser tests need. The whole stack is brought up with podman compose and the browser tests pass against it. Then the compose files' comments and the README's container commands change to podman, with --wait on up and 127.0.0.1,1433 for reaching the stack's SQL Server from the host, and the README says that the Api's migration is applied to the stack's database.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/8eae05e04897572693e864839461530592f10fae"><code>8eae05e04897572693e864839461530592f10fae</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Images and app stack</td><td><p>Fix the Dockerfiles and the app stack. The Api's Dockerfile copies nuget.config, and the project files and source of Shared, Domain and Drafting beside its own. Web's Dockerfile copies Shared's project file and source too. In docker/docker-compose.app.yml, Web listens on 5010 inside its container (URL, port mapping, health check), Services__WebSelfBaseUrl goes, and Testing__ActionTracking__Enabled is &quot;true&quot;. Before reporting, bring the whole stack up with podman compose and pass the browser tests against it.</p></td><td></td><td><code>podman build -t dabbler.tracker-api:local -f src/Dabbler.Tracker.Api/Dockerfile .</code><br><code>podman build -t dabbler.tracker-web:local -f src/Dabbler.Tracker.Web/Dockerfile .</code></td><td>yes</td></tr>
+<tr><td>Podman docs</td><td><p>Change the container commands in the compose files' comments and in the README to podman, with --wait on every compose up. In the README, reach the stack's SQL Server from the host at 127.0.0.1,1433 in place of localhost,1433, saying why, and say that the Api's migration is applied to the stack's database, with the command that does it.</p></td><td></td><td><code>powershell -NoProfile -Command $stale = Select-String -Path README.md,docker/docker-compose.app.yml,docker/docker-compose.infra.yml -Pattern 'docker compose -f','docker run','-S localhost,1433','Server=localhost,1433','compose .* up (?!.*--wait)'; $stale; if ($stale) { exit 1 }</code><br><code>git grep -q -F 127.0.0.1,1433 -- README.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:06:14]</span> <span class="muted">run-started</span> session=009 mode=pull</div>
+<div class="line"><span class="at">[11:06:14]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:06:53]</span> <span class="muted">run-resumed</span> session=009 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:06:53]</span> <span class="muted">answer-taken</span> seq=1 steps=2</div>
+<div class="line"><span class="at">[11:06:54]</span> <span class="muted">plan-rejected</span> seq=1 rejection=1 reasons=[&quot;[plan-check-program] step 'podman-docs' declares a check this machine cannot run: a check is a program and its arguments, spawned with no shell, and 'pwsh' is not a program here. Name the interpreter that owns it (`powershell -NoProfile -Command ...`, `cmd /c ...`, `sh -c ...`), or a program this machine has.&quot;]</div>
+<div class="line"><span class="at">[11:06:54]</span> <span class="muted">instruction-issued</span> seq=2 kind=rejection step=plan reasons=1</div>
+<div class="line"><span class="at">[11:07:16]</span> <span class="muted">run-resumed</span> session=009 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:07:16]</span> <span class="muted">answer-taken</span> seq=2 steps=2</div>
+<div class="line"><span class="at">[11:07:16]</span> <span class="muted">plan-accepted</span> steps=[&quot;images-and-app-stack&quot;,&quot;podman-docs&quot;]</div>
+<div class="line"><span class="at">[11:07:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:07:16]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=images-and-app-stack</div>
+<div class="line"><span class="at">[11:09:45]</span> <span class="muted">run-resumed</span> session=009 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:09:45]</span> <span class="muted">answer-taken</span> seq=3 step=images-and-app-stack status=done notes=Both images build under podman; the infra and app stacks come up healthy with podman compose --wait, and all 12 browser tests pass against them.</div>
+<div class="line"><span class="at">[11:09:46]</span> <span class="muted">check-started</span> step=images-and-app-stack argv=[&quot;podman&quot;,&quot;build&quot;,&quot;-t&quot;,&quot;dabbler.tracker-api:local&quot;,&quot;-f&quot;,&quot;src/Dabbler.Tracker.Api/Dockerfile&quot;,&quot;.&quot;]</div>
+<div class="line"><span class="at">[11:09:50]</span> <span class="muted">check-ended</span> step=images-and-app-stack argv=[&quot;podman&quot;,&quot;build&quot;,&quot;-t&quot;,&quot;dabbler.tracker-api:local&quot;,&quot;-f&quot;,&quot;src/Dabbler.Tracker.Api/Dockerfile&quot;,&quot;.&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[11:09:50]</span> <span class="muted">check-started</span> step=images-and-app-stack argv=[&quot;podman&quot;,&quot;build&quot;,&quot;-t&quot;,&quot;dabbler.tracker-web:local&quot;,&quot;-f&quot;,&quot;src/Dabbler.Tracker.Web/Dockerfile&quot;,&quot;.&quot;]</div>
+<div class="line"><span class="at">[11:09:53]</span> <span class="muted">check-ended</span> step=images-and-app-stack argv=[&quot;podman&quot;,&quot;build&quot;,&quot;-t&quot;,&quot;dabbler.tracker-web:local&quot;,&quot;-f&quot;,&quot;src/Dabbler.Tracker.Web/Dockerfile&quot;,&quot;.&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[11:09:53]</span> <span class="muted">report-accepted</span> seq=3 step=images-and-app-stack files=[] notes=Both images build under podman; the infra and app stacks come up healthy with podman compose --wait, and all 12 browser tests pass against them.</div>
+<div class="line"><span class="at">[11:09:53]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=podman-docs</div>
+<div class="line"><span class="at">[11:10:17]</span> <span class="muted">run-resumed</span> session=009 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:10:17]</span> <span class="muted">answer-taken</span> seq=4 step=podman-docs status=done notes=Compose comments and README use podman with --wait; the README reaches SQL Server at 127.0.0.1,1433 and gives the command that applies the Api's migration to the stack's database, which was run against the stack.</div>
+<div class="line"><span class="at">[11:10:17]</span> <span class="muted">check-started</span> step=podman-docs argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$stale = Select-String -Path README.md,docker/docker-compose.app.yml,docker/docker-compose.infra.yml -Pattern 'docker compose -f','docker run','-S localhost,1433','Server=localhost,1433','compose .* up (?!.*--wait)'; $stale; if ($stale) { exit 1 }&quot;]</div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="muted">check-ended</span> step=podman-docs argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$stale = Select-String -Path README.md,docker/docker-compose.app.yml,docker/docker-compose.infra.yml -Pattern 'docker compose -f','docker run','-S localhost,1433','Server=localhost,1433','compose .* up (?!.*--wait)'; $stale; if ($stale) { exit 1 }&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="muted">check-started</span> step=podman-docs argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;127.0.0.1,1433&quot;,&quot;--&quot;,&quot;README.md&quot;]</div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="muted">check-ended</span> step=podman-docs argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;127.0.0.1,1433&quot;,&quot;--&quot;,&quot;README.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="muted">report-accepted</span> seq=4 step=podman-docs files=[] notes=Compose comments and README use podman with --wait; the README reaches SQL Server at 127.0.0.1,1433 and gives the command that applies the Api's migration to the stack's database, which was run against the stack.</div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:10:18]</span> <span class="muted">job-started</span> name=verification pid=6256 log=.dabbler/runs/s9/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:12:18]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s9/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:12:18]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[11:12:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:12:18]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[11:12:18]</span> <span class="muted">job-started</span> name=run of record: tracker pid=27824 log=.dabbler/runs/s9/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[11:12:26]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s9/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[11:12:26]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[11:12:26]</span> <span class="muted">job-started</span> name=run of record: e2e pid=3504 log=.dabbler/runs/s9/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[11:12:42]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s9/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[11:12:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:12:43]</span> <span class="muted">committing</span> subject=Session 9: The compose stack runs under Podman</div>
+<div class="line"><span class="at">[11:12:43]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[11:12:45]</span> <span class="muted">landed</span> commit=8eae05e04897572693e864839461530592f10fae</div>
+<div class="line"><span class="at">[11:12:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:12:45]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:12:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:12:46]</span> <span class="muted">job-started</span> name=close pid=36464 log=.dabbler/runs/s9/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:12:51]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s9/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:12:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[11:12:51]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>7s</td><td>61</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>15s</td><td>12</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
