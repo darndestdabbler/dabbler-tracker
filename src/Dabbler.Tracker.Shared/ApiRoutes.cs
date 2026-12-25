@@ -12,7 +12,8 @@ public static class ApiRoutes
     /// /{projectId}/items/{number}, each with its files at /attachments/{id},
     /// its comments at /comments/{id}, its links at
     /// /links/{id}, its refinement rounds at /rounds, each with its draft
-    /// form at /{roundNumber}/draft and sent at /{roundNumber}/send, with the
+    /// form at /{roundNumber}/draft, which /draft/preview makes ready to be
+    /// shown, and sent at /{roundNumber}/send, with the
     /// revision proposed from the answers at /{roundNumber}/proposal and decided
     /// at /{roundNumber}/approve and /no-change-needed, its spec pack at
     /// /spec-pack and to read at /spec-pack/markdown, the dabbler runs that

@@ -16,7 +16,10 @@ using Dabbler.Tracker.Drafting;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Projects;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +57,7 @@ builder.Services.AddScoped<Notifier>();
 builder.Services.AddSingleton<IFormLinkMailer, FormLinkMailer>();
 builder.Services.AddScoped<FormLinkService>();
 builder.Services.AddScoped<RoundFormSender>();
+builder.Services.AddScoped<WalkthroughMedia>();
 builder.Services.AddScoped<RoundDrafter>();
 
 builder.Services.AddOptions<SigningOptions>()
@@ -74,6 +78,14 @@ builder.Services.AddOptions<AttachmentOptions>()
     .BindConfiguration("Attachments")
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+// A request may be as large as the largest file, with some room for the rest
+// of the form it is in. The controller then tells which files are too large.
+const int MultipartOverhead = 1024 * 1024;
+builder.Services.AddOptions<FormOptions>().Configure<IOptions<AttachmentOptions>>((form, attachments) =>
+    form.MultipartBodyLengthLimit = LargestFile(attachments.Value) + MultipartOverhead);
+builder.Services.AddOptions<KestrelServerOptions>().Configure<IOptions<AttachmentOptions>>((kestrel, attachments) =>
+    kestrel.Limits.MaxRequestBodySize = LargestFile(attachments.Value) + MultipartOverhead);
 builder.Services.AddSingleton<IAttachmentStore, FileSystemAttachmentStore>();
 builder.Services.AddSingleton<AttachmentLinks>();
 builder.Services.AddScoped<SpecPackExporter>();
@@ -170,6 +182,8 @@ app.MapGet("/" + ApiRoutes.Dabbler + "/project", async (
 app.MapControllers();
 
 app.Run();
+
+long LargestFile(AttachmentOptions options) => Math.Max(options.MaxImageBytes, options.MaxRecordingBytes);
 
 bool HasInternalApiKey(HttpRequest request) => CryptographicOperations.FixedTimeEquals(
     Encoding.UTF8.GetBytes(request.Headers["X-Internal-Api-Key"].ToString()),

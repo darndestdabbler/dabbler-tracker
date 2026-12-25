@@ -45,6 +45,8 @@ public sealed class RoundDrafter(TrackerDbContext db, IFormDrafter drafter, IAtt
         var attachments = await db.Attachments.AsNoTracking()
             .Where(a => a.WorkItemId == item.Id
                 || (a.FormResponseId != null && responseIds.Contains(a.FormResponseId.Value)))
+            // The model takes no recordings, and one is too large to read here.
+            .Where(a => !a.ContentType.StartsWith("video/"))
             .OrderBy(a => a.Id)
             .ToListAsync(ct);
         var files = new List<DraftingFile>();

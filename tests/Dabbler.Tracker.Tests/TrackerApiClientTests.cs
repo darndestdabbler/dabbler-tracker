@@ -60,14 +60,36 @@ public sealed class TrackerApiClientTests
     }
 
     [Fact]
-    public async Task GetFileAsync_ReadsTheBytesTheTypeAndTheName()
+    public async Task GetFileAsync_GivesTheApisAnswer()
     {
         _api.AnswerFile("GET api/files/4", [1, 2, 3], "image/png", "é.png");
 
-        var file = await _client.GetFileAsync("api/files/4");
+        using var file = await _client.GetFileAsync("api/files/4", null, CancellationToken.None);
 
-        Assert.Equal([1, 2, 3], file.Content);
-        Assert.Equal(("image/png", "é.png"), (file.ContentType, file.FileName));
+        Assert.Equal([1, 2, 3], await file.Content.ReadAsByteArrayAsync());
+        Assert.Equal("é.png", file.Content.Headers.ContentDisposition!.FileNameStar);
+        Assert.Null(_api.LastRange);
+    }
+
+    [Fact]
+    public async Task GetFileAsync_AsksForTheRange()
+    {
+        _api.AnswerFile("GET api/files/4", [2, 3], "video/mp4", "run.mp4", new(1, 2, 3));
+
+        using var file = await _client.GetFileAsync("api/files/4", "bytes=1-", CancellationToken.None);
+
+        Assert.Equal("bytes=1-", _api.LastRange);
+        Assert.Equal(HttpStatusCode.PartialContent, file.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetFileAsync_WithARangeTheFileDoesNotHave_IsNoFailure()
+    {
+        _api.Answer("GET api/files/4", status: HttpStatusCode.RequestedRangeNotSatisfiable);
+
+        using var file = await _client.GetFileAsync("api/files/4", "bytes=9-", CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.RequestedRangeNotSatisfiable, file.StatusCode);
     }
 
     [Fact]

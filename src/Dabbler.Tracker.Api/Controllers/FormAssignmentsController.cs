@@ -13,7 +13,8 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// <summary>Who is asked to fill in one version of a form.</summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/forms/{formId:int}/versions/{versionNumber:int}/assignments")]
-public class FormAssignmentsController(TrackerDbContext db, FormLinkService links) : ControllerBase
+public class FormAssignmentsController(
+    TrackerDbContext db, FormLinkService links, WalkthroughMedia media) : ControllerBase
 {
     /// <summary>
     /// Asks one member of the project to fill the version in, and mails them
@@ -92,8 +93,9 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
 
     /// <summary>
     /// The caller's own assignment, while they are on its project, with the
-    /// form it asks for, stamped with what it was issued for, and what they
-    /// have saved or submitted, with its files.
+    /// form it asks for, stamped with what it was issued for and with links to
+    /// the files its walkthroughs show, and what they have saved or submitted,
+    /// with its files.
     /// </summary>
     [HttpGet("/" + ApiRoutes.FormAssignments + "/{assignmentId:int}")]
     public async Task<ActionResult<AssignedFormDto>> Get(int assignmentId, CancellationToken ct)
@@ -136,6 +138,7 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
             assigned.FormId,
             assigned.VersionNumber,
             User.FindFirstValue(ClaimTypes.Email)!);
-        return assigned.Form with { DefinitionJson = stamp.ApplyTo(assigned.Form.DefinitionJson) };
+        var definition = await media.LinkAsync(assigned.ProjectId, assigned.Form.DefinitionJson, ct);
+        return assigned.Form with { DefinitionJson = stamp.ApplyTo(definition) };
     }
 }

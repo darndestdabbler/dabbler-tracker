@@ -164,6 +164,8 @@ Use `127.0.0.1,1433`, not `localhost,1433`, which times out under Podman on Wind
 
 A PM or BA can have the form of a refinement round drafted: 3 to 7 questions about the work item, each guess at an answer flagged for a person to confirm. The item page links each round that is not sent yet to a page where they draft, edit, preview and save the form, and then send it. Nobody is sent a form that a person has not reviewed there.
 
+A step of a `walkthrough` in a form can show a file of any item of the project, or of a comment on it: write `attachment:<id>` as the `src` of its image, video or poster. Publishing or sending the form refuses a file that is not there or is of the wrong kind, and notes the SHA-256 of each. Whoever opens the form gets links to the files that work for 7 days, and new ones each time they open it.
+
 Sending publishes the form, asks each recipient to fill it in, and mails each their own link. It works once per round, while the item is in Clarify. When a link cannot be mailed, the page says so and can mail it again.
 
 The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}/draft`:
@@ -441,6 +443,8 @@ And these in `src/Dabbler.Tracker.Api/appsettings.json`:
 | `Drafts.RetentionDays` | How many days after its last save an unsubmitted draft is deleted (default 180) |
 | `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms and file links there on first use; without it, their signatures can no longer be verified |
 | `Attachments.Directory` | A folder that is kept and backed up. The Api stores attachments there, in a folder for each organization |
+| `Attachments.MaxImageBytes` | The size of the largest image or form's JSON file that the Api accepts (default 10 MB, which is also the most that Web sends) |
+| `Attachments.MaxRecordingBytes` | The size of the largest screen recording, MP4 or WebM, that the Api accepts (default 200 MB). A proxy in front of the Api must let a request of that size through |
 
 ## Handing over a release
 

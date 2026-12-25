@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Domain.Attachments;
@@ -8,9 +9,12 @@ using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Dabbler.Tracker.Tests.Api;
@@ -18,6 +22,8 @@ namespace Dabbler.Tracker.Tests.Api;
 public sealed class AttachmentsControllerTests : IDisposable
 {
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+
+    private static readonly byte[] Webm = [0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x82, 0x84, .. "webm"u8];
 
     private readonly TrackerApiFactory _api = new();
     private readonly HttpClient _pm;
@@ -81,6 +87,22 @@ public sealed class AttachmentsControllerTests : IDisposable
         Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
         Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);
         Assert.Equal("screen.png", response.Content.Headers.ContentDisposition.FileNameStar);
+    }
+
+    [Fact]
+    public async Task ADownload_AnswersARangeRequest_WithThatPart()
+    {
+        var url = await CreateItemAsync(_pm, _api.ProjectA);
+        var added = await AddAsync(_pm, url, "run.webm", Webm);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{url}/{added.Id}");
+        request.Headers.Range = new(4, 6);
+
+        var response = await _developer.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.PartialContent, response.StatusCode);
+        Assert.Equal(Webm[4..7], await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal($"bytes 4-6/{Webm.Length}", response.Content.Headers.ContentRange!.ToString());
+        Assert.Equal("bytes", response.Headers.AcceptRanges.ToString());
     }
 
     [Fact]
@@ -149,6 +171,38 @@ public sealed class AttachmentsControllerTests : IDisposable
         AssertNothingStored();
 
         await AddAsync(_pm, url, "screen.png", content[..^1]);
+    }
+
+    [Fact]
+    public async Task ARecording_HasALimitOfItsOwn_AndIsHashedAsItIsStored()
+    {
+        var options = _api.Services.GetRequiredService<IOptions<AttachmentOptions>>().Value;
+        (options.MaxImageBytes, options.MaxRecordingBytes) = (100, 1000);
+        var url = await CreateItemAsync(_pm, _api.ProjectA);
+        var content = new byte[1001];
+        Webm.CopyTo(content, 0);
+
+        var tooLarge = await SendAsync(_pm, url, "run.webm", content);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, tooLarge.StatusCode);
+        Assert.StartsWith(
+            "A recording can have at most", (await tooLarge.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+        AssertNothingStored();
+
+        var added = await AddAsync(_pm, url, "run.webm", content[..^1]);
+        Assert.Equal(("video/webm", 1000), (added.ContentType, added.ByteSize));
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(content[..^1])), added.Sha256);
+        Assert.Equal(added.Sha256, Assert.Single(Stored()).Sha256);
+    }
+
+    [Fact]
+    public void ARequest_MayCarryTheLargestRecording()
+    {
+        var largest = _api.Services.GetRequiredService<IOptions<AttachmentOptions>>().Value.MaxRecordingBytes;
+
+        Assert.True(_api.Services.GetRequiredService<IOptions<FormOptions>>().Value.MultipartBodyLengthLimit > largest);
+        Assert.True(
+            _api.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value.Limits.MaxRequestBodySize > largest);
     }
 
     [Fact]

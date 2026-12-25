@@ -53,7 +53,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 39 | Release 0.3.0 (release: 0.3.0) | yes | 2026-12-25 |
 | 40 | Approve in Backlog, and projects without a PM | no | 2026-12-25 |
 | 41 | Pin renderer 1.3.0 and accept a walkthrough | no | 2026-12-25 |
-| 42 | Walkthrough media from attachments | — | not declared |
+| 42 | Walkthrough media from attachments | no | 2026-12-25 |
 | 43 | Mockups in a Clarify form | — | not declared |
 | 44 | Run evidence and the analyst's check | — | not declared |
 | 45 | Release 0.4.0 (release: 0.4.0) | — | not declared |
@@ -335,3 +335,9 @@ Let a project do without a PM and a BA: while it has no PM, each of its Develope
 **Releasable: no.**
 
 Move the renderer pin to renderer-v1.3.0, accept the new walkthrough display field and the aboutStep reference in FormDefinitionValidator, and let the walkthrough's slide show fill the screen in the hosted renderer. The pin comes first and depends on the renderer-v1.3.0 tag of html-json-form-app, which exists only once that repository has run its sessions 18 to 20 and a person has pushed the tag.
+
+### Session 42 — Walkthrough media from attachments
+
+**Releasable: no.**
+
+Let an attachment be a screen recording, and let the steps of a walkthrough name attachments of the form's project. Attachment accepts MP4 and WebM by their bytes; the store writes every file as a stream and hashes it as it writes; AttachmentOptions gains the largest size of an image and of a recording; and downloads answer range requests, through Web too, because no browser reaches the Api. A step may name an image, a recording or a poster as attachment:<id>: publishing refuses an id that is not an attachment of the project or is of the wrong kind and stamps each with its sha256, and each time a form is handed to the renderer, to the person who answers or in the preview of a draft, the Api writes a fresh signed link in place of each name. The files of a form response are not offered as media, because only the person who answers sees them and the draft purge deletes them. The file picker in Web keeps taking images and form JSON only: choosing recordings there is not in this session's section.

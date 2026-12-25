@@ -21,7 +21,8 @@ namespace Dabbler.Tracker.Api.Controllers;
 public class RefinementRoundsController(
     TrackerDbContext db,
     DabblerSecurityDbContext security,
-    RoundFormSender sender) : ControllerBase
+    RoundFormSender sender,
+    WalkthroughMedia media) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<RefinementRoundsDto>> List(int projectId, int number, CancellationToken ct)
@@ -147,7 +148,8 @@ public class RefinementRoundsController(
             return Problem(reason, statusCode: StatusCodes.Status409Conflict);
         }
 
-        foreach (var error in FormDefinitionValidator.ValidateClarifyDraft(request.Definition))
+        var (definition, mediaErrors) = await media.StampAsync(projectId, request.Definition, ct);
+        foreach (var error in FormDefinitionValidator.ValidateClarifyDraft(request.Definition).Concat(mediaErrors))
         {
             ModelState.AddModelError(nameof(request.Definition), error);
         }
@@ -163,7 +165,7 @@ public class RefinementRoundsController(
             version = await sender.PublishAsync(
                 item,
                 FormPurpose.Clarify,
-                request.Definition,
+                definition,
                 User.UserId(),
                 published => round.Send(item, published, User.UserId(), DateTime.UtcNow),
                 ct);

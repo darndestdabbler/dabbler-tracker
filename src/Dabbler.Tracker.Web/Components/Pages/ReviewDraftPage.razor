@@ -69,16 +69,16 @@ else if (_round is not null)
     else
     {
         <div class="timeline-head my-4">
-            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="@(() => _preview = !_preview)">
-                @(_preview ? "Back to editing" : "Preview")
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="TogglePreviewAsync">
+                @(_preview is not null ? "Back to editing" : "Preview")
             </MudButton>
             <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="SaveAsync">Save draft</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SendAsync">Send</MudButton>
         </div>
 
-        @if (_preview)
+        @if (_preview is not null)
         {
-            <RendererHost DefinitionJson="@_form.ToJsonString()" Preview="true" />
+            <RendererHost DefinitionJson="@_preview" Preview="true" />
         }
         else
         {
@@ -132,7 +132,10 @@ else if (_error is null)
     private string? _error;
     private bool _busy;
     private bool _saved;
-    private bool _preview;
+
+    // The form as the renderer shows it, with links in it that expire, so it
+    // is never saved or sent; null while the form is edited.
+    private string? _preview;
 
     private string ItemUrl => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
 
@@ -154,6 +157,13 @@ else if (_error is null)
 
     private Task DraftAsync() => RunAsync(async () =>
         Show(await Api.SendAsync<FormDraftDto>(HttpMethod.Post, $"{RoundUrl}/draft")));
+
+    private Task TogglePreviewAsync() => RunAsync(async () =>
+        _preview = _preview is not null
+            ? null
+            : (await Api.SendAsync<FormDraftDto>(
+                HttpMethod.Post, $"{RoundUrl}/draft/preview", new SubmitFormDraftRequest(Definition())))
+                .Definition!.Value.GetRawText());
 
     private Task SaveAsync() => RunAsync(async () =>
     {

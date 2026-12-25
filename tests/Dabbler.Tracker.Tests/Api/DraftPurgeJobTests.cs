@@ -71,12 +71,13 @@ public sealed class DraftPurgeJobTests : IDisposable
         {
             var response = db.FormResponses.IgnoreQueryFilters().Single(r => r.Id == responseId);
             var attachment = Attachment.ForFormResponse(
-                response, "screen.jpg", content, response.UserId, DateTime.UtcNow, out _)!;
+                response, "screen.jpg", new MemoryStream(content), response.UserId, DateTime.UtcNow, out _)!;
             db.Add(attachment);
             db.SaveChanges();
             return attachment.StoragePath;
         });
-        await _api.Services.GetRequiredService<IAttachmentStore>().SaveAsync(path, content, CancellationToken.None);
+        await _api.Services.GetRequiredService<IAttachmentStore>().SaveAsync(
+            path, new MemoryStream(content), CancellationToken.None);
         return path;
     }
 

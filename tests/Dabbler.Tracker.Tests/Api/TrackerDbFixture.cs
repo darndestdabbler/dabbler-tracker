@@ -121,7 +121,7 @@ public sealed class TrackerDbFixture : IDisposable
         out _)!;
 
     private static Attachment Attach(WorkItem item, string fileName) => Attachment.ForWorkItem(
-        item, fileName, """{"formTitle":"Sample","sections":[{"name":"a"}]}"""u8.ToArray(), 10, DateTime.UtcNow, out _)!;
+        item, fileName, new MemoryStream("""{"formTitle":"Sample","sections":[{"name":"a"}]}"""u8.ToArray()), 10, DateTime.UtcNow, out _)!;
 
     private static FormAssignment AddAssignedForm(TrackerDbContext db, Project project, string name, int userId)
     {

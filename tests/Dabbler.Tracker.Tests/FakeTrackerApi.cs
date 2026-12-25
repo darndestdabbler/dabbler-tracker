@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace Dabbler.Tracker.Tests;
@@ -25,15 +26,20 @@ public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
             Content = body is null ? null : JsonContent.Create(body, body.GetType())
         };
 
-    /// <summary>Answers a request with a file to download.</summary>
-    public void AnswerFile(string request, byte[] content, string contentType, string fileName) =>
-        _answers[request] = () => new HttpResponseMessage(HttpStatusCode.OK)
+    /// <summary>The Range header of the last request.</summary>
+    public string? LastRange { get; private set; }
+
+    /// <summary>Answers a request with a file to download, or with the part of one that the range says.</summary>
+    public void AnswerFile(
+        string request, byte[] content, string contentType, string fileName, ContentRangeHeaderValue? range = null) =>
+        _answers[request] = () => new HttpResponseMessage(range is null ? HttpStatusCode.OK : HttpStatusCode.PartialContent)
         {
             Content = new ByteArrayContent(content)
             {
                 Headers =
                 {
                     ContentType = new(contentType),
+                    ContentRange = range,
                     ContentDisposition = new("attachment") { FileNameStar = fileName }
                 }
             }
@@ -57,6 +63,7 @@ public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
             throw new HttpRequestException("Connection refused.");
         }
 
+        LastRange = request.Headers.Range?.ToString();
         var key = $"{request.Method} {request.RequestUri!.AbsolutePath.TrimStart('/')}";
         var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
         Requests.Add($"{key}{request.RequestUri.Query} {body}".TrimEnd());

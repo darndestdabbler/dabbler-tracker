@@ -27,13 +27,31 @@ public static class AttachmentDownload
     {
         try
         {
-            var file = await api.GetFileAsync(url);
-            http.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(file.Content, file.ContentType, file.FileName);
+            return new ApiFileResult(await api.GetFileAsync(url, http.Request.Headers.Range, http.RequestAborted));
         }
         catch (TrackerApiException ex)
         {
             return Results.Text(ex.Message, statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
+    /// <summary>Passes the Api's answer on as it arrives, with what the browser needs to know of it.</summary>
+    private sealed class ApiFileResult(HttpResponseMessage file) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext http)
+        {
+            using (file)
+            {
+                http.Response.StatusCode = (int)file.StatusCode;
+                var headers = http.Response.Headers;
+                headers.ContentType = file.Content.Headers.ContentType?.ToString();
+                headers.ContentLength = file.Content.Headers.ContentLength;
+                headers.ContentDisposition = file.Content.Headers.ContentDisposition?.ToString();
+                headers.ContentRange = file.Content.Headers.ContentRange?.ToString();
+                headers.AcceptRanges = file.Headers.AcceptRanges.ToString();
+                headers.XContentTypeOptions = "nosniff";
+                await file.Content.CopyToAsync(http.Response.Body, http.RequestAborted);
+            }
         }
     }
 

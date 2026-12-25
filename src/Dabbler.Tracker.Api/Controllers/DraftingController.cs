@@ -15,7 +15,7 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/rounds/{roundNumber:int}/draft")]
-public class DraftingController(TrackerDbContext db, RoundDrafter drafter) : ControllerBase
+public class DraftingController(TrackerDbContext db, RoundDrafter drafter, WalkthroughMedia media) : ControllerBase
 {
     /// <summary>The draft to review; without a definition while there is none.</summary>
     [HttpGet]
@@ -51,6 +51,30 @@ public class DraftingController(TrackerDbContext db, RoundDrafter drafter) : Con
     {
         var (_, round, refusal) = await FindRoundAsync(projectId, number, roundNumber, ct);
         return refusal ?? await SaveAsync(round!, request.Definition, ct);
+    }
+
+    /// <summary>
+    /// The form on the reviewer's page as the renderer can show it, with links
+    /// to the files its walkthroughs name. Nothing is saved.
+    /// </summary>
+    [HttpPost("preview")]
+    public async Task<ActionResult<FormDraftDto>> Preview(
+        int projectId, int number, int roundNumber, SubmitFormDraftRequest request, CancellationToken ct)
+    {
+        var (_, _, refusal) = await FindRoundAsync(projectId, number, roundNumber, ct);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        if (request.Definition.ValueKind != JsonValueKind.Object)
+        {
+            ModelState.AddModelError(nameof(request.Definition), "definition must be a JSON object.");
+            return ValidationProblem();
+        }
+
+        return new FormDraftDto(JsonElement.Parse(
+            await media.LinkAsync(projectId, request.Definition.GetRawText(), ct)));
     }
 
     /// <summary>The item with its revisions and the round, or why the caller cannot draft for it.</summary>

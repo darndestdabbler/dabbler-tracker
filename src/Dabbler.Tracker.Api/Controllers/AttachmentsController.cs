@@ -7,6 +7,7 @@ using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Attachments;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Dabbler.Tracker.Api.Controllers;
 
@@ -17,7 +18,8 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// </summary>
 [ApiController]
 public class AttachmentsController(
-    TrackerDbContext db, IAttachmentStore store, AttachmentLinks links) : ControllerBase
+    TrackerDbContext db, IAttachmentStore store, AttachmentLinks links, IOptions<AttachmentOptions> options)
+    : ControllerBase
 {
     private const string ItemAttachments =
         ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/attachments";
@@ -54,9 +56,10 @@ public class AttachmentsController(
             return NotFound();
         }
 
-        if (await ReadAsync(file, ct) is not { } content)
+        await using var content = file.OpenReadStream();
+        if (RefuseIfTooLarge(content) is { } refusal)
         {
-            return TooLarge();
+            return refusal;
         }
 
         var attachment = Attachment.ForWorkItem(
@@ -93,9 +96,10 @@ public class AttachmentsController(
                 statusCode: StatusCodes.Status403Forbidden);
         }
 
-        if (await ReadAsync(file, ct) is not { } content)
+        await using var content = file.OpenReadStream();
+        if (RefuseIfTooLarge(content) is { } refusal)
         {
-            return TooLarge();
+            return refusal;
         }
 
         var attachment = Attachment.ForComment(
@@ -118,9 +122,10 @@ public class AttachmentsController(
             return Problem("This form was already submitted.", statusCode: StatusCodes.Status409Conflict);
         }
 
-        if (await ReadAsync(file, ct) is not { } content)
+        await using var content = file.OpenReadStream();
+        if (RefuseIfTooLarge(content) is { } refusal)
         {
-            return TooLarge();
+            return refusal;
         }
 
         var attachment = Attachment.ForFormResponse(
@@ -162,26 +167,20 @@ public class AttachmentsController(
             ct);
     }
 
-    /// <summary>The file's bytes; null when there are too many.</summary>
-    private static async Task<byte[]?> ReadAsync(IFormFile file, CancellationToken ct)
+    private ObjectResult? RefuseIfTooLarge(Stream content)
     {
-        if (file.Length > AttachmentDto.MaxByteSize)
-        {
-            return null;
-        }
-
-        var content = new byte[file.Length];
-        await using var stream = file.OpenReadStream();
-        await stream.ReadExactlyAsync(content, ct);
-        return content;
+        var (kind, limit) = Attachment.IsRecording(content)
+            ? ("recording", options.Value.MaxRecordingBytes)
+            : ("file", options.Value.MaxImageBytes);
+        return content.Length <= limit
+            ? null
+            : Problem(
+                $"A {kind} can have at most {limit / (1024 * 1024)} MB.",
+                statusCode: StatusCodes.Status413PayloadTooLarge);
     }
 
-    private ObjectResult TooLarge() => Problem(
-        $"A file can have at most {AttachmentDto.MaxByteSize / (1024 * 1024)} MB.",
-        statusCode: StatusCodes.Status413PayloadTooLarge);
-
     private async Task<ActionResult<AttachmentDto>> StoreAsync(
-        Attachment? attachment, byte[] content, string? error, CancellationToken ct)
+        Attachment? attachment, Stream content, string? error, CancellationToken ct)
     {
         if (attachment is null)
         {
@@ -192,7 +191,7 @@ public class AttachmentsController(
         db.Add(attachment);
         try
         {
-            await store.SaveAsync(attachment.StoragePath, content, ct);
+            attachment.MarkStored(await store.SaveAsync(attachment.StoragePath, content, ct));
             await db.SaveChangesAsync(ct);
         }
         catch
@@ -208,7 +207,12 @@ public class AttachmentsController(
     private ActionResult Download(Attachment? attachment) =>
         attachment is null
             ? NotFound()
-            : File(store.OpenRead(attachment.StoragePath), attachment.ContentType, attachment.FileName);
+            : File(
+                store.OpenRead(attachment.StoragePath),
+                attachment.ContentType,
+                attachment.FileName,
+                // A player asks for the part of a recording that it moves to.
+                enableRangeProcessing: true);
 
     private static AttachmentDto ToDto(Attachment attachment) => new(
         attachment.Id, attachment.FileName, attachment.ContentType, attachment.ByteSize, attachment.Sha256);

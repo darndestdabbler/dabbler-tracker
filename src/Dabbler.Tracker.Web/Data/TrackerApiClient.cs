@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Dabbler.Tracker.Shared.Attachments;
 
@@ -5,9 +6,6 @@ namespace Dabbler.Tracker.Web.Data;
 
 /// <summary>An Api call that failed, with a message to show the person.</summary>
 public sealed class TrackerApiException(string message) : Exception(message);
-
-/// <summary>A file as the Api hands it out.</summary>
-public sealed record ApiFile(byte[] Content, string ContentType, string FileName);
 
 /// <summary>
 /// Calls the Api as the signed-in user. Every failure is a
@@ -39,34 +37,49 @@ public sealed class TrackerApiClient(IHttpClientFactory httpClientFactory)
         return (await response.Content.ReadFromJsonAsync<AttachmentDto>())!;
     }
 
-    public async Task<ApiFile> GetFileAsync(string url)
+    /// <summary>
+    /// The Api's answer with a file, or with the part of it that the Range
+    /// header asks for, for the caller to read from and dispose of. The bytes
+    /// are still on their way, so that a recording is never held in memory.
+    /// </summary>
+    public Task<HttpResponseMessage> GetFileAsync(string url, string? range, CancellationToken ct)
     {
-        using var response = await SendCoreAsync(HttpMethod.Get, url, content: null);
-        var headers = response.Content.Headers;
-        return new ApiFile(
-            await response.Content.ReadAsByteArrayAsync(),
-            headers.ContentType!.ToString(),
-            headers.ContentDisposition!.FileNameStar!);
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (!string.IsNullOrEmpty(range))
+        {
+            request.Headers.TryAddWithoutValidation("Range", range);
+        }
+
+        return SendCoreAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
     }
 
     private static JsonContent? ToJson(object? body) =>
         body is null ? null : JsonContent.Create(body, body.GetType());
 
-    private async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string url, HttpContent? content)
-    {
-        using var request = new HttpRequestMessage(method, url) { Content = content };
+    private Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string url, HttpContent? content) =>
+        SendCoreAsync(
+            new HttpRequestMessage(method, url) { Content = content },
+            HttpCompletionOption.ResponseContentRead,
+            CancellationToken.None);
 
+    private async Task<HttpResponseMessage> SendCoreAsync(
+        HttpRequestMessage request, HttpCompletionOption completion, CancellationToken ct)
+    {
         HttpResponseMessage response;
         try
         {
-            response = await httpClientFactory.CreateClient("TrackerApi").SendAsync(request);
+            using (request)
+            {
+                response = await httpClientFactory.CreateClient("TrackerApi").SendAsync(request, completion, ct);
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             throw new TrackerApiException("The Api cannot be reached.");
         }
 
-        if (response.IsSuccessStatusCode)
+        // A range that the file does not have is for the browser to hear of.
+        if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
         {
             return response;
         }
@@ -94,7 +107,7 @@ public sealed class TrackerApiClient(IHttpClientFactory httpClientFactory)
             }
         }
 
-        return response.StatusCode == System.Net.HttpStatusCode.NotFound
+        return response.StatusCode == HttpStatusCode.NotFound
             ? "This was not found, or you do not have access to it."
             : $"The Api refused the request ({(int)response.StatusCode}).";
     }

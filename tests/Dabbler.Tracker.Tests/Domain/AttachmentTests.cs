@@ -16,6 +16,10 @@ public sealed class AttachmentTests
 
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1];
 
+    private static readonly byte[] Webm = [0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x82, 0x84, .. "webm"u8];
+
+    private static byte[] Mp4(string brand) => [0, 0, 0, 0x18, .. "ftyp"u8, .. Encoding.ASCII.GetBytes(brand), 0];
+
     private static readonly WorkItem Item = WorkItem.Create(
         new Project { OrganizationId = 3, Name = "Website" }, WorkItemType.Issue, 1, 1, null,
         new WorkItemContent("Export fails", "", "", []), 10, Now, out _)!;
@@ -23,7 +27,7 @@ public sealed class AttachmentTests
     [Fact]
     public void ForWorkItem_DescribesTheFile_UnderTheItemsOrganization()
     {
-        var attachment = Attachment.ForWorkItem(Item, "screen.png", Png, 10, Now, out var error)!;
+        var attachment = Attachment.ForWorkItem(Item, "screen.png", new MemoryStream(Png), 10, Now, out var error)!;
 
         Assert.Null(error);
         Assert.Equal((3, Item.Id, null), (attachment.OrganizationId, attachment.WorkItemId, attachment.FormResponseId));
@@ -37,7 +41,7 @@ public sealed class AttachmentTests
     {
         var comment = Comment.Create(Item, "See the picture", null, 10, Now);
 
-        var attachment = Attachment.ForComment(comment, "screen.png", Png, 10, Now, out _)!;
+        var attachment = Attachment.ForComment(comment, "screen.png", new MemoryStream(Png), 10, Now, out _)!;
 
         Assert.Equal(
             (3, null, comment.Id, null),
@@ -60,21 +64,42 @@ public sealed class AttachmentTests
         };
         var response = FormResponse.Start(assignment, version, form, "ann@example.test");
 
-        var attachment = Attachment.ForFormResponse(response, "screen.png", Png, 11, Now, out _)!;
+        var attachment = Attachment.ForFormResponse(response, "screen.png", new MemoryStream(Png), 11, Now, out _)!;
 
         Assert.Equal((4, null, response.Id), (attachment.OrganizationId, attachment.WorkItemId, attachment.FormResponseId));
     }
 
     [Fact]
-    public void Sha256_IsTheHashOfTheBytes()
+    public void MarkStored_KeepsTheHashOfTheStoredBytes()
     {
-        var attachment = Create(Encoding.UTF8.GetBytes(Form));
+        var attachment = Create(Png)!;
+        Assert.Equal("", attachment.Sha256);
 
-        Assert.Equal(
-            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Form))),
-            attachment!.Sha256,
-            ignoreCase: true);
-        Assert.Equal(64, attachment.Sha256.Length);
+        attachment.MarkStored("abc123");
+
+        Assert.Equal("abc123", attachment.Sha256);
+    }
+
+    [Fact]
+    public void ForWorkItem_LeavesTheStreamAtItsStart_ToBeStored()
+    {
+        foreach (var bytes in new[] { Png, Webm, Encoding.UTF8.GetBytes(Form) })
+        {
+            using var content = new MemoryStream(bytes);
+
+            Assert.NotNull(Attachment.ForWorkItem(Item, "file", content, 10, Now, out _));
+
+            Assert.Equal(0, content.Position);
+        }
+    }
+
+    [Fact]
+    public void IsRecording_IsTrueOfRecordingsOnly()
+    {
+        Assert.True(Attachment.IsRecording(new MemoryStream(Webm)));
+        Assert.True(Attachment.IsRecording(new MemoryStream(Mp4("isom"))));
+        Assert.False(Attachment.IsRecording(new MemoryStream(Png)));
+        Assert.False(Attachment.IsRecording(new MemoryStream()));
     }
 
     public static TheoryData<byte[], string?> Contents => new()
@@ -86,6 +111,13 @@ public sealed class AttachmentTests
         { "RIFF1234WEBP"u8.ToArray(), "image/webp" },
         { Encoding.UTF8.GetBytes(Form), "application/json" },
         { [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(Form)], "application/json" },
+        { Mp4("isom"), "video/mp4" },
+        { Mp4("mp42"), "video/mp4" },
+        { Webm, "video/webm" },
+        { Mp4("qt  "), null },
+        { Mp4("heic"), null },
+        { "\0\0\0\u0018ftyp"u8.ToArray(), null },
+        { [0x1A, 0x45, 0xDF, 0xA3, 0x42, 0x82, 0x88, .. "matroska"u8], null },
         { [], null },
         { "RIFF1234WAVE"u8.ToArray(), null },
         { "RIFF"u8.ToArray(), null },
@@ -118,7 +150,7 @@ public sealed class AttachmentTests
 
     private static Attachment? Create(byte[] content, string fileName = "file")
     {
-        var attachment = Attachment.ForWorkItem(Item, fileName, content, 10, Now, out var error);
+        var attachment = Attachment.ForWorkItem(Item, fileName, new MemoryStream(content), 10, Now, out var error);
         Assert.Equal(attachment is null, error is not null);
         return attachment;
     }

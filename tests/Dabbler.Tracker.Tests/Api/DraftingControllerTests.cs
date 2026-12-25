@@ -69,6 +69,7 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     {
         _api.Drafter.Draft = new FormDraft(Form("By AI"), null);
         await AttachAsync("item.png");
+        await AttachAsync("recording.webm", [0x1A, 0x45, 0xDF, 0xA3, 0x42, 0x82, 0x84, .. "webm"u8]);
         AnswerFirstRound(submitted: true);
         AnswerFirstRound(submitted: false);
         await OpenRoundAsync("The scope changed");
@@ -256,9 +257,9 @@ public sealed class DraftingControllerTests : IAsyncLifetime
             Item + "/rounds", new RequestClarificationRequest([TrackerApiFactory.Developer], reason)))
             .EnsureSuccessStatusCode();
 
-    private async Task AttachAsync(string fileName)
+    private async Task AttachAsync(string fileName, byte[]? content = null)
     {
-        var file = new ByteArrayContent(Png);
+        var file = new ByteArrayContent(content ?? Png);
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         using var form = new MultipartFormDataContent { { file, "file", fileName } };
         (await _pm.PostAsync(Item + "/attachments", form)).EnsureSuccessStatusCode();

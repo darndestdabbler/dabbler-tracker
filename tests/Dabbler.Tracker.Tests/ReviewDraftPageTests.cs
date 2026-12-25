@@ -230,20 +230,29 @@ public sealed class ReviewDraftPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ThePreview_ShowsTheEditedForm()
+    public async Task ThePreview_ShowsTheEditedForm_AsTheApiMakesItReady()
     {
+        _api.Answer($"POST {Round}/draft/preview", DraftOf("""{ "formTitle": "With links" }"""));
         var page = RenderPage();
         page.Find("#form-title").Change("Edited");
 
         await Button(page, "Preview").ClickAsync(new());
 
+        var body = Assert.Single(_api.Requests, request => request.StartsWith($"POST {Round}/draft/preview"));
+        AssertJson(Changed(form => form["formTitle"] = "Edited"), body);
         var host = page.FindComponent<RendererHost>().Instance;
         Assert.True(host.Preview);
-        Assert.Equal("Edited", JsonNode.Parse(host.DefinitionJson)!["formTitle"]!.ToString());
+        Assert.Equal("With links", JsonNode.Parse(host.DefinitionJson)!["formTitle"]!.ToString());
         Assert.Empty(page.FindAll("[data-testid=editor]"));
 
         await Button(page, "Back to editing").ClickAsync(new());
         Assert.Equal("Edited", page.Find("#form-title").GetAttribute("value"));
+
+        // What is saved is the edited form, and not the one with links.
+        await Button(page, "Save draft").ClickAsync(new());
+        AssertJson(
+            Changed(form => form["formTitle"] = "Edited"),
+            Assert.Single(_api.Requests, request => request.StartsWith($"PUT {Round}/draft")));
     }
 
     [Fact]
