@@ -50,7 +50,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 36 | Baseline import and the links to a requirement | no | 2026-12-25 |
 | 37 | The baseline review page | no | 2026-12-25 |
 | 38 | The walk-through sample | no | 2026-12-25 |
-| 39 | Release 0.3.0 (release: 0.3.0) | — | not declared |
+| 39 | Release 0.3.0 (release: 0.3.0) | yes | 2026-12-25 |
 | 40 | Pin renderer 1.3.0 and accept a walkthrough | — | not declared |
 | 41 | Walkthrough media from attachments | — | not declared |
 | 42 | Mockups in a Clarify form | — | not declared |
@@ -316,3 +316,9 @@ Session 38 adds the walk-through sample: samples/csv-parser/, a copy of the csv-
 **Amended after acceptance:**
 
 - 2026-12-25 — the remaining steps, replaced: baseline, walkthrough-test, walkthrough-doc -> baseline, walkthrough-test, walkthrough-doc: The blank-line and quoted-field defects are filed as issues, not inferred as requirements, and the application has no way to approve an item in Backlog for the fast track (claude-code (anthropic, claude-opus-5-6))
+
+### Session 39 — Release 0.3.0 (release: 0.3.0)
+
+**Releasable: yes.**
+
+Release 0.3.0: the framework packs and publishes what is on the trunk.
