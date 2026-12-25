@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 043 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 043 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T18:34:46.109Z by dabbler-ai-router 3.48.0 at d8bd4f222c6da3693eb456b4e675e358e0ce99a5.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T13:15:53.387-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 43: Recordings in Web, and the files a published form shows</h3>
+<ol><li>Register.</li><li>Let a person add a screen recording in Web. <code>FilePicker</code> takes MP4 and WebM where its page allows them, which the intake page and the comment form do; a form's respondent still attaches images only. A recording goes from the browser through Web to the Api as a stream and is never held whole in Web's memory, with its progress shown and a way to cancel. Web asks the Api for the largest image and the largest recording, and says them in the picker. bUnit tests in <code>FilePickerTests.cs</code>, and <code>TrackerApiClientTests.cs</code> for the streamed send. Add a Playwright test in <code>Dabbler.Tracker.EndToEnd</code>, as <code>RecordingUploadTests.cs</code>, with a real recording that Playwright makes in the test and not a stand-in: add it to a comment, publish a form whose walkthrough has it as a step, play it in the hosted renderer, and move to a later point in it.</li><li>Keep the files a published form shows. Deleting a comment is refused with 409, and the reason, while a published form version names one of its attachments; a draft form protects nothing, because publishing already refuses a name with no attachment. Deleting a person's data still removes what it must, and the form then says that the file could not be loaded. Tests in <code>CommentsControllerTests.cs</code> and <code>PiiDeletionTests.cs</code>.</li></ol>
+<p>Playwright records WebM, and its own Chromium plays no MP4, so the test of step 2 proves WebM only. Before relying on MP4, the person plays a real one in Edge or Chrome.</p>
+<h2>Work Plan</h2>
+<p>Let a person add a screen recording in Web, and keep the files that a published form shows. The Api gains an address that says the largest image and the largest recording it takes, which needs Web's key alone, because a form link's session asks too. FilePicker asks for them and says them, takes MP4 and WebM where its page allows them (the intake page and the comment form, and not a form's respondent), and sends every chosen file straight from the browser through TrackerApiClient to the Api as a stream, with its progress shown and a way to cancel; so no file is held whole in Web's memory. A Playwright test makes a real WebM recording, adds it to a comment, publishes a form whose walkthrough shows it, plays it in the hosted renderer and moves to a later point. Deleting a comment is refused with 409 while a published form version names one of its attachments. Deleting a person's data is not held up by that, and a form that names a file that is no longer there says that it could not be loaded.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/287be629b2947791d6986111865d179e18cca5ba"><code>287be629b2947791d6986111865d179e18cca5ba</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>File limits</td><td><p>Add GET api/attachment-limits to the Api, which gives the largest image and the largest recording from AttachmentOptions and needs Web's key alone, so that a session opened by a form link can ask too. Add its contract to Dabbler.Tracker.Shared. Tests in AttachmentsControllerTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Attachments/AttachmentContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs</span></td><td>done</td></tr>
+<tr><td>Streamed send</td><td><p>Make TrackerApiClient.SendFileAsync send a stream of a known length without holding it whole, report how much was sent, and stop when it is cancelled; a slow upload has no time limit. Tests in TrackerApiClientTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/IntakePage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/CommentForm.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/StreamedFileContent.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/TrackerApiClient.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/TrackerApiClientTests.cs</span></td><td>done</td></tr>
+<tr><td>Recordings in the picker</td><td><p>FilePicker asks the Api for the limits and says them, takes MP4 and WebM where its page allows them, keeps each chosen file in the browser until it is sent, and sends it with its progress shown and a Cancel button. The intake page and the comment form allow recordings; the assignment page does not. bUnit tests in FilePickerTests.cs, and update the tests of the three pages and README.md.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Attachments/AttachmentOptions.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Attachments/AttachmentContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/IntakePage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/CommentForm.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/FilePicker.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/js/paste-files.js</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/FakeTrackerApi.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/FilePickerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/IntakePageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Keep published files</td><td><p>Refuse to delete a comment, with 409 and the reason, while a published form version of the project names one of its attachments; a draft form protects nothing. Deleting a person's data is not held up by it. A form that names a file that is no longer there gets an address that opens nothing, so that the renderer says that the file could not be loaded. Tests in CommentsControllerTests.cs, PiiDeletionTests.cs and WalkthroughMediaTests.cs, and a line in README.md.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/CommentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/WalkthroughMedia.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/CommentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/PiiDeletionTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WalkthroughMediaTests.cs</span></td><td>done</td></tr>
+<tr><td>Recording in a browser</td><td><p>Add RecordingUploadTests.cs to Dabbler.Tracker.EndToEnd: Playwright makes a real WebM recording, a person adds it to a comment in Web, a form whose walkthrough has it as a step is published and assigned, and the recording is played in the hosted renderer and moved to a later point. Rebuild and start the local stack from this session's code, and run the test against it.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/RecordingUploadTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/RunningApp.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[18:15:53]</span> <span class="muted">run-started</span> session=043 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[18:15:53]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[18:18:55]</span> <span class="muted">run-resumed</span> session=043 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[18:18:55]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[18:18:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;file-limits&quot;,&quot;streamed-send&quot;,&quot;recordings-in-the-picker&quot;,&quot;keep-published-files&quot;,&quot;recording-in-a-browser&quot;]</div>
+<div class="line"><span class="at">[18:18:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[18:18:57]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=file-limits</div>
+<div class="line"><span class="at">[18:19:42]</span> <span class="muted">run-resumed</span> session=043 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:19:42]</span> <span class="muted">answer-taken</span> seq=2 step=file-limits status=done notes=GET api/attachment-limits gives the two sizes from AttachmentOptions to whoever has Web's key</div>
+<div class="line"><span class="at">[18:19:43]</span> <span class="muted">report-accepted</span> seq=2 step=file-limits files=[&quot;src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Attachments/AttachmentContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs&quot;] notes=GET api/attachment-limits gives the two sizes from AttachmentOptions to whoever has Web's key</div>
+<div class="line"><span class="at">[18:19:43]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=streamed-send</div>
+<div class="line"><span class="at">[18:21:37]</span> <span class="muted">run-resumed</span> session=043 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:21:37]</span> <span class="muted">answer-taken</span> seq=3 step=streamed-send status=done notes=SendFileAsync streams a file 64 KB at a time with its length ahead, reports progress and can be cancelled; the pages still hand it the bytes they hold, which the next step ends</div>
+<div class="line"><span class="at">[18:21:38]</span> <span class="muted">report-accepted</span> seq=3 step=streamed-send files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/IntakePage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/CommentForm.razor&quot;,&quot;src/Dabbler.Tracker.Web/Data/StreamedFileContent.cs&quot;,&quot;src/Dabbler.Tracker.Web/Data/TrackerApiClient.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/TrackerApiClientTests.cs&quot;] notes=SendFileAsync streams a file 64 KB at a time with its length ahead, reports progress and can be cancelled; the pages still hand it the bytes they hold, which the next step ends</div>
+<div class="line"><span class="at">[18:21:38]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=recordings-in-the-picker</div>
+<div class="line"><span class="at">[18:25:28]</span> <span class="muted">run-resumed</span> session=043 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:25:28]</span> <span class="muted">answer-taken</span> seq=4 step=recordings-in-the-picker status=done notes=FilePicker says the Api's limits, takes MP4 and WebM on the intake page and in comments, leaves files in the browser until they are sent, and shows progress with a Cancel button</div>
+<div class="line"><span class="at">[18:25:29]</span> <span class="muted">report-accepted</span> seq=4 step=recordings-in-the-picker files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Attachments/AttachmentOptions.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Attachments/AttachmentContracts.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/IntakePage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/CommentForm.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/FilePicker.razor&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/js/paste-files.js&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/FakeTrackerApi.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/FilePickerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/IntakePageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemPageTests.cs&quot;] notes=FilePicker says the Api's limits, takes MP4 and WebM on the intake page and in comments, leaves files in the browser until they are sent, and shows progress with a Cancel button</div>
+<div class="line"><span class="at">[18:25:29]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=keep-published-files</div>
+<div class="line"><span class="at">[18:26:54]</span> <span class="muted">run-resumed</span> session=043 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:26:54]</span> <span class="muted">answer-taken</span> seq=5 step=keep-published-files status=done notes=Deleting a comment is a 409 while a published form names one of its files; a form whose file is gone gets an address that opens nothing. Deleting personal data removes the same as before: it never removed a comment's files</div>
+<div class="line"><span class="at">[18:26:55]</span> <span class="muted">report-accepted</span> seq=5 step=keep-published-files files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/CommentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/WalkthroughMedia.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/CommentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/PiiDeletionTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WalkthroughMediaTests.cs&quot;] notes=Deleting a comment is a 409 while a published form names one of its files; a form whose file is gone gets an address that opens nothing. Deleting personal data removes the same as before: it never removed a comment's files</div>
+<div class="line"><span class="at">[18:26:55]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=recording-in-a-browser</div>
+<div class="line"><span class="at">[18:30:46]</span> <span class="muted">run-resumed</span> session=043 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:30:46]</span> <span class="muted">answer-taken</span> seq=6 step=recording-in-a-browser status=done notes=RecordingUploadTests sends a real WebM recording with a comment, plays it in an assigned form and moves to a later point; a second test cancels a large file halfway. The local stack runs this session's code</div>
+<div class="line"><span class="at">[18:30:47]</span> <span class="muted">report-accepted</span> seq=6 step=recording-in-a-browser files=[&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/RecordingUploadTests.cs&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/RunningApp.cs&quot;] notes=RecordingUploadTests sends a real WebM recording with a comment, plays it in an assigned form and moves to a later point; a second test cancels a large file halfway. The local stack runs this session's code</div>
+<div class="line"><span class="at">[18:30:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:30:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:30:49]</span> <span class="muted">job-started</span> name=verification pid=40744 log=.dabbler/runs/s43/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:32:27]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s43/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:32:27]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:32:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:32:28]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[18:32:29]</span> <span class="muted">job-started</span> name=run of record: tracker pid=44616 log=.dabbler/runs/s43/driver/jobs/run-of-record-tracker.log usual=0:36</div>
+<div class="line"><span class="at">[18:33:12]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s43/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[18:33:12]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[18:33:13]</span> <span class="muted">job-started</span> name=run of record: e2e pid=65712 log=.dabbler/runs/s43/driver/jobs/run-of-record-e2e.log usual=0:51</div>
+<div class="line"><span class="at">[18:34:10]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s43/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[18:34:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:34:14]</span> <span class="muted">committing</span> subject=Session 43: Recordings in Web, and the files a published form shows</div>
+<div class="line"><span class="at">[18:34:17]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:34:21]</span> <span class="muted">landed</span> commit=287be629b2947791d6986111865d179e18cca5ba</div>
+<div class="line"><span class="at">[18:34:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:34:22]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:34:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:34:23]</span> <span class="muted">job-started</span> name=close pid=38080 log=.dabbler/runs/s43/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:34:46]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s43/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:34:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:34:46]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>40s</td><td>1120</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>55s</td><td>80</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
