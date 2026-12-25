@@ -818,9 +818,9 @@
     {
       "number": 37,
       "title": "The baseline review page",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-25T06:31:07.381000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-25T06:47:04.656000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
