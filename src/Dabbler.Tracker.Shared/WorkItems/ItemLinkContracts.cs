@@ -5,8 +5,9 @@ namespace Dabbler.Tracker.Shared.WorkItems;
 
 /// <summary>
 /// A link as seen from one of its two items. The rest is about the other
-/// item. IsFromHere says which way it reads: true when this item duplicates
-/// or blocks the other, false when the other does so to this one.
+/// item. IsFromHere says which way it reads: true when this item duplicates,
+/// blocks, is against or changes the other, false when the other does so to
+/// this one.
 /// </summary>
 public record ItemLinkDto(
     int Id,
@@ -26,7 +27,13 @@ public enum ItemLinkType
 {
     Duplicates,
     RelatesTo,
-    Blocks
+    Blocks,
+
+    /// <summary>From an issue to the requirement that the application departs from.</summary>
+    Against,
+
+    /// <summary>From a requirement to another one that it alters.</summary>
+    Changes
 }
 
 /// <summary>Writes a type as its name, and refuses a number, which might name no type.</summary>

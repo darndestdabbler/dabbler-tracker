@@ -47,10 +47,15 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 33 | Mid-session clarification and notifications | no | 2026-12-24 |
 | 34 | Release 0.2.0 (release: 0.2.0) | yes | 2026-12-25 |
 | 35 | Requirement origin and verification | no | 2026-12-25 |
-| 36 | Baseline import and the links to a requirement | — | not declared |
+| 36 | Baseline import and the links to a requirement | no | 2026-12-25 |
 | 37 | The baseline review page | — | not declared |
 | 38 | The walk-through sample | — | not declared |
 | 39 | Release 0.3.0 (release: 0.3.0) | — | not declared |
+| 40 | Pin renderer 1.3.0 and accept a walkthrough | — | not declared |
+| 41 | Walkthrough media from attachments | — | not declared |
+| 42 | Mockups in a Clarify form | — | not declared |
+| 43 | Run evidence and the analyst's check | — | not declared |
+| 44 | Release 0.4.0 (release: 0.4.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -289,3 +294,9 @@ Release 0.2.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Give a requirement an origin and a verification, so that an application can be brought in with what it does inferred as requirements that nobody has verified yet. A requirement is Stated or Inferred, and an issue or a task has no origin; every requirement that exists today becomes Stated. An inferred one carries its evidence, a list of a source path and a note, and WorkItem.CreateBaseline is the one way an item starts at Done. VerifiedRevisionNumber names the revision a PM or BA verified, and any later revision clears it. A PM or BA verifies an inferred requirement that is Done with one of three actions of their own, in Domain and in Api: Confirm, Correct, and Not intended, which closes it with the new resolution NotIntended and splits an Issue in Backlog, linked with the existing relates-to link. The Issue carries the requirement's text and evidence in its specification, and no acceptance criteria, because the requirement's own criteria describe what is not wanted. The pipeline's stage moves stay as they are: an ordinary close cannot use NotIntended, and Done stays final for every other item. Showing origin, verification and evidence in lists and on pages is session 37's, and the import endpoint and the new link kinds are session 36's.
+
+### Session 36 — Baseline import and the links to a requirement
+
+**Releasable: no.**
+
+Let an outside agent import a baseline, and link issues and requirements to a requirement. With a project's API token the agent posts a batch of inferred requirements to POST api/dabbler/baseline, each with a stable inference key, a title, a summary, a specification, acceptance criteria and evidence. The post is one transaction and is idempotent by key: a new key creates an inferred requirement at Done, what was last imported under the key changes nothing, changed text adds a revision while nobody has ever verified the requirement, and one that a PM or BA has verified (even if that went stale since) or closed is left alone and reported back as skipped. A work item keeps its inference key, unique in its project, and the number of the revision the import last wrote, so that a person's own edit is not taken for a change by the agent. Tracker reads no repository, and what is posted is only stored: no model is called, and the existing drafters already pass item text as untrusted data. Two link kinds are added: Against, from an issue to the requirement the application departs from, and Changes, from a requirement to the one it alters. When the source of a Changes link reaches Done, the target's verification goes stale and its history names the source; an Against link makes nothing stale. The item page's existing link list and picker name the new kinds. The review page, the filters and showing origin and verification are session 37's.

@@ -153,6 +153,10 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         _links.Add(new(3, ItemLinkType.Duplicates, true, 4, "REQ-4", "Save", WorkItemStage.Closed));
         _links.Add(new(4, ItemLinkType.Duplicates, false, 5, "REQ-5", "Keep", WorkItemStage.Backlog));
         _links.Add(new(5, ItemLinkType.RelatesTo, false, 6, "TASK-6", "Write", WorkItemStage.Verify));
+        _links.Add(new(6, ItemLinkType.Against, true, 7, "REQ-7", "Sort", WorkItemStage.Done));
+        _links.Add(new(7, ItemLinkType.Against, false, 8, "ISS-8", "Unsorted", WorkItemStage.Backlog));
+        _links.Add(new(8, ItemLinkType.Changes, true, 9, "REQ-9", "Filter", WorkItemStage.Done));
+        _links.Add(new(9, ItemLinkType.Changes, false, 10, "REQ-10", "Search", WorkItemStage.Develop));
 
         var page = RenderPage(Requirement);
 
@@ -163,7 +167,11 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
                 "Is blocked by ISS-3 No header (Done)",
                 "Duplicates REQ-4 Save (Closed)",
                 "Is duplicated by REQ-5 Keep (Backlog)",
-                "Relates to TASK-6 Write (Verify)"
+                "Relates to TASK-6 Write (Verify)",
+                "Is against REQ-7 Sort (Done)",
+                "Has against it ISS-8 Unsorted (Backlog)",
+                "Changes REQ-9 Filter (Done)",
+                "Is changed by REQ-10 Search (Develop)"
             ],
             links.Select(link => string.Join(
                 ' ', link.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));

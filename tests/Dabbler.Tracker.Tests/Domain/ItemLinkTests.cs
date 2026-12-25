@@ -28,7 +28,30 @@ public sealed class ItemLinkTests
         Assert.Equal(expected, error);
     }
 
-    private static WorkItem Item(int projectId, int number) => WorkItem.Create(
-        new Project { Id = projectId, OrganizationId = 3, Name = "Website" }, WorkItemType.Issue, number, 1, null,
-        new WorkItemContent("Export fails", "", "", []), 10, Now, out _)!;
+    [Theory]
+    [InlineData(ItemLinkType.Against, WorkItemType.Issue)]
+    [InlineData(ItemLinkType.Changes, WorkItemType.Requirement)]
+    public void Create_AgainstOrChanges_IsForOneTypeOfSource_AndARequirementOnly(
+        ItemLinkType type, WorkItemType allowedSource)
+    {
+        foreach (var source in Enum.GetValues<WorkItemType>())
+        {
+            foreach (var target in Enum.GetValues<WorkItemType>())
+            {
+                var link = ItemLink.Create(Item(1, 1, source), Item(1, 2, target), type, 10, Now, out var error);
+
+                var isAllowed = source == allowedSource && target == WorkItemType.Requirement;
+                Assert.Equal(isAllowed, link is not null);
+                Assert.Equal(isAllowed, error is null);
+            }
+        }
+    }
+
+    private static WorkItem Item(int projectId, int number, WorkItemType type = WorkItemType.Issue)
+    {
+        var project = new Project { Id = projectId, OrganizationId = 3, Name = "Website" };
+        return WorkItem.Create(
+            project, type, number, 1, type == WorkItemType.Task ? Item(projectId, 99) : null,
+            new WorkItemContent("Export fails", "", "", []), 10, Now, out _)!;
+    }
 }

@@ -915,6 +915,14 @@ namespace Dabbler.Tracker.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ImportedTextHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("InferenceKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("Number")
                         .HasColumnType("int");
 
@@ -982,6 +990,10 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.HasIndex("OrganizationId");
 
                     b.HasIndex("ParentItemId");
+
+                    b.HasIndex("ProjectId", "InferenceKey")
+                        .IsUnique()
+                        .HasFilter("[InferenceKey] IS NOT NULL");
 
                     b.HasIndex("ProjectId", "Number")
                         .IsUnique();

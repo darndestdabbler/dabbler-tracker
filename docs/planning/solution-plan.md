@@ -223,7 +223,7 @@ and every one of the twelve still has a clear home:
   or file storage, with SHA-256, MIME type and size limits; links to an
   item, a comment or a response; screenshots are pasted or uploaded as
   attachments, never embedded in JSON), **ItemLink** (duplicates,
-  relates-to, blocks), **WorkItemEvent** (append-only history the user
+  relates-to, blocks, against, changes), **WorkItemEvent** (append-only history the user
   can see, each event with a `Kind`, who did it, when, and the reason)
   and **AuditEvent** (the security audit trail, carried over from
   form-portal).

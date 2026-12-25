@@ -25,7 +25,8 @@ public enum TimelineEntryKind
     Baselined,
     Confirmed,
     Corrected,
-    NotIntended
+    NotIntended,
+    VerificationStale
 }
 
 /// <summary>Writes a kind as its name, and refuses a number, which might name none.</summary>

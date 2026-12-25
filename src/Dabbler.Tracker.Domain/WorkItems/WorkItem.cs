@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using Dabbler.Tracker.Domain.Projects;
 
 namespace Dabbler.Tracker.Domain.WorkItems;
@@ -9,6 +11,8 @@ namespace Dabbler.Tracker.Domain.WorkItems;
 public class WorkItem
 {
     public const int MaxTagLength = 50;
+
+    public const int MaxInferenceKeyLength = 200;
 
     private readonly List<WorkItemRevision> _revisions = [];
     private readonly List<WorkItemEvent> _events = [];
@@ -30,7 +34,19 @@ public class WorkItem
     public RequirementOrigin? Origin { get; private init; }
 
     /// <summary>Where an inferred requirement was read from; empty for every other item.</summary>
-    public IReadOnlyList<RequirementEvidence> Evidence { get; private init; } = [];
+    public IReadOnlyList<RequirementEvidence> Evidence { get; private set; } = [];
+
+    /// <summary>
+    /// What the program that inferred the requirement calls it, each time it
+    /// imports it. Once in a project; null for every other item.
+    /// </summary>
+    public string? InferenceKey { get; private init; }
+
+    /// <summary>
+    /// A hash of the text that was last imported, so that importing it again
+    /// changes nothing, even after a person edited the requirement.
+    /// </summary>
+    public string? ImportedTextHash { get; private set; }
 
     /// <summary>Counts through the project's items of every type.</summary>
     public int Number { get; private init; }
@@ -65,7 +81,8 @@ public class WorkItem
 
     /// <summary>
     /// The revision that a PM or BA verified as what the application does.
-    /// Null when there is none, or when a later revision made it stale.
+    /// Null when there is none, or when a later revision, or a requirement that
+    /// changes this one, made it stale.
     /// </summary>
     public int? VerifiedRevisionNumber { get; private set; }
 
@@ -106,6 +123,17 @@ public class WorkItem
         Origin == RequirementOrigin.Inferred && Stage == WorkItemStage.Done
             ? null
             : "Only an inferred requirement that is Done can be verified.";
+
+    /// <summary>
+    /// Why an import leaves the inferred requirement as it is, which needs its
+    /// history loaded; null when it can change it. Once a person has verified
+    /// it, it is theirs, even when that verification is stale.
+    /// </summary>
+    public string? ReasonToSkipImport =>
+        Stage == WorkItemStage.Closed ? $"{Key} is closed."
+        : _events.Any(e => e.Kind is WorkItemEventKind.Confirmed or WorkItemEventKind.Corrected)
+            ? $"A PM or BA has verified {Key}."
+        : null;
 
     private string Prefix => Type switch
     {
@@ -169,6 +197,7 @@ public class WorkItem
         WorkItemType type,
         int number,
         int priorityRank,
+        string inferenceKey,
         WorkItemContent content,
         IReadOnlyList<RequirementEvidence> evidence,
         int reporterUserId,
@@ -177,9 +206,7 @@ public class WorkItem
     {
         error =
             type != WorkItemType.Requirement ? "Only a requirement describes what the application already does."
-            : evidence.Count == 0 || evidence.Any(e => string.IsNullOrWhiteSpace(e.SourcePath))
-                ? "An inferred requirement names every place it was read from, and at least one."
-            : null;
+            : ReasonToRefuseEvidence(evidence);
         if (error is not null)
         {
             return null;
@@ -192,6 +219,8 @@ public class WorkItem
             Type = type,
             Origin = RequirementOrigin.Inferred,
             Evidence = evidence.ToList(),
+            InferenceKey = inferenceKey,
+            ImportedTextHash = HashText(content),
             Number = number,
             PriorityRank = priorityRank,
             ReporterUserId = reporterUserId,
@@ -205,6 +234,46 @@ public class WorkItem
 
         item.AddEvent(WorkItemEventKind.Baselined, reporterUserId, createdAtUtc);
         return item;
+    }
+
+    /// <summary>
+    /// Takes what an import says of the inferred requirement now, which needs
+    /// its revisions and its history loaded: other text than was last imported
+    /// is its next revision, and other evidence replaces what it has. Returns
+    /// whether anything changed; when it is refused, the error says why.
+    /// </summary>
+    public bool ImportAgain(
+        WorkItemContent content,
+        IReadOnlyList<RequirementEvidence> evidence,
+        int userId,
+        DateTime atUtc,
+        out string? error)
+    {
+        error = ReasonToSkipImport ?? ReasonToRefuseEvidence(evidence);
+        var hash = HashText(content);
+        var hasNewText = hash != ImportedTextHash;
+        if (error is not null || (!hasNewText && evidence.SequenceEqual(Evidence)))
+        {
+            return false;
+        }
+
+        if (hasNewText)
+        {
+            error = Edit(content with { AcceptanceCriteria = KeepIds(content.AcceptanceCriteria) }, userId, atUtc);
+            if (error is not null)
+            {
+                return false;
+            }
+
+            ImportedTextHash = hash;
+        }
+        else
+        {
+            RowVersion++;
+        }
+
+        Evidence = evidence.ToList();
+        return true;
     }
 
     /// <summary>
@@ -274,6 +343,24 @@ public class WorkItem
 
         Verify(WorkItemEventKind.Corrected, userId, atUtc);
         return null;
+    }
+
+    /// <summary>
+    /// Makes the verification stale, because the application now does what
+    /// <paramref name="change"/> asked for. Without one, nothing changes.
+    /// </summary>
+    public void MakeVerificationStale(WorkItem change, int userId, DateTime atUtc)
+    {
+        if (VerifiedRevisionNumber is not { } revision)
+        {
+            return;
+        }
+
+        VerifiedRevisionNumber = null;
+        AddEvent(
+            WorkItemEventKind.VerificationStale, userId, atUtc,
+            $"{change.Key} is done and changes this requirement. Revision {revision} needs revising.");
+        RowVersion++;
     }
 
     /// <summary>
@@ -473,6 +560,37 @@ public class WorkItem
             FromStage = from,
             ToStage = to
         });
+
+    private static string? ReasonToRefuseEvidence(IReadOnlyList<RequirementEvidence> evidence) =>
+        evidence.Count == 0 || evidence.Any(e => string.IsNullOrWhiteSpace(e.SourcePath))
+            ? "An inferred requirement names every place it was read from, and at least one."
+            : null;
+
+    private static string HashText(WorkItemContent content)
+    {
+        string[] texts =
+        [
+            content.Title, content.Summary, content.SpecificationMarkdown,
+            .. content.AcceptanceCriteria.Select(c => c.Text)
+        ];
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(texts)));
+    }
+
+    /// <summary>The criteria, each with the id of the current one that has the same text, if any.</summary>
+    private List<(Guid? Id, string Text)> KeepIds(IReadOnlyList<(Guid? Id, string Text)> criteria)
+    {
+        var current = CurrentRevision.AcceptanceCriteria.ToList();
+        return criteria.Select(criterion =>
+        {
+            var same = current.Find(c => c.Text == criterion.Text);
+            if (same is not null)
+            {
+                current.Remove(same);
+            }
+
+            return (same?.Id, criterion.Text);
+        }).ToList();
+    }
 
     private static string? ReasonToRefuseParent(Project project, WorkItemType type, WorkItem? parent) =>
         type != WorkItemType.Task

@@ -166,7 +166,10 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.SetTags(request.Tags)),
             ct);
 
-    /// <summary>Moves the item to another stage of the pipeline.</summary>
+    /// <summary>
+    /// Moves the item to another stage of the pipeline. Once it is Done, the
+    /// verification of each requirement that it changes is stale.
+    /// </summary>
     [HttpPost("{number:int}/transition")]
     public async Task<ActionResult<WorkItemDto>> Transition(
         int projectId, int number, TransitionWorkItemRequest request, CancellationToken ct)
@@ -176,13 +179,23 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             ? Enum.Parse<WorkItemResolution>(value.ToString())
             : null;
         var evidence = await FindEvidenceAsync(projectId, number, ct);
+        var changed = to == WorkItemStage.Done ? await FindChangedByAsync(projectId, number, ct) : [];
         return await ChangeAsync(
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
-                ?? NotNow(item.Transition(
-                    to, resolution, request.Reason, member.UserId, DateTime.UtcNow, evidence)),
+            (item, member) =>
+            {
+                var now = DateTime.UtcNow;
+                var refusal = RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
+                    ?? NotNow(item.Transition(to, resolution, request.Reason, member.UserId, now, evidence));
+                if (refusal is null)
+                {
+                    changed.ForEach(requirement => requirement.MakeVerificationStale(item, member.UserId, now));
+                }
+
+                return refusal;
+            },
             ct);
     }
 
@@ -357,6 +370,14 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             ? GateEvidence.None
             : await db.FindGateEvidenceAsync(item.Id, ct);
     }
+
+    /// <summary>The requirements that the item has a Changes link to.</summary>
+    private Task<List<WorkItem>> FindChangedByAsync(int projectId, int number, CancellationToken ct) => (
+        from source in db.WorkItems
+        join link in db.ItemLinks on source.Id equals link.SourceItemId
+        join target in db.WorkItems on link.TargetItemId equals target.Id
+        where source.ProjectId == projectId && source.Number == number && link.Type == ItemLinkType.Changes
+        select target).ToListAsync(ct);
 
     /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
     private async Task<ActionResult<WorkItemDto>> ChangeAsync(

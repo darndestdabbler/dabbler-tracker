@@ -235,3 +235,8 @@
 - Orchestrator provider (excluded): anthropic
 - Verifier's read surface: agency: 9 read(s), 0 search(es), 0 listing(s); 1 read(s) of the transport's own handoff file, not counted
 - Raw round output: `.dabbler/runs/s35/`
+
+## Session 36 judgment before the cap — VERIFIED (every disputed finding OVERRULED)
+
+- Judged by: gemini-4-hydrogen (google) over copilot-cli
+- Round 2 finding 0: OVERRULED — `docs/sessions/session-plan.md` (Sessions 36–37) does not require tracking or displaying which revision an import last wrote, and `docs/sessions/project-work-plan.md` (line 302) mentions that revision number solely as a mechanism "so that a person's own edit is not taken for a change by the agent." That purpose is fulfilled by `ImportedTextHash` in `src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs` and verified by `ImportAgain_OfTheSameText_ChangesNothing_EvenAfterAPersonsEdit` in `tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs`. No code or planned session consumes a last-imported revision number, so omitting an unused column is not a defect.

@@ -96,6 +96,10 @@
         (ItemLinkType.RelatesTo, _) => "Relates to",
         (ItemLinkType.Duplicates, true) => "Duplicates",
         (ItemLinkType.Duplicates, false) => "Is duplicated by",
+        (ItemLinkType.Against, true) => "Is against",
+        (ItemLinkType.Against, false) => "Has against it",
+        (ItemLinkType.Changes, true) => "Changes",
+        (ItemLinkType.Changes, false) => "Is changed by",
         (_, true) => "Blocks",
         (_, false) => "Is blocked by"
     };

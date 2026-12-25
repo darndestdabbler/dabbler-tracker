@@ -287,6 +287,42 @@ Once everyone who was asked has answered, a PM or BA signs the round off with `P
 
 Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others.
 
+## Importing what an application already does
+
+An agent outside Tracker can read an existing application and post what it does as inferred requirements. Tracker reads no repository and runs no code. It stores what is posted as untrusted data, and asks no model about it. With an [API token](#api-tokens) of the project:
+
+```bash
+curl -H "Authorization: Bearer $TRACKER_API_TOKEN" -H "Content-Type: application/json" --data @baseline.json http://localhost:5020/api/dabbler/baseline
+```
+
+```json
+{
+  "requirements": [
+    {
+      "inferenceKey": "export/csv-header",
+      "title": "The export starts with a header row",
+      "summary": "People open the file in a spreadsheet.",
+      "specificationMarkdown": "The first row has the name of each column.",
+      "acceptanceCriteria": ["The first row has the column names"],
+      "evidence": [{ "sourcePath": "src/Export.cs", "note": "WriteHeader" }]
+    }
+  ]
+}
+```
+
+`inferenceKey` is the agent's own name for the requirement: lower-case letters, digits, `.`, `_`, `/` and `-`, at most 200 characters, and once in a project. Keep it the same in every import, because it says which requirement is meant. Each requirement needs at least one place in `evidence`.
+
+The answer has, for each requirement, its `inferenceKey`, the item's `number` and `key`, and the `outcome`:
+
+| Outcome | When |
+|---------|------|
+| `Created` | the key is new: an inferred requirement is added at Done, not verified yet |
+| `Unchanged` | it is what was last imported, even when a person has edited the requirement since |
+| `Updated` | the text changed, which adds a revision, or only the evidence did, which replaces it |
+| `Skipped` | a PM or BA has verified the requirement, even if that is stale by now, or it is closed; `reason` says which |
+
+A batch is imported as a whole: when one requirement is wrong, the answer is 400 and nothing is saved. The requirements are reported by the PM who issued the token.
+
 ## Verifying an inferred requirement
 
 A requirement is either stated, because someone asked for it, or inferred, because it was read from an application that already does it. An inferred one starts at Done with its evidence, the files it was read from, and nobody has verified it yet. A PM or BA of the project does that with one of these, each a `POST` on `api/projects/{projectId}/items/{number}`. No page offers them yet.
@@ -298,6 +334,13 @@ A requirement is either stated, because someone asked for it, or inferred, becau
 | `/not-intended` | `{"rowVersion": 7}` | closes the requirement as not intended, because the application does this and should not, and makes an issue in Backlog, linked to it, with its text and evidence |
 
 `rowVersion` is the item's. Each action shows in the item's timeline. A later edit of the requirement makes its verification stale, so it needs verifying again. The new issue has no acceptance criteria: those of the requirement say what should stop, so they are in its specification, and someone writes what should happen instead. The answer is 409 for any item that is not an inferred requirement at Done.
+
+### Links to a requirement
+
+Two kinds of link, added on the item page like the others, say what an item has to do with a requirement:
+
+- **Against**, from an issue: the application departs from the requirement. The requirement stays verified, because a fix restores it.
+- **Changes**, from a requirement: it alters another one. When it reaches Done, the other one's verification goes stale, and its timeline says which requirement did that. A PM or BA then revises it with `/correct`, so that it still says what the application does. A link that is added after the move to Done makes nothing stale.
 
 ## Email notifications
 

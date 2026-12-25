@@ -17,8 +17,8 @@ public sealed class WorkItemTests
     private static WorkItem? CreateBaseline(
         WorkItemType type, IReadOnlyList<RequirementEvidence> evidence, out string? error) =>
         WorkItem.CreateBaseline(
-            Website, type, 12, 4, new WorkItemContent("Export", "Why", "How", [(null, "Exports")]), evidence, 10, Now,
-            out error);
+            Website, type, 12, 4, "export", new WorkItemContent("Export", "Why", "How", [(null, "Exports")]), evidence, 10,
+            Now, out error);
 
     private static WorkItem Baseline() =>
         CreateBaseline(WorkItemType.Requirement, [new("src/Export.cs", "Writes\nthe file"), new("README.md", "")], out _)!;
@@ -144,6 +144,7 @@ public sealed class WorkItemTests
         Assert.Equal((WorkItemStage.Done, null), (item.Stage, item.Resolution));
         Assert.Equal(RequirementOrigin.Inferred, item.Origin);
         Assert.Equal(evidence, item.Evidence);
+        Assert.Equal("export", item.InferenceKey);
         Assert.Equal((1, null, null),
             (item.CurrentRevisionNumber, item.ApprovedRevisionNumber, item.VerifiedRevisionNumber));
         Assert.Equal(("Export", "How"), (item.Title, item.CurrentRevision.SpecificationMarkdown));
@@ -169,6 +170,83 @@ public sealed class WorkItemTests
             Assert.Contains("read from", error);
         }
     }
+
+    [Fact]
+    public void ImportAgain_OfTheSameText_ChangesNothing_EvenAfterAPersonsEdit()
+    {
+        var item = Baseline();
+        Assert.False(ImportAgain(item, "How", "Exports"));
+        Assert.Equal((1, 1), (item.CurrentRevisionNumber, item.RowVersion));
+
+        item.Edit(new WorkItemContent("Export to CSV", "Why", "As CSV", []), 11, Now);
+
+        Assert.False(ImportAgain(item, "How", "Exports"));
+        Assert.Equal(("Export to CSV", 2, 2), (item.Title, item.CurrentRevisionNumber, item.RowVersion));
+    }
+
+    [Fact]
+    public void ImportAgain_OfOtherText_AddsARevision_WhereACriterionThatStaysKeepsItsId()
+    {
+        var item = Baseline();
+        var kept = Assert.Single(item.CurrentRevision.AcceptanceCriteria);
+
+        Assert.True(ImportAgain(item, "As CSV", "Has a header", "Exports", "Exports"));
+
+        Assert.Equal((2, 2, null), (item.CurrentRevisionNumber, item.RowVersion, item.VerifiedRevisionNumber));
+        Assert.Equal("As CSV", item.CurrentRevision.SpecificationMarkdown);
+        Assert.Equal(["Has a header", "Exports", "Exports"], item.CurrentRevision.AcceptanceCriteria.Select(c => c.Text));
+        Assert.Equal(kept, item.CurrentRevision.AcceptanceCriteria[1]);
+        Assert.Equal(3, item.CurrentRevision.AcceptanceCriteria.Select(c => c.Id).Distinct().Count());
+        Assert.False(ImportAgain(item, "As CSV", "Has a header", "Exports", "Exports"));
+        Assert.True(ImportAgain(item, "How", "Exports"));
+    }
+
+    [Fact]
+    public void ImportAgain_OfOtherEvidenceOnly_ReplacesIt_WithoutARevision()
+    {
+        var item = Baseline();
+        RequirementEvidence[] evidence = [new("src/CsvExport.cs", "Moved")];
+
+        Assert.True(item.ImportAgain(
+            new WorkItemContent("Export", "Why", "How", [(null, "Exports")]), evidence, 10, Now, out var error));
+
+        Assert.Null(error);
+        Assert.Equal(evidence, item.Evidence);
+        Assert.Equal((1, 2), (item.CurrentRevisionNumber, item.RowVersion));
+        Assert.False(item.ImportAgain(
+            new WorkItemContent("Export", "Why", "Other", []), [], 10, Now, out error));
+        Assert.Contains("read from", error);
+        Assert.Equal(1, item.CurrentRevisionNumber);
+    }
+
+    [Fact]
+    public void ReasonToSkipImport_IsThereOnceARequirementWasVerified_AlsoWhenThatIsStale_OrIsClosed()
+    {
+        var confirmed = Baseline();
+        Assert.Null(confirmed.ReasonToSkipImport);
+        confirmed.Confirm(11, Now);
+        confirmed.Edit(new WorkItemContent("Export", "", "As CSV", []), 11, Now);
+        var corrected = Baseline();
+        corrected.Correct(new WorkItemContent("Export", "", "As CSV", []), 11, Now);
+        var closed = Baseline();
+        closed.MarkNotIntended(Website, 13, 1, 11, Now, out _);
+
+        Assert.Equal("A PM or BA has verified REQ-12.", confirmed.ReasonToSkipImport);
+        Assert.Equal("A PM or BA has verified REQ-12.", corrected.ReasonToSkipImport);
+        Assert.Equal("REQ-12 is closed.", closed.ReasonToSkipImport);
+        Assert.All([confirmed, corrected, closed], item =>
+        {
+            var revision = item.CurrentRevisionNumber;
+            Assert.False(item.ImportAgain(
+                new WorkItemContent("Other", "", "", []), item.Evidence, 10, Now, out var error));
+            Assert.Equal(item.ReasonToSkipImport, error);
+            Assert.Equal(revision, item.CurrentRevisionNumber);
+        });
+    }
+
+    private static bool ImportAgain(WorkItem item, string specification, params string[] criteria) => item.ImportAgain(
+        new WorkItemContent("Export", "Why", specification, criteria.Select(text => ((Guid?)null, text)).ToList()),
+        item.Evidence, 10, Now, out _);
 
     [Fact]
     public void Edit_AddsARevision_AndLeavesTheEarlierOneAsItWas()
@@ -297,6 +375,29 @@ public sealed class WorkItemTests
 
         Assert.Equal(("Export", 1, 1), (item.Title, item.CurrentRevisionNumber, item.VerifiedRevisionNumber));
         Assert.Equal(2, item.Events.Count);
+    }
+
+    [Fact]
+    public void MakeVerificationStale_TakesTheVerificationAway_Once_AndNamesTheChange()
+    {
+        var item = Baseline();
+        var change = WorkItem.Create(
+            Website, WorkItemType.Requirement, 40, 5, null, new WorkItemContent("As CSV", "", "", []), 10, Now, out _)!;
+        item.MakeVerificationStale(change, 11, Now);
+        Assert.Single(item.Events);
+        item.Confirm(11, Now);
+
+        item.MakeVerificationStale(change, 11, Now.AddDays(1));
+        item.MakeVerificationStale(change, 11, Now.AddDays(2));
+
+        Assert.Equal((null, 1, 3, WorkItemStage.Done),
+            (item.VerifiedRevisionNumber, item.CurrentRevisionNumber, item.RowVersion, item.Stage));
+        Assert.Equal(3, item.Events.Count);
+        var stale = item.Events[^1];
+        Assert.Equal((WorkItemEventKind.VerificationStale, 11, Now.AddDays(1)), (stale.Kind, stale.UserId, stale.AtUtc));
+        Assert.Equal("REQ-40 is done and changes this requirement. Revision 1 needs revising.", stale.Reason);
+        Assert.NotNull(item.ReasonToSkipImport);
+        Assert.Null(item.Confirm(11, Now));
     }
 
     [Fact]

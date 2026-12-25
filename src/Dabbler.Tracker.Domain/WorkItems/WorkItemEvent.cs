@@ -63,5 +63,8 @@ public enum WorkItemEventKind
     Corrected,
 
     /// <summary>A PM or BA said the application should not do this. The reason names the issue about it.</summary>
-    NotIntended
+    NotIntended,
+
+    /// <summary>A requirement that changes this one was done, so its verification is stale. The reason names it.</summary>
+    VerificationStale
 }

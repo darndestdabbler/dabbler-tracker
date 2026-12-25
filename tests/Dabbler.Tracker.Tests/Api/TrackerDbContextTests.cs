@@ -80,8 +80,8 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
         RequirementEvidence[] evidence = [new("src/Export.cs", "Writes the \"file\""), new("tests/ExportTests.cs", "")];
         db.Add(WorkItem.CreateBaseline(
-            own.ProjectA, WorkItemType.Requirement, 2, 2, new WorkItemContent("Export", "", "", []), evidence, 10,
-            DateTime.UtcNow, out _)!);
+            own.ProjectA, WorkItemType.Requirement, 2, 2, "export", new WorkItemContent("Export", "", "", []), evidence,
+            10, DateTime.UtcNow, out _)!);
         db.Add(WorkItem.Create(
             own.ProjectA, WorkItemType.Issue, 3, 1, null, new WorkItemContent("Broken", "", "", []), 10,
             DateTime.UtcNow, out _)!);
@@ -91,9 +91,26 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         var baseline = await again.WorkItems.SingleAsync(i => i.Origin == RequirementOrigin.Inferred);
         Assert.Equal((2, WorkItemStage.Done, null), (baseline.Number, baseline.Stage, baseline.VerifiedRevisionNumber));
         Assert.Equal(evidence, baseline.Evidence);
+        Assert.Equal("export", baseline.InferenceKey);
+        Assert.False(baseline.ImportAgain(new WorkItemContent("Export", "", "", []), evidence, 10, DateTime.UtcNow, out _));
         var issue = await again.WorkItems.SingleAsync(i => i.Number == 3);
         Assert.Null(issue.Origin);
         Assert.Empty(issue.Evidence);
+    }
+
+    [Fact]
+    public async Task AnInferenceKey_IsOnceInAProject()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        foreach (var number in new[] { 2, 3 })
+        {
+            db.Add(WorkItem.CreateBaseline(
+                own.ProjectA, WorkItemType.Requirement, number, number, "export",
+                new WorkItemContent("Export", "", "", []), [new("src/Export.cs", "")], 10, DateTime.UtcNow, out _)!);
+        }
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Theory]

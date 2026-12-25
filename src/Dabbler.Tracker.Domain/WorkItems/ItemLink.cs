@@ -2,7 +2,8 @@ namespace Dabbler.Tracker.Domain.WorkItems;
 
 /// <summary>
 /// Says how one item relates to another of the same project: the source
-/// duplicates, relates to or blocks the target. It changes neither.
+/// duplicates, relates to, blocks, is against or changes the target. Adding
+/// it changes neither.
 /// </summary>
 public class ItemLink
 {
@@ -33,6 +34,12 @@ public class ItemLink
         error =
             source.ProjectId != target.ProjectId ? "Only items of the same project can be linked."
             : source.Number == target.Number ? "An item cannot be linked to itself."
+            : type == ItemLinkType.Against
+                && (source.Type, target.Type) != (WorkItemType.Issue, WorkItemType.Requirement)
+                ? "Only an issue can be against another item, which must be a requirement."
+            : type == ItemLinkType.Changes
+                && (source.Type, target.Type) != (WorkItemType.Requirement, WorkItemType.Requirement)
+                ? "Only a requirement can change another item, which must be a requirement too."
             : null;
         return error is not null
             ? null
@@ -52,5 +59,11 @@ public enum ItemLinkType
 {
     Duplicates,
     RelatesTo,
-    Blocks
+    Blocks,
+
+    /// <summary>The source, an issue, says that the application departs from the target, a requirement.</summary>
+    Against,
+
+    /// <summary>The source, a requirement, alters the target, another requirement.</summary>
+    Changes
 }

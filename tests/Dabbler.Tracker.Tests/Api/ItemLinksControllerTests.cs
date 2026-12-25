@@ -91,6 +91,22 @@ public sealed class ItemLinksControllerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Add_AgainstAndChanges_LinkToARequirement_AndToAnythingElse_Are400()
+    {
+        await CreateItemAsync(_pm, _api.ProjectA, "Export", WorkItemType.Requirement);
+        await CreateItemAsync(_pm, _api.ProjectA, "Export to CSV", WorkItemType.Requirement);
+
+        AssertStatus(HttpStatusCode.NoContent, await AddAsync(_developer, 1, ItemLinkType.Against, 4));
+        AssertStatus(HttpStatusCode.NoContent, await AddAsync(_developer, 5, ItemLinkType.Changes, 4));
+        AssertStatus(HttpStatusCode.BadRequest, await AddAsync(_developer, 1, ItemLinkType.Against, 2));
+        AssertStatus(HttpStatusCode.BadRequest, await AddAsync(_developer, 1, ItemLinkType.Changes, 4));
+
+        Assert.Equal(
+            [(ItemLinkType.Against, false, "ISS-1"), (ItemLinkType.Changes, false, "REQ-5")],
+            (await ListAsync(4)).Select(link => (link.Type, link.IsFromHere, link.Key)));
+    }
+
+    [Fact]
     public async Task Add_WithoutAType_Is400() => AssertStatus(
         HttpStatusCode.BadRequest, await _pm.PostAsJsonAsync($"{Items}/1/links", new { targetNumber = 2 }));
 
@@ -136,10 +152,11 @@ public sealed class ItemLinksControllerTests : IAsyncLifetime
 
     private string Items => $"api/projects/{_api.ProjectA.Id}/items";
 
-    private static async Task CreateItemAsync(HttpClient client, Project project, string title) =>
+    private static async Task CreateItemAsync(
+        HttpClient client, Project project, string title, WorkItemType type = WorkItemType.Issue) =>
         (await client.PostAsJsonAsync(
             $"api/projects/{project.Id}/items",
-            new CreateWorkItemRequest(WorkItemType.Issue, null, title, "", "", []))).EnsureSuccessStatusCode();
+            new CreateWorkItemRequest(type, null, title, "", "", []))).EnsureSuccessStatusCode();
 
     private Task<HttpResponseMessage> AddAsync(HttpClient client, int source, ItemLinkType type, int target) =>
         client.PostAsJsonAsync($"{Items}/{source}/links", new AddItemLinkRequest(type, target));

@@ -234,7 +234,7 @@ public sealed class PipelineTests
     public void NotIntended_IsNoResolutionForAMove_AndABaselineMakesNoMove()
     {
         var baseline = WorkItem.CreateBaseline(
-            Website, WorkItemType.Requirement, 1, 1, new WorkItemContent("Export", "", "", []),
+            Website, WorkItemType.Requirement, 1, 1, "export", new WorkItemContent("Export", "", "", []),
             [new("src/Export.cs", "")], 10, Now, out _)!;
 
         Assert.Contains("not intended",

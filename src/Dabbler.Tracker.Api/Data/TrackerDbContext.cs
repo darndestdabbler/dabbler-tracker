@@ -179,6 +179,8 @@ public class TrackerDbContext(
                 json => JsonSerializer.Deserialize<List<RequirementEvidence>>(json, JsonSerializerOptions.Web)!,
                 new ValueComparer<IReadOnlyList<RequirementEvidence>>(
                     (a, b) => a!.SequenceEqual(b!), evidence => evidence.Count, evidence => evidence));
+            item.Property(i => i.InferenceKey).HasMaxLength(WorkItem.MaxInferenceKeyLength);
+            item.Property(i => i.ImportedTextHash).HasMaxLength(64);
             item.Property(i => i.Title).HasMaxLength(200);
             item.Property(i => i.Stage).HasConversion<string>().HasMaxLength(20);
             item.Property(i => i.Resolution).HasConversion<string>().HasMaxLength(20);
@@ -193,6 +195,7 @@ public class TrackerDbContext(
             item.HasMany(i => i.Revisions).WithOne().HasForeignKey(r => r.WorkItemId);
             item.HasMany(i => i.Events).WithOne().HasForeignKey(e => e.WorkItemId);
             item.HasIndex(i => new { i.ProjectId, i.Number }).IsUnique();
+            item.HasIndex(i => new { i.ProjectId, i.InferenceKey }).IsUnique();
             item.HasIndex(i => i.OrganizationId);
             item.HasQueryFilter(i =>
                 SeesAllOrganizations || i.OrganizationId == ActiveOrganizationId);

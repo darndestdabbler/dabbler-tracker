@@ -187,6 +187,7 @@ public sealed class RequirementVerificationTests : IDisposable
         WorkItemType.Requirement,
         number,
         number,
+        $"export-{number}",
         new WorkItemContent("Export", "", "Writes a file", [(null, "Exports")]),
         [new("src/Export.cs", "The writer")],
         TrackerApiFactory.Pm,

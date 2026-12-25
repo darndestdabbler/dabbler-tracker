@@ -42,7 +42,8 @@ public static class ApiRoutes
     /// project the token is for is at /project. Its items are at
     /// /items/{number}, each with its spec pack at /spec-pack, with /runs to post
     /// the results of a run to, and with /clarification-requests to raise a
-    /// question that the pack does not settle.
+    /// question that the pack does not settle. The requirements inferred from an
+    /// application that already exists are posted to /baseline.
     /// </summary>
     public const string Dabbler = "api/dabbler";
 

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Shared.WorkItems;
+using Business = Dabbler.Tracker.Domain.WorkItems;
 using BuildToTest = Dabbler.Tracker.Domain.WorkItems.BuildToTest;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -202,6 +203,70 @@ public sealed class WorkItemTransitionsTests : IDisposable
                     items.Select(i => i.Number).ToList())))
                 .EnsureSuccessStatusCode();
     }
+
+    [Theory]
+    [InlineData(ItemLinkType.Changes, true)]
+    [InlineData(ItemLinkType.Against, false)]
+    [InlineData(ItemLinkType.RelatesTo, false)]
+    public async Task Transition_ToDone_MakesTheVerificationStale_OfWhatTheItemChanges_Only(
+        ItemLinkType type, bool isStale)
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        AddVerifiedBaselines(2);
+        var source = await ReadAsync(await client.PostAsJsonAsync(ItemsUrl, new CreateWorkItemRequest(
+            type == ItemLinkType.Against ? WorkItemType.Issue : WorkItemType.Requirement,
+            null, "Export as CSV", "", "", [new(null, "Exports")])));
+        (await client.PostAsJsonAsync(Url(source, "links"), new AddItemLinkRequest(type, 1))).EnsureSuccessStatusCode();
+
+        // The gates between Develop and Deploy have a test of their own.
+        _api.Business(db =>
+        {
+            db.WorkItems.IgnoreQueryFilters().Single(i => i.Number == source.Number)
+                .ApproveCurrentRevision(TrackerApiFactory.Pm, DateTime.UtcNow);
+            return db.SaveChanges();
+        });
+        source = (await client.GetFromJsonAsync<WorkItemDto>(Url(source)))!;
+        source = await ReadAsync(await MoveAsync(client, source, WorkItemStage.Develop, "Clear"));
+        _api.Business(db => db.WorkItems.IgnoreQueryFilters().Where(i => i.Number == source.Number)
+            .ExecuteUpdate(set => set.SetProperty(i => i.Stage, Business.WorkItemStage.Deploy)));
+        Assert.Equal(HttpStatusCode.Conflict, (await MoveAsync(client, source, WorkItemStage.Done)).StatusCode);
+        Assert.Equal([1, 1], Verified());
+        (await client.PostAsJsonAsync(
+            $"api/projects/{_api.ProjectA.Id}/deployments",
+            new RecordDeploymentRequest(
+                DeploymentEnvironment.Production, "https://example.com", "1.4.2", "78dd8ee", DateTimeOffset.UtcNow,
+                [source.Number]))).EnsureSuccessStatusCode();
+
+        source = await ReadAsync(await MoveAsync(client, source, WorkItemStage.Done));
+
+        Assert.Equal(WorkItemStage.Done, source.Stage);
+        Assert.Equal([isStale ? null : 1, 1], Verified());
+        var last = (await client.GetFromJsonAsync<List<TimelineEntryDto>>($"{ItemsUrl}/1/timeline"))![^1];
+        Assert.Equal(
+            isStale
+                ? (TimelineEntryKind.VerificationStale,
+                    $"{source.Key} is done and changes this requirement. Revision 1 needs revising.")
+                : (TimelineEntryKind.Confirmed, "Revision 1"),
+            (last.Kind, last.Reason));
+
+        List<int?> Verified() => _api.Business(db => db.WorkItems.IgnoreQueryFilters()
+            .Where(i => i.Number <= 2).OrderBy(i => i.Number).Select(i => i.VerifiedRevisionNumber).ToList());
+    }
+
+    private void AddVerifiedBaselines(int count) => _api.Business(db =>
+    {
+        for (var number = 1; number <= count; number++)
+        {
+            var item = Business.WorkItem.CreateBaseline(
+                _api.ProjectA, Business.WorkItemType.Requirement, number, number, $"export-{number}",
+                new Business.WorkItemContent("Export", "", "", []),
+                [new("src/Export.cs", "")], TrackerApiFactory.Pm, DateTime.UtcNow, out _)!;
+            item.Confirm(TrackerApiFactory.Pm, DateTime.UtcNow);
+            db.Add(item);
+        }
+
+        return db.SaveChanges();
+    });
 
     [Fact]
     public async Task Defer_KeepsTheItemInItsStage_UntilResume()
