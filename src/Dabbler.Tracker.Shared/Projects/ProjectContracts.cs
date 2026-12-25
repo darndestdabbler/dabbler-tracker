@@ -2,8 +2,21 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Dabbler.Tracker.Shared.Projects;
 
-/// <summary>A project, with the roles of the person who asked for it.</summary>
-public record ProjectDto(int Id, string Name, bool IsArchived, IReadOnlyList<ProjectRole> MyRoles);
+/// <summary>
+/// A project, with the roles of the person who asked for it. MyActingRoles
+/// are the ones that decide what they may do: PM is among them for a developer
+/// of a project without a PM, where DevelopersServeAsPm is true.
+/// </summary>
+public record ProjectDto(
+    int Id,
+    string Name,
+    bool IsArchived,
+    IReadOnlyList<ProjectRole> MyRoles,
+    IReadOnlyList<ProjectRole> MyActingRoles,
+    bool DevelopersServeAsPm);
+
+/// <summary>A project that a SystemAdmin is not a PM of, and can step in on as one.</summary>
+public record StepInProjectDto(int Id, string Name, bool IsArchived);
 
 /// <summary>The name of a new project, or the new name of an existing one.</summary>
 public record ProjectNameRequest([Required, StringLength(200)] string Name);

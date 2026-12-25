@@ -106,16 +106,47 @@ public sealed class WorkItemTransitionsTests : IDisposable
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
         var item = await CreateAsync(client, criteria: "Exports");
-        _api.Business(db =>
-        {
-            db.WorkItems.IgnoreQueryFilters().Single().ApproveCurrentRevision(TrackerApiFactory.Pm, DateTime.UtcNow);
-            return db.SaveChanges();
-        });
-        item = (await client.GetFromJsonAsync<WorkItemDto>(Url(item)))!;
+        item = await ReadAsync(await ApproveAsync(client, item));
 
+        await AssertRefusedAsync(
+            "Skipping Clarify needs a reason.", await MoveAsync(client, item, WorkItemStage.Develop));
         item = await ReadAsync(await MoveAsync(client, item, WorkItemStage.Develop, "Clear bug"));
 
         Assert.Equal(WorkItemStage.Develop, item.Stage);
+    }
+
+    [Fact]
+    public async Task Transition_ByTheOnlyDeveloper_NeedsNobodyElse_UntilThereIsAPm()
+    {
+        _api.StaffProjectA((TrackerApiFactory.Developer, ProjectRole.Developer));
+        using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
+        var item = await CreateAsync(client);
+
+        item = await ReadAsync(await MoveAsync(client, item, WorkItemStage.Clarify));
+        item = await ReadAsync(await FlagAsync(client, item, "defer", "Next year"));
+        item = await ReadAsync(await UnflagAsync(client, item, "resume"));
+
+        _api.StaffProjectA(
+            (TrackerApiFactory.Developer, ProjectRole.Developer), (TrackerApiFactory.Pm, ProjectRole.PM));
+        Assert.Equal(HttpStatusCode.Forbidden, (await FlagAsync(client, item, "defer", "Next year")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Transition_WithoutAPm_IsForTheBaAndTheDeveloper()
+    {
+        _api.StaffProjectA(
+            (TrackerApiFactory.Developer, ProjectRole.Developer),
+            (TrackerApiFactory.Pm, ProjectRole.BA),
+            (TrackerApiFactory.NotOnTheProject, ProjectRole.EndUser));
+        using var endUser = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        var item = await CreateAsync(endUser);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await MoveAsync(endUser, item, WorkItemStage.Clarify)).StatusCode);
+        foreach (var userId in new[] { TrackerApiFactory.Developer, TrackerApiFactory.Pm })
+        {
+            using var client = _api.CreateClientFor(userId);
+            await ReadAsync(await MoveAsync(client, await CreateAsync(endUser), WorkItemStage.Clarify));
+        }
     }
 
     [Fact]
@@ -422,6 +453,9 @@ public sealed class WorkItemTransitionsTests : IDisposable
             "",
             criteria.Select(text => new AcceptanceCriterionInput(null, text)).ToList())));
 
+    private Task<HttpResponseMessage> ApproveAsync(HttpClient client, WorkItemDto item) =>
+        client.PostAsJsonAsync(Url(item, "approve"), new ApproveWorkItemRequest(item.RowVersion));
+
     private Task<HttpResponseMessage> MoveAsync(
         HttpClient client, WorkItemDto item, WorkItemStage to, string? reason = null) =>
         client.PostAsJsonAsync(
@@ -436,6 +470,7 @@ public sealed class WorkItemTransitionsTests : IDisposable
 
     private async Task<HttpResponseMessage[]> TryEveryActionAsync(HttpClient client, WorkItemDto item) =>
     [
+        await ApproveAsync(client, item),
         await MoveAsync(client, item, WorkItemStage.Clarify),
         await FlagAsync(client, item, "block", "Stuck"),
         await UnflagAsync(client, item, "unblock"),

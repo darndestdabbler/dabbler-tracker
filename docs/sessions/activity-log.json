@@ -362,6 +362,13 @@
       "dateTime": "2026-12-25T07:50:11.175000-05:00",
       "task": "Release 0.3.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 40,
+      "dateTime": "2026-12-25T08:04:42.624000-05:00",
+      "task": "Let a project do without a PM and a BA: while it has no PM, each of its Developers serves as one, by one rule in Domain that the role checks, the notifications, the recipients of a dabbler question and the pages use. Let a SystemAdmin make themselves a PM of any project of their active organization, from the projects page. Let a PM or BA, or a Developer who serves as one, approve the current revision of a requirement or an issue in Backlog, so that it can take the fast track. Bring the walk-through, the README and sections 5 and 6 of the solution plan up to date.",
+      "releasable": false
     }
   ]
 }

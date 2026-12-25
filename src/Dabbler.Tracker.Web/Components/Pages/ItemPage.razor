@@ -48,6 +48,31 @@ else
         </MudText>
     </MudPaper>
 
+    @if (_canApprove)
+    {
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Approval</MudText>
+        <MudPaper Class="pa-4 mb-4" data-testid="approval">
+            @if (_approvalError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="approval-error">@_approvalError</MudAlert>
+            }
+            @if (_item.IsApproved)
+            {
+                <MudText>Revision @_item.CurrentRevision.RevisionNumber is approved, so this can go straight to Develop, with a reason.</MudText>
+            }
+            else if (_item.CurrentRevision.AcceptanceCriteria.Count == 0)
+            {
+                <MudText>This has no acceptance criterion yet. It can be approved once it has one.</MudText>
+            }
+            else
+            {
+                <MudText Class="mb-2">If this is clear enough to build without asking anyone, approve it. It can then skip Clarify.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_approving"
+                           OnClick="ApproveAsync">Approve</MudButton>
+            }
+        </MudPaper>
+    }
+
     @if (_attachments.Count > 0)
     {
         <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Attachments</MudText>
@@ -78,22 +103,49 @@ else
     private List<AttachmentDto> _attachments = [];
     private string? _error;
 
+    // Whether the item can be approved here, once it has a criterion, and the person may do that.
+    private bool _canApprove;
+    private bool _approving;
+    private string? _approvalError;
+
+    private string Url => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
+
     // Not once only: the link to a task's parent stays on this page.
     protected override Task OnParametersSetAsync() => LoadAsync();
 
     private async Task LoadAsync()
     {
-        var url = $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
         try
         {
-            var item = await Api.GetAsync<WorkItemDto>(url);
-            _timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{url}/timeline");
-            _attachments = await Api.GetAsync<List<AttachmentDto>>($"{url}/attachments");
-            (_item, _error) = (item, null);
+            var item = await Api.GetAsync<WorkItemDto>(Url);
+            _timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{Url}/timeline");
+            _attachments = await Api.GetAsync<List<AttachmentDto>>($"{Url}/attachments");
+            _canApprove = item.Stage == WorkItemStage.Backlog && item.Type != WorkItemType.Task
+                && (await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}"))
+                    .MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+            (_item, _error, _approvalError) = (item, null, null);
         }
         catch (TrackerApiException ex)
         {
             _error = ex.Message;
+        }
+    }
+
+    private async Task ApproveAsync()
+    {
+        _approving = true;
+        try
+        {
+            await Api.SendAsync(HttpMethod.Post, $"{Url}/approve", new ApproveWorkItemRequest(_item!.RowVersion));
+            await LoadAsync();
+        }
+        catch (TrackerApiException ex)
+        {
+            _approvalError = ex.Message;
+        }
+        finally
+        {
+            _approving = false;
         }
     }
 

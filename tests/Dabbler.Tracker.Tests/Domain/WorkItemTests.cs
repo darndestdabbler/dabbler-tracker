@@ -320,6 +320,44 @@ public sealed class WorkItemTests
         Assert.Equal(3, item.RowVersion);
     }
 
+    [Theory]
+    [InlineData(WorkItemType.Requirement)]
+    [InlineData(WorkItemType.Issue)]
+    public void ApproveInBacklog_ApprovesTheCurrentRevision_Once_UntilALaterEdit(WorkItemType type)
+    {
+        var item = Create(type, null, out _)!;
+        item.Edit(new WorkItemContent("Export", "", "", [(null, "Exports")]), 10, Now);
+
+        Assert.Null(item.ApproveInBacklog(11, Now));
+        Assert.Equal((2, 11), (item.ApprovedRevisionNumber, item.Events[^1].UserId));
+        Assert.Equal("Revision 2 is already approved.", item.ApproveInBacklog(11, Now));
+
+        item.Edit(new WorkItemContent("Export", "", "As CSV", [(null, "Exports")]), 10, Now);
+        Assert.Null(item.ApproveInBacklog(11, Now));
+        Assert.Equal(3, item.ApprovedRevisionNumber);
+    }
+
+    [Fact]
+    public void ApproveInBacklog_IsRefused_WithoutACriterion_ForATask_AndInAnotherStage()
+    {
+        var content = new WorkItemContent("Export", "", "", [(null, "Exports")]);
+        var task = Create(WorkItemType.Task, Requirement(), out _)!;
+        task.Edit(content, 10, Now);
+        var clarified = Requirement();
+        clarified.Edit(content, 10, Now);
+        clarified.Transition(WorkItemStage.Clarify, null, null, 10, Now);
+        WorkItem[] items = [Requirement(), task, clarified];
+
+        Assert.Equal(
+            [
+                "An item is approved once it has an acceptance criterion.",
+                "Nobody approves a task.",
+                "Only an item that is in Backlog is approved without a round."
+            ],
+            items.Select(item => item.ApproveInBacklog(11, Now)));
+        Assert.All(items, item => Assert.Null(item.ApprovedRevisionNumber));
+    }
+
     [Fact]
     public void ReasonToRefuseVerification_IsNull_OnlyForAnInferredRequirementThatIsDone()
     {

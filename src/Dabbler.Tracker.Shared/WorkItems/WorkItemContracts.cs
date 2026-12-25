@@ -66,7 +66,8 @@ public record WorkItemQuery
 /// it. BlockedReason is null when the item is not blocked, and
 /// DeferredReason when it is not deferred. Origin is null for an item that is
 /// not a requirement, Verification for one that is not an inferred requirement
-/// at Done, and Evidence for one that is not inferred.
+/// at Done, and Evidence for one that is not inferred. IsApproved is about the
+/// current revision.
 /// </summary>
 public record WorkItemDto(
     int Number,
@@ -85,7 +86,8 @@ public record WorkItemDto(
     WorkItemRevisionDto CurrentRevision,
     RequirementOrigin? Origin = null,
     RequirementVerification? Verification = null,
-    IReadOnlyList<RequirementEvidenceDto>? Evidence = null);
+    IReadOnlyList<RequirementEvidenceDto>? Evidence = null,
+    bool IsApproved = false);
 
 /// <summary>A file that an inferred requirement was read from, by its path in the application's repository, and what is there.</summary>
 public record RequirementEvidenceDto(string SourcePath, string Note);
@@ -119,6 +121,9 @@ public record EditWorkItemRequest(
     [Required(AllowEmptyStrings = true)] string Summary,
     [Required(AllowEmptyStrings = true)] string SpecificationMarkdown,
     [Required] IReadOnlyList<AcceptanceCriterionInput> AcceptanceCriteria);
+
+/// <summary>Approves an item's current revision in Backlog. RowVersion is that of the copy the person read.</summary>
+public record ApproveWorkItemRequest(int RowVersion);
 
 /// <summary>
 /// Confirms an inferred requirement, or says that what it describes is not

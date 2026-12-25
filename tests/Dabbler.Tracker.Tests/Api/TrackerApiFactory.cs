@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Text.Json;
+using Dabbler.Security.Authorization;
 using Dabbler.Security.Data;
 using Dabbler.Security.Entities;
 using Dabbler.Tracker.Api;
@@ -116,6 +117,22 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         using var scope = Services.CreateScope();
         return use(scope.ServiceProvider.GetRequiredService<TrackerDbContext>());
     }
+
+    public void MakeSystemAdmin(int userId) => Security(security =>
+    {
+        var role = security.AppRoles.SingleOrDefault(r => r.Name == BakedInRoles.SystemAdmin)
+            ?? security.Add(new AppRole { Name = BakedInRoles.SystemAdmin, Description = "All" }).Entity;
+        security.Add(new AppUserRole { UserId = userId, Role = role });
+        return security.SaveChanges();
+    });
+
+    /// <summary>Replaces everyone who is on Project A.</summary>
+    public void StaffProjectA(params (int UserId, ProjectRole Role)[] members) => Business(db =>
+    {
+        db.ProjectMembers.IgnoreQueryFilters().Where(m => m.ProjectId == ProjectA.Id).ExecuteDelete();
+        db.AddRange(members.Select(m => Member(ProjectA, m.UserId, m.Role)));
+        return db.SaveChanges();
+    });
 
     /// <summary>As <see cref="Business"/>, for Dabbler.Security's database.</summary>
     public T Security<T>(Func<DabblerSecurityDbContext, T> use)

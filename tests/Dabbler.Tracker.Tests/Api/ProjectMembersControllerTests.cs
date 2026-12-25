@@ -133,8 +133,10 @@ public sealed class ProjectMembersControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task ChangeRolesAndRemove_OfTheLastPm_Are409()
+    public async Task ChangeRolesAndRemove_ThatLeaveNeitherAPmNorADeveloper_Are409()
     {
+        _api.StaffProjectA(
+            (TrackerApiFactory.Pm, DomainProjectRole.PM), (TrackerApiFactory.NotOnTheProject, DomainProjectRole.BA));
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
         var url = $"{MembersUrl}/{TrackerApiFactory.Pm}";
 
@@ -143,7 +145,41 @@ public sealed class ProjectMembersControllerTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Conflict, change.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, remove.StatusCode);
+        Assert.Equal("A project needs at least one PM or developer.",
+            (await change.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
         Assert.Equal([DomainProjectRole.PM], Stored(TrackerApiFactory.Pm)!.Roles);
+    }
+
+    [Fact]
+    public async Task TheLastPm_CanMakeThemselvesADeveloper_AndStillManagesTheProjectAlone()
+    {
+        _api.StaffProjectA((TrackerApiFactory.Pm, DomainProjectRole.PM));
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var url = $"{MembersUrl}/{TrackerApiFactory.Pm}";
+
+        var change = await client.PutAsJsonAsync(url, new ChangeProjectRolesRequest([ProjectRole.Developer]));
+        var add = await client.PostAsJsonAsync(
+            MembersUrl, new AddProjectMemberRequest("other@example.test", [ProjectRole.EndUser]));
+
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.NoContent], [change.StatusCode, add.StatusCode]);
+        Assert.Equal([DomainProjectRole.Developer], Stored(TrackerApiFactory.Pm)!.Roles);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ADeveloperWhoServesAsPm_LosesThatOnceThereIsAPm_AndABaNeverHasIt()
+    {
+        _api.StaffProjectA(
+            (TrackerApiFactory.Developer, DomainProjectRole.Developer), (TrackerApiFactory.Pm, DomainProjectRole.BA));
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        using var ba = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var url = $"{MembersUrl}/{TrackerApiFactory.Pm}";
+        var makePm = new ChangeProjectRolesRequest([ProjectRole.PM]);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await ba.PutAsJsonAsync(url, makePm)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await developer.PutAsJsonAsync(url, makePm)).StatusCode);
+
+        await AssertChangesAreRefusedAsync(developer, HttpStatusCode.Forbidden);
     }
 
     [Fact]

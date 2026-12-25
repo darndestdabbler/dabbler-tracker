@@ -12,7 +12,7 @@ namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// The people on one project. Every member sees them; only a PM changes
-/// them, and a project always keeps at least one PM.
+/// them, and a project always keeps a PM, or a developer who serves as one.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/members")]
@@ -121,13 +121,13 @@ public class ProjectMembersController(TrackerDbContext db, DabblerSecurityDbCont
     private Task<List<ProjectMember>> MembersAsync(int projectId, CancellationToken ct) =>
         db.ProjectMembers.Where(m => m.ProjectId == projectId).ToListAsync(ct);
 
-    /// <summary>Without a PM, nobody could manage the project again.</summary>
+    /// <summary>Without anyone who acts as a PM, nobody could manage the project again.</summary>
     private async Task<ActionResult> SaveIfAPmRemainsAsync(
-        IEnumerable<ProjectMember> membersAfterTheChange, CancellationToken ct)
+        IReadOnlyList<ProjectMember> membersAfterTheChange, CancellationToken ct)
     {
-        if (!membersAfterTheChange.Any(m => m.Roles.Contains(ProjectRole.PM)))
+        if (!membersAfterTheChange.Any(m => m.ActingRoles(membersAfterTheChange).Contains(ProjectRole.PM)))
         {
-            return Problem("A project needs at least one PM.", statusCode: StatusCodes.Status409Conflict);
+            return Problem("A project needs at least one PM or developer.", statusCode: StatusCodes.Status409Conflict);
         }
 
         await db.SaveChangesAsync(ct);

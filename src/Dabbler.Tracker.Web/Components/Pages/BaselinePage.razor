@@ -55,7 +55,7 @@ else
     private List<WorkItemDto>? _items;
     private string? _error;
 
-    private bool CanVerify => _project!.MyRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+    private bool CanVerify => _project!.MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
 
     protected override async Task OnInitializedAsync()
     {

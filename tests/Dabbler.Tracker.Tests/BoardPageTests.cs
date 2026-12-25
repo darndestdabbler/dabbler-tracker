@@ -26,7 +26,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         Services.AddSingleton(new TrackerApiClient(_api));
         JSInterop.Mode = JSRuntimeMode.Loose;
 
-        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.PM]));
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.PM], [ProjectRole.PM], false));
         _api.Answer(Items, new List<WorkItemSummaryDto>
         {
             Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1, "ui", "export"),

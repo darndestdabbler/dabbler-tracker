@@ -8,6 +8,7 @@ using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ProjectRole = Dabbler.Tracker.Domain.Projects.ProjectRole;
 
 namespace Dabbler.Tracker.Tests.Api;
 
@@ -132,6 +133,17 @@ public sealed class ClarificationRequestTests : IAsyncLifetime
         await RaiseAsync();
 
         Assert.Equal("pm", Assert.Single(Assert.Single((await RoundsAsync()).Rounds).Recipients).Name);
+    }
+
+    [Fact]
+    public async Task WhenTheReporterLeftAProjectWithoutAPm_ItsBasAndDevelopersAreAsked()
+    {
+        _api.StaffProjectA(
+            (TrackerApiFactory.Pm, ProjectRole.Developer), (TrackerApiFactory.NotOnTheProject, ProjectRole.BA));
+
+        await RaiseAsync();
+
+        Assert.Equal(["other", "pm"], Assert.Single((await RoundsAsync()).Rounds).Recipients.Select(r => r.Name).Order());
     }
 
     [Fact]

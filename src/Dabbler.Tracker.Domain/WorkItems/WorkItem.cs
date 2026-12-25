@@ -312,6 +312,26 @@ public class WorkItem
         RowVersion++;
     }
 
+    /// <summary>
+    /// Approves the current revision of an item that needs no Clarify round,
+    /// so that it can take the fast track. Returns why not, or null when it did.
+    /// </summary>
+    public string? ApproveInBacklog(int userId, DateTime atUtc)
+    {
+        var error =
+            Type == WorkItemType.Task ? "Nobody approves a task."
+            : Stage != WorkItemStage.Backlog ? "Only an item that is in Backlog is approved without a round."
+            : CurrentRevision.AcceptanceCriteria.Count == 0 ? "An item is approved once it has an acceptance criterion."
+            : ApprovedRevisionNumber == CurrentRevisionNumber ? $"Revision {CurrentRevisionNumber} is already approved."
+            : null;
+        if (error is null)
+        {
+            ApproveCurrentRevision(userId, atUtc);
+        }
+
+        return error;
+    }
+
     /// <summary>Verifies the current revision as it is. Returns why not, or null when it did.</summary>
     public string? Confirm(int userId, DateTime atUtc)
     {

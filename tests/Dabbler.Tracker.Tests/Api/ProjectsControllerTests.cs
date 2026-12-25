@@ -27,6 +27,29 @@ public sealed class ProjectsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task ListAndGet_SayInWhichRolesTheCallerActs()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Developer);
+        await AssertActsAsync([ProjectRole.Developer], developersServeAsPm: false);
+
+        _api.StaffProjectA(
+            (TrackerApiFactory.Pm, DomainProjectRole.BA), (TrackerApiFactory.Developer, DomainProjectRole.Developer));
+        await AssertActsAsync([ProjectRole.PM, ProjectRole.Developer], developersServeAsPm: true);
+
+        async Task AssertActsAsync(ProjectRole[] roles, bool developersServeAsPm)
+        {
+            var listed = Assert.Single(await ListAsync(TrackerApiFactory.Developer));
+            var read = await client.GetFromJsonAsync<ProjectDto>($"api/projects/{_api.ProjectA.Id}");
+            Assert.All([listed, read!], project =>
+            {
+                Assert.Equal([ProjectRole.Developer], project.MyRoles);
+                Assert.Equal(roles, project.MyActingRoles);
+                Assert.Equal(developersServeAsPm, project.DevelopersServeAsPm);
+            });
+        }
+    }
+
+    [Fact]
     public async Task List_PutsArchivedProjectsLast()
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
@@ -145,6 +168,103 @@ public sealed class ProjectsControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.True(Stored(_api.ProjectA.Id).IsArchived);
     }
+
+    [Fact]
+    public async Task StepIn_MakesASystemAdminAPmLikeAnyOther_WhoCanTakeTheAbsentOneOffAndLeaveAgain()
+    {
+        _api.MakeSystemAdmin(TrackerApiFactory.NotOnTheProject);
+        using var admin = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        var url = $"api/projects/{_api.ProjectA.Id}";
+
+        // Until then, neither the admin nor the developer has any right that they did not have before.
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"{url}/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await developer.PostAsync($"{url}/archive", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/step-in", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await developer.PostAsync($"{url}/archive", null)).StatusCode);
+        Assert.Equal(TrackerApiFactory.OrganizationA, StoredMember(TrackerApiFactory.NotOnTheProject)!.OrganizationId);
+        Assert.Equal([DomainProjectRole.PM], StoredMember(TrackerApiFactory.NotOnTheProject)!.Roles);
+        var makePm = await developer.PutAsJsonAsync(
+            $"{url}/members/{TrackerApiFactory.Developer}", new ChangeProjectRolesRequest([ProjectRole.PM]));
+        Assert.Equal(HttpStatusCode.Forbidden, makePm.StatusCode);
+        makePm = await admin.PutAsJsonAsync(
+            $"{url}/members/{TrackerApiFactory.Developer}", new ChangeProjectRolesRequest([ProjectRole.PM]));
+        var removeAbsent = await admin.DeleteAsync($"{url}/members/{TrackerApiFactory.Pm}");
+        var leave = await admin.DeleteAsync($"{url}/members/{TrackerApiFactory.NotOnTheProject}");
+        Assert.All([makePm, removeAbsent, leave], r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        Assert.Null(StoredMember(TrackerApiFactory.NotOnTheProject));
+    }
+
+    [Fact]
+    public async Task StepIn_KeepsTheRolesTheSystemAdminHas_AndASecondTimeChangesNothing()
+    {
+        _api.MakeSystemAdmin(TrackerApiFactory.Developer);
+        using var admin = _api.CreateClientFor(TrackerApiFactory.Developer);
+
+        for (var time = 1; time <= 2; time++)
+        {
+            var response = await admin.PostAsync($"api/projects/{_api.ProjectA.Id}/step-in", null);
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(
+                [DomainProjectRole.Developer, DomainProjectRole.PM], StoredMember(TrackerApiFactory.Developer)!.Roles);
+        }
+    }
+
+    [Theory]
+    [InlineData(TrackerApiFactory.Pm)]
+    [InlineData(TrackerApiFactory.Developer)]
+    [InlineData(TrackerApiFactory.NotOnTheProject)]
+    [InlineData(TrackerApiFactory.PmInB)]
+    public async Task StepIn_AsAnyoneButASystemAdmin_Is403_AndTheyAreShownNoProjects(int userId)
+    {
+        using var client = _api.CreateClientFor(userId);
+        var before = StoredMember(userId)?.Roles;
+
+        var response = await client.PostAsync($"api/projects/{_api.ProjectA.Id}/step-in", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(before, StoredMember(userId)?.Roles);
+        Assert.Empty(await ListToStepInAsync(client));
+    }
+
+    [Fact]
+    public async Task StepIn_OnAProjectOfAnotherOrganization_OrOnNone_Is404()
+    {
+        _api.MakeSystemAdmin(TrackerApiFactory.PmInB);
+        using var admin = _api.CreateClientFor(TrackerApiFactory.PmInB);
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await admin.PostAsync($"api/projects/{_api.ProjectA.Id}/step-in", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("api/projects/999/step-in", null)).StatusCode);
+        Assert.Null(StoredMember(TrackerApiFactory.PmInB));
+    }
+
+    [Fact]
+    public async Task ListToStepIn_HasTheOrganizationsProjectsThatTheSystemAdminIsNotAPmOf()
+    {
+        _api.MakeSystemAdmin(TrackerApiFactory.Developer);
+        using var admin = _api.CreateClientFor(TrackerApiFactory.Developer);
+        using var other = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        await admin.PostAsJsonAsync("api/projects", new ProjectNameRequest("The admin's own"));
+        await other.PostAsJsonAsync("api/projects", new ProjectNameRequest("Another"));
+
+        // One they are not on, and one where they are a developer only.
+        Assert.Equal(["Another", "Project A"], (await ListToStepInAsync(admin)).Select(p => p.Name));
+
+        await admin.PostAsync($"api/projects/{_api.ProjectA.Id}/step-in", null);
+
+        Assert.Equal(["Another"], (await ListToStepInAsync(admin)).Select(p => p.Name));
+    }
+
+    private static async Task<List<StepInProjectDto>> ListToStepInAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<List<StepInProjectDto>>("api/projects/step-in"))!;
+
+    private ProjectMember? StoredMember(int userId) => _api.Business(db => db.ProjectMembers.IgnoreQueryFilters()
+        .SingleOrDefault(m => m.ProjectId == _api.ProjectA.Id && m.UserId == userId));
 
     private async Task<List<ProjectDto>> ListAsync(int userId)
     {

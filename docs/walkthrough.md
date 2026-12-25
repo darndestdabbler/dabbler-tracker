@@ -102,9 +102,13 @@ function Set-Criteria($Number, [string[]]$Criteria) {
     }
 }
 
-function Move-WorkItem($Number, $To) {
+function Move-WorkItem($Number, $To, $Reason) {
     $item = Send-Tracker Get "items/$Number"
-    $moved = Send-Tracker Post "items/$Number/transition" @{ rowVersion = $item.rowVersion; to = $To }
+    $moved = Send-Tracker Post "items/$Number/transition" @{
+        rowVersion = $item.rowVersion
+        to         = $To
+        reason     = $Reason
+    }
     "$($moved.key) is in $($moved.stage)."
 }
 
@@ -280,7 +284,8 @@ code and its test agree on it.
 ### Approve it (5 minutes)
 
 The bug is clear, so nobody needs to be asked. An item leaves Clarify once
-someone approved what it asks for, and that is done in a round.
+someone approved what it asks for, and that is done in a round. Part 6 shows the
+fast track, which skips Clarify.
 
 1. Write what must hold, and take the issue up:
 
@@ -473,7 +478,7 @@ approved, and one that is filed for later.
 
 ## 6. The last bug, and everything to Done (15 minutes)
 
-### The short way for a clear bug (4 minutes)
+### The fast track for a clear bug (4 minutes)
 
 1. See it fail, with `expected 4 fields but found 1`:
 
@@ -484,27 +489,20 @@ approved, and one that is filed for later.
 
 2. Submit the issue `A blank line at the end makes the whole file fail`. Under
    **Links**, choose **Is against** and type `4`.
-3. ```powershell
-   $blank = 14                                 # the number in the issue's address
-   Set-Criteria $blank 'A file with a blank line at the end is read as if the line were not there'
-   Move-WorkItem $blank Clarify
-   ```
-
-4. As in part 4, reload the issue's page, tick yourself, and choose **Request
-   clarification**. Then approve it without a form, with **No change needed**:
+3. Write what must hold:
 
    ```powershell
-   Start-Process "http://localhost:5010/projects/$project/items/$blank/rounds/1/proposal"
+   $blank = 14                                 # the number in the issue's address
+   Set-Criteria $blank 'A file with a blank line at the end is read as if the line were not there'
    ```
 
-5. ```powershell
-   Move-WorkItem $blank Develop
-   ```
+4. Reload the issue's page. It is in Backlog and has a criterion now, so choose
+   **Approve**.
+5. An approved item can go from Backlog straight to Develop, with a reason:
 
-> **This is not the fast track.** An issue whose acceptance criteria are approved
-> can go from Backlog straight to Develop, with a reason. But Tracker can approve
-> an item only in a Clarify round, so nothing in Backlog is ever approved. A
-> round without a form is the shortest way there is today.
+   ```powershell
+   Move-WorkItem $blank Develop 'The bug is clear, and so is what must hold'
+   ```
 
 ### One session for both (6 minutes)
 

@@ -52,7 +52,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
             new(10, "Ann", "ann@example.test", [ProjectRole.PM]),
             new(11, "Bob", "bob@example.test", [ProjectRole.Developer])
         });
-        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.PM]));
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.PM], [ProjectRole.PM], false));
         _api.Answer("POST " + Comments, new AddedCommentDto(5));
     }
 
@@ -344,7 +344,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     [InlineData(ProjectRole.Developer, 0)]
     public void ARoundThatDabblerOpenedInDevelop_LinksToItsReview_ForAPmOrBa(ProjectRole role, int links)
     {
-        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [role]));
+        ActAs(role);
         _rounds.Add(OpenRound(1));
 
         var page = RenderPage(Requirement with { Stage = WorkItemStage.Develop });
@@ -375,7 +375,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     [Fact]
     public void ADeveloper_SeesTheRounds_ButCannotOpenOne()
     {
-        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.Developer]));
+        ActAs(ProjectRole.Developer);
         _rounds.Add(OpenRound(1));
         _rounds.Add(OpenRound(2) with { Recipients = [new("Bob", Morning, Morning)] });
 
@@ -384,6 +384,70 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         Assert.Equal(2, page.FindAll("[data-testid=rounds] > li").Count);
         Assert.Empty(page.FindAll(
             "[data-testid=request-clarification], [data-testid=review], [data-testid=proposal]"));
+    }
+
+    [Fact]
+    public void ADeveloperWhoServesAsPm_CanOpenARound()
+    {
+        _api.Answer("GET api/projects/7", new ProjectDto(
+            7, "Website", false, [ProjectRole.Developer], [ProjectRole.PM, ProjectRole.Developer], true));
+
+        Assert.Single(RenderPage(Requirement).FindAll("[data-testid=request-clarification]"));
+    }
+
+    [Theory]
+    [InlineData(ProjectRole.PM)]
+    [InlineData(ProjectRole.BA)]
+    public async Task Approve_InBacklog_SendsTheRowVersion_AndThenSaysThatItIsApproved(ProjectRole actingRole)
+    {
+        ActAs(actingRole);
+        var item = Requirement with { Stage = WorkItemStage.Backlog };
+        var page = RenderPage(item);
+        _api.Answer("POST api/projects/7/items/12/approve", item with { IsApproved = true });
+        Answer(item with { IsApproved = true });
+
+        await Button(page, "Approve").ClickAsync(new());
+
+        Assert.Equal("POST api/projects/7/items/12/approve {\"rowVersion\":4}", Assert.Single(Changes));
+        Assert.Contains("Revision 2 is approved", Text(page, "approval"));
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Approve");
+    }
+
+    [Fact]
+    public async Task Approve_WhenRefused_ShowsTheReason_AndKeepsTheItem()
+    {
+        _api.Refuse("POST api/projects/7/items/12/approve", HttpStatusCode.Conflict, new { detail = "It was changed." });
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Backlog });
+
+        await Button(page, "Approve").ClickAsync(new());
+
+        Assert.Equal("It was changed.", Text(page, "approval-error"));
+        Assert.Equal("REQ-12 Export", page.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public void WithoutACriterion_ThePageSaysWhatApprovalNeeds()
+    {
+        var page = RenderPage(Requirement with
+        {
+            Stage = WorkItemStage.Backlog,
+            CurrentRevision = Requirement.CurrentRevision with { AcceptanceCriteria = [] }
+        });
+
+        Assert.Contains("no acceptance criterion yet", Text(page, "approval"));
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Approve");
+    }
+
+    [Theory]
+    [InlineData(WorkItemStage.Clarify, WorkItemType.Issue, ProjectRole.PM)]
+    [InlineData(WorkItemStage.Backlog, WorkItemType.Task, ProjectRole.PM)]
+    [InlineData(WorkItemStage.Backlog, WorkItemType.Issue, ProjectRole.Developer)]
+    public void Approval_IsOffered_OnlyInBacklog_NotForATask_AndToAPmOrBa(
+        WorkItemStage stage, WorkItemType type, ProjectRole actingRole)
+    {
+        ActAs(actingRole);
+
+        Assert.Empty(RenderPage(Requirement with { Stage = stage, Type = type }).FindAll("[data-testid=approval]"));
     }
 
     [Fact]
@@ -588,6 +652,9 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         Assert.Contains("not found", Text(page, "error"));
         Assert.Empty(page.FindAll("h1"));
     }
+
+    private void ActAs(ProjectRole role) =>
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [role], [role], false));
 
     private IRenderedComponent<ItemPage> RenderPage(WorkItemDto item, params TimelineEntryDto[] timeline)
     {

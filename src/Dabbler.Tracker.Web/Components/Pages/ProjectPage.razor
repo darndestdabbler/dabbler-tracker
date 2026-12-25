@@ -54,6 +54,12 @@
     }
 
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Members</MudText>
+    @if (_project.DevelopersServeAsPm)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-2" data-testid="developers-serve-as-pm">
+            This project has no PM, so each developer serves as one, until someone here is made PM.
+        </MudAlert>
+    }
     <MudSimpleTable Class="mb-4" data-testid="members">
         <thead>
             <tr>
@@ -138,7 +144,7 @@ else if (_error is null)
     private string _newEmail = "";
     private readonly HashSet<ProjectRole> _newRoles = [];
 
-    private bool IsPm => _project!.MyRoles.Contains(ProjectRole.PM);
+    private bool IsPm => _project!.MyActingRoles.Contains(ProjectRole.PM);
 
     private string ProjectUrl => $"{ApiRoutes.Projects}/{ProjectId}";
 

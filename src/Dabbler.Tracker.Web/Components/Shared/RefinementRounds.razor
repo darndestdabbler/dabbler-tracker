@@ -127,7 +127,7 @@
             if (InClarify || _rounds.Rounds.Count > 0)
             {
                 var project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
-                _isPmOrBa = project.MyRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+                _isPmOrBa = project.MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
                 if (InClarify && _isPmOrBa)
                 {
                     _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");

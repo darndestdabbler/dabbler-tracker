@@ -16,7 +16,7 @@ public sealed class TrackerApiClientTests
     [Fact]
     public async Task GetAsync_ReadsTheAnswer()
     {
-        _api.Answer("GET api/projects/7", new ProjectDto(7, "Seven", false, [ProjectRole.EndUser]));
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Seven", false, [ProjectRole.EndUser], [ProjectRole.EndUser], false));
 
         var project = await _client.GetAsync<ProjectDto>("api/projects/7");
 
@@ -27,7 +27,7 @@ public sealed class TrackerApiClientTests
     [Fact]
     public async Task SendAsync_SendsTheBody_AndReadsTheAnswer()
     {
-        _api.Answer("POST api/projects", new ProjectDto(8, "Eight", false, [ProjectRole.PM]));
+        _api.Answer("POST api/projects", new ProjectDto(8, "Eight", false, [ProjectRole.PM], [ProjectRole.PM], false));
 
         var project = await _client.SendAsync<ProjectDto>(
             HttpMethod.Post, "api/projects", new ProjectNameRequest("Eight"));

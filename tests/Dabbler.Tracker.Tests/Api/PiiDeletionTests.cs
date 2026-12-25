@@ -22,13 +22,7 @@ public sealed class PiiDeletionTests : IDisposable
 
     private readonly TrackerApiFactory _api = new();
 
-    public PiiDeletionTests() => _api.Security(security =>
-    {
-        var role = security.AppRoles.SingleOrDefault(r => r.Name == BakedInRoles.SystemAdmin)
-            ?? security.Add(new AppRole { Name = BakedInRoles.SystemAdmin, Description = "All" }).Entity;
-        security.Add(new AppUserRole { UserId = Admin, Role = role });
-        return security.SaveChanges();
-    });
+    public PiiDeletionTests() => _api.MakeSystemAdmin(Admin);
 
     public void Dispose() => _api.Dispose();
 

@@ -189,9 +189,9 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.Edit(
+            (item, roles) => RefuseUnlessEditor(item, roles) ?? Invalid(item.Edit(
                 ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
-                member.UserId,
+                User.UserId(),
                 DateTime.UtcNow)),
             ct);
 
@@ -203,7 +203,19 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnlessEditor(item, member) ?? Invalid(item.SetTags(request.Tags)),
+            (item, roles) => RefuseUnlessEditor(item, roles) ?? Invalid(item.SetTags(request.Tags)),
+            ct);
+
+    /// <summary>Approves the current revision of a requirement or an issue in Backlog.</summary>
+    [HttpPost("{number:int}/approve")]
+    public Task<ActionResult<WorkItemDto>> Approve(
+        int projectId, int number, ApproveWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, roles) => RefuseUnless(roles, PmOrBa)
+                ?? NotNow(item.ApproveInBacklog(User.UserId(), DateTime.UtcNow)),
             ct);
 
     /// <summary>
@@ -224,14 +236,14 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) =>
+            (item, roles) =>
             {
                 var now = DateTime.UtcNow;
-                var refusal = RefuseUnless(member, Pipeline.RolesFor(item.Type, item.Stage, to))
-                    ?? NotNow(item.Transition(to, resolution, request.Reason, member.UserId, now, evidence));
+                var refusal = RefuseUnless(roles, Pipeline.RolesFor(item.Type, item.Stage, to))
+                    ?? NotNow(item.Transition(to, resolution, request.Reason, User.UserId(), now, evidence));
                 if (refusal is null)
                 {
-                    changed.ForEach(requirement => requirement.MakeVerificationStale(item, member.UserId, now));
+                    changed.ForEach(requirement => requirement.MakeVerificationStale(item, User.UserId(), now));
                 }
 
                 return refusal;
@@ -247,8 +259,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, PmBaOrDeveloper)
-                ?? NotNow(item.Block(request.Reason, member.UserId, DateTime.UtcNow)),
+            (item, roles) => RefuseUnless(roles, PmBaOrDeveloper)
+                ?? NotNow(item.Block(request.Reason, User.UserId(), DateTime.UtcNow)),
             ct);
 
     [HttpPost("{number:int}/unblock")]
@@ -258,8 +270,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, PmBaOrDeveloper)
-                ?? NotNow(item.Unblock(request.Reason, member.UserId, DateTime.UtcNow)),
+            (item, roles) => RefuseUnless(roles, PmBaOrDeveloper)
+                ?? NotNow(item.Unblock(request.Reason, User.UserId(), DateTime.UtcNow)),
             ct);
 
     /// <summary>Parks the item: it keeps its stage until it is resumed.</summary>
@@ -270,8 +282,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, PmOrBa)
-                ?? NotNow(item.Defer(request.Reason, member.UserId, DateTime.UtcNow)),
+            (item, roles) => RefuseUnless(roles, PmOrBa)
+                ?? NotNow(item.Defer(request.Reason, User.UserId(), DateTime.UtcNow)),
             ct);
 
     [HttpPost("{number:int}/resume")]
@@ -281,8 +293,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, PmOrBa)
-                ?? NotNow(item.Resume(request.Reason, member.UserId, DateTime.UtcNow)),
+            (item, roles) => RefuseUnless(roles, PmOrBa)
+                ?? NotNow(item.Resume(request.Reason, User.UserId(), DateTime.UtcNow)),
             ct);
 
     /// <summary>Verifies an inferred requirement as it is.</summary>
@@ -293,7 +305,7 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, PmOrBa) ?? NotNow(item.Confirm(member.UserId, DateTime.UtcNow)),
+            (item, roles) => RefuseUnless(roles, PmOrBa) ?? NotNow(item.Confirm(User.UserId(), DateTime.UtcNow)),
             ct);
 
     /// <summary>Saves an inferred requirement's next revision, and verifies that one.</summary>
@@ -304,11 +316,11 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) => RefuseUnless(member, PmOrBa)
+            (item, roles) => RefuseUnless(roles, PmOrBa)
                 ?? NotNow(item.ReasonToRefuseVerification)
                 ?? Invalid(item.Correct(
                     ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
-                    member.UserId,
+                    User.UserId(),
                     DateTime.UtcNow)),
             ct);
 
@@ -333,16 +345,16 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             projectId,
             number,
             request.RowVersion,
-            (item, member) =>
+            (item, roles) =>
             {
-                if (RefuseUnless(member, PmOrBa) is { } refusal)
+                if (RefuseUnless(roles, PmOrBa) is { } refusal)
                 {
                     return refusal;
                 }
 
                 requirement = item;
                 issue = item.MarkNotIntended(
-                    project!, place.Number, place.PriorityRank, member.UserId, now, out var error);
+                    project!, place.Number, place.PriorityRank, User.UserId(), now, out var error);
                 if (issue is not null)
                 {
                     db.Add(issue);
@@ -424,16 +436,16 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         where source.ProjectId == projectId && source.Number == number && link.Type == ItemLinkType.Changes
         select target).ToListAsync(ct);
 
-    /// <summary>Makes the change, which returns its refusal, or null when it was made.</summary>
+    /// <summary>Makes the change, which gets the roles the caller acts in. It returns its refusal, or null when it was made.</summary>
     private async Task<ActionResult<WorkItemDto>> ChangeAsync(
         int projectId,
         int number,
         int rowVersion,
-        Func<WorkItem, ProjectMember, ActionResult?> change,
+        Func<WorkItem, IReadOnlyList<ProjectRole>, ActionResult?> change,
         CancellationToken ct)
     {
-        var membership = await db.FindMembershipAsync(projectId, User, ct);
-        if (membership is null || await FindAsync(projectId, number, ct) is not { } item)
+        var roles = await db.FindActingRolesAsync(projectId, User, ct);
+        if (roles is null || await FindAsync(projectId, number, ct) is not { } item)
         {
             return NotFound();
         }
@@ -443,7 +455,7 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             return ChangedElsewhere();
         }
 
-        if (change(item, membership) is { } refusal)
+        if (change(item, roles) is { } refusal)
         {
             return refusal;
         }
@@ -466,15 +478,15 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         db.WorkItems.Include(i => i.Revisions)
             .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
 
-    private ObjectResult? RefuseUnlessEditor(WorkItem item, ProjectMember member) =>
-        item.ReporterUserId == member.UserId || member.Roles.Intersect(PmOrBa).Any()
+    private ObjectResult? RefuseUnlessEditor(WorkItem item, IReadOnlyList<ProjectRole> roles) =>
+        item.ReporterUserId == User.UserId() || roles.Intersect(PmOrBa).Any()
             ? null
             : Problem(
                 "Only a PM or BA of the project, or the person who reported the item, can do this.",
                 statusCode: StatusCodes.Status403Forbidden);
 
-    private ObjectResult? RefuseUnless(ProjectMember member, IReadOnlyList<ProjectRole> allowed) =>
-        member.Roles.Intersect(allowed).Any()
+    private ObjectResult? RefuseUnless(IReadOnlyList<ProjectRole> roles, IReadOnlyList<ProjectRole> allowed) =>
+        roles.Intersect(allowed).Any()
             ? null
             : Problem(
                 $"Only a member of the project with one of these roles can do this: {string.Join(", ", allowed)}.",
@@ -543,7 +555,8 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             verification,
             item.Origin == RequirementOrigin.Inferred
                 ? item.Evidence.Select(e => new RequirementEvidenceDto(e.SourcePath, e.Note)).ToList()
-                : null);
+                : null,
+            item.ApprovedRevisionNumber == item.CurrentRevisionNumber);
     }
 
     private static SharedRequirementOrigin? ToShared(RequirementOrigin? origin) =>

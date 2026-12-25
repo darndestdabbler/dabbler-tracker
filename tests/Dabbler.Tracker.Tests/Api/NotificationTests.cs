@@ -91,6 +91,29 @@ public sealed class NotificationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WithoutAPm_TheDevelopersAreMailedWhatAPmIs()
+    {
+        _api.StaffProjectA(
+            (TrackerApiFactory.Pm, ProjectRole.Developer),
+            (TrackerApiFactory.Developer, ProjectRole.EndUser),
+            (TrackerApiFactory.NotOnTheProject, ProjectRole.BA));
+
+        await RaiseAsync("Which rows?");
+
+        Assert.Equal([Pm, Ba], Mailed);
+    }
+
+    [Fact]
+    public async Task TheOnlyDeveloper_IsMailed()
+    {
+        _api.StaffProjectA((TrackerApiFactory.Pm, ProjectRole.Developer));
+
+        await RaiseAsync("Which rows?");
+
+        Assert.Equal([Pm], Mailed);
+    }
+
+    [Fact]
     public async Task AMailThatFails_UndoesNothing_AndTheOthersAreMailed()
     {
         _api.Notifications.Failing.Add(Pm);

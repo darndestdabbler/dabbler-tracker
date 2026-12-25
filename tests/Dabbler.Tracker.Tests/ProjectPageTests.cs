@@ -68,6 +68,26 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void ADeveloperWhoServesAsPm_ManagesTheProject_AndThePageSaysWhy()
+    {
+        Assert.Empty(RenderPage().FindAll("[data-testid=developers-serve-as-pm]"));
+        _api.Answer($"GET {Project}", new ProjectDto(
+            7, "Website", false, [ProjectRole.Developer], [ProjectRole.PM, ProjectRole.Developer], true));
+        _api.Answer($"GET {Members}", new List<ProjectMemberDto>
+        {
+            new(11, "Dev", "dev@example.test", [ProjectRole.Developer])
+        });
+
+        var page = RenderPage();
+
+        Assert.Contains("no PM", page.Find("[data-testid=developers-serve-as-pm]").TextContent);
+        Assert.False(Box(page, "Dev: PM").HasAttribute("checked"));
+        Assert.False(Box(page, "Dev: PM").HasAttribute("disabled"));
+        Assert.Single(page.FindAll("[data-testid=rename]"));
+        Assert.Single(page.FindAll("[data-testid=api-tokens]"));
+    }
+
+    [Fact]
     public void AProjectTheApiRefuses_ShowsOnlyTheReason()
     {
         _api.Answer($"GET {Project}", status: HttpStatusCode.NotFound);
@@ -110,7 +130,7 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
     [Fact]
     public void AnArchivedProject_IsMarked_AndCannotBeArchivedAgain()
     {
-        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", true, [ProjectRole.PM]));
+        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", true, [ProjectRole.PM], [ProjectRole.PM], false));
 
         var page = RenderPage();
 
@@ -162,7 +182,7 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
     [Fact]
     public async Task UntickingARole_WhenRefused_ShowsTheReason_AndTicksItAgain()
     {
-        _api.Refuse($"PUT {Members}/10", HttpStatusCode.Conflict, new { detail = "A project needs at least one PM." });
+        _api.Refuse($"PUT {Members}/10", HttpStatusCode.Conflict, new { detail = "A project needs at least one PM or developer." });
         var page = RenderPage();
 
         await Box(page, "Ann: PM").ChangeAsync(false);
@@ -189,7 +209,7 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
     }
 
     private void ShowProjectTo(ProjectRole role) =>
-        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", false, [role]));
+        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", false, [role], [role], false));
 
     private IRenderedComponent<ProjectPage> RenderPage() =>
         Render<ProjectPage>(parameters => parameters.Add(p => p.ProjectId, 7));

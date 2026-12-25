@@ -98,6 +98,15 @@ public sealed class BaselinePageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void ADeveloperWhoServesAsPm_Verifies()
+    {
+        _api.Answer("GET api/projects/7", new ProjectDto(
+            7, "Website", false, [ProjectRole.Developer], [ProjectRole.PM, ProjectRole.Developer], true));
+
+        Assert.NotEmpty(RenderPage().FindAll("[data-testid=requirement] button"));
+    }
+
+    [Fact]
     public async Task Confirm_VerifiesTheRequirement_AndMovesItToItsTab()
     {
         _api.Answer($"POST {Items}/1/confirm", Item(1, RequirementVerification.Verified));
@@ -212,7 +221,7 @@ public sealed class BaselinePageTests : BunitContext, IAsyncLifetime
     }
 
     private void ShowProjectTo(ProjectRole role) =>
-        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [role]));
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [role], [role], false));
 
     private IRenderedComponent<BaselinePage> RenderPage() =>
         Render<BaselinePage>(parameters => parameters.Add(p => p.ProjectId, 7));

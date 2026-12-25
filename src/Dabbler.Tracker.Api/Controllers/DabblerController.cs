@@ -173,7 +173,8 @@ public class DabblerController(
 
     /// <summary>
     /// Whom the form asks: the person who reported the item, or the project's
-    /// PMs and BAs when that person is not on the project any more.
+    /// PMs and BAs, or the developers who serve as PM, when that person is not
+    /// on the project any more.
     /// </summary>
     private async Task<List<int>> FindRecipientsAsync(WorkItem item, CancellationToken ct)
     {
@@ -183,7 +184,7 @@ public class DabblerController(
             .ToListAsync(ct);
         return members.Any(m => m.UserId == item.ReporterUserId)
             ? [item.ReporterUserId]
-            : members.Where(m => m.Roles.Contains(ProjectRole.PM) || m.Roles.Contains(ProjectRole.BA))
+            : members.Where(m => m.ActingRoles(members).Any(role => role is ProjectRole.PM or ProjectRole.BA))
                 .Select(m => m.UserId)
                 .ToList();
     }

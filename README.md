@@ -115,6 +115,24 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 3. Click **Send sign-in link**
 4. Open Mailpit at <http://localhost:8025>, find the email, and click the link
 
+## Who runs a project
+
+Whoever creates a project starts as its PM, adds its members, and gives each of them one or more roles: PM, BA, End user and Developer. No project needs a PM or a BA. While a project has no PM, each of its developers serves as one: they may do all that a PM or a BA may, with their own work too, and are mailed what a PM is mailed. The project page says when that is so. Once someone is made PM, a developer has only a developer's rights again. A creator who wants no PM gives themselves the Developer role, and then takes their PM role away. A project always keeps a PM or a developer: the last one cannot be taken off it.
+
+Wherever this README says what a PM or a BA does, a developer who serves as PM can do it too.
+
+### When a PM is away or has left
+
+A PM who is ill or has left still counts as the project's PM, so its developers do not take over by themselves. If the project has another PM, that one carries on. If not, a SystemAdmin steps in:
+
+1. On the **Projects** page, a SystemAdmin also sees the projects of their active organization that they are not a PM of. Choose **Step in as PM** for the project, and confirm.
+2. They are now a PM like any other, and keep any other roles they had there. On the project's page they can make someone else PM, and take the absent one off the project.
+3. When that is done, they can leave the project again.
+
+Until they step in, a SystemAdmin has no more rights on a project than anyone else.
+
+**Have two people who are SystemAdmin**, so that this does not hang on one person either. Only the seeded admin is one at first. No page of Tracker gives the role yet: it is a row in Dabbler.Security's `AppUserRoles` table, for the person's `UserId` and the `RoleId` of `SystemAdmin`, without an `OrganizationMembershipId`. The person also has to be in the organization whose projects they step in on.
+
 ## Business database migrations
 
 Tracker's own tables (projects, members, API tokens, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
@@ -159,7 +177,9 @@ Once someone has answered a round, a PM or BA opens it from the item page. Claud
 
 An item goes from Clarify to Develop only when every form of its undecided rounds is submitted, and its current revision is approved and has at least one acceptance criterion. An edit after the approval needs a new approval.
 
-The actions are at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}`: `GET` and `POST` on `/proposal`, and `POST` on `/approve` and `/no-change-needed`. `POST /proposal` needs the same key as drafting; `/no-change-needed` does not.
+A requirement or an issue that is clear needs no round. While it is in Backlog and has an acceptance criterion, a PM or BA chooses **Approve** on its page, or sends `POST api/projects/{projectId}/items/{number}/approve` with `{"rowVersion": 3}`. It can then take the fast track, from Backlog straight to Develop, with a reason.
+
+The actions of a round are at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}`: `GET` and `POST` on `/proposal`, and `POST` on `/approve` and `/no-change-needed`. `POST /proposal` needs the same key as drafting; `/no-change-needed` does not.
 
 ### The key, and what is sent
 
@@ -361,7 +381,7 @@ The Api mails people what they need to act on, through the SMTP server of `Dabbl
 
 | What happened | Who is mailed |
 |---------------|---------------|
-| A dabbler session raised a clarification request | the project's PMs and BAs, with the question and a link to the draft form |
+| A dabbler session raised a clarification request | the project's PMs and BAs, or its BAs and developers when it has no PM, with the question and a link to the draft form |
 | Someone was asked to fill in a form | that person, with their own link to it |
 | A sign-off sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who signed off, with what was found |
 
@@ -373,7 +393,7 @@ Only people who are still active and on the project are mailed. A mail that cann
 
 - **Overwritten:** their name and address in Dabbler.Security, in the tables' history too. They can no longer sign in, and everything they wrote stays, by "Deleted user".
 - **Deleted:** their roles, sign-in codes, external logins and MFA, their form links, and the drafts they never submitted, with the files.
-- **Kept:** submitted forms, with the address they were signed with, because a change would make the signature invalid; and their project memberships. If they were a project's only PM, give someone else the role first.
+- **Kept:** submitted forms, with the address they were signed with, because a change would make the signature invalid; and their project memberships. If they were a project's only PM, give someone else the role first, or have a SystemAdmin [step in](#when-a-pm-is-away-or-has-left).
 
 The Api's database user needs the `ALTER` permission on the Dabbler.Security tables for this, because SQL Server deletes from a history table only while its table keeps no history.
 

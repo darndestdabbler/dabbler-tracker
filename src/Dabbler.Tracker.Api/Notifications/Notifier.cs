@@ -77,13 +77,16 @@ public sealed class Notifier(
         }
     }
 
-    /// <summary>The addresses of the project's members with one of the roles who are still active.</summary>
+    /// <summary>The addresses of the project's members who act in one of the roles and are still active.</summary>
     private async Task<List<string>> FindEmailsAsync(WorkItem item, ProjectRole[] roles, int? exceptUserId)
     {
         var members = await db.ProjectMembers.AsNoTracking()
-            .Where(m => m.ProjectId == item.ProjectId && m.UserId != exceptUserId)
+            .Where(m => m.ProjectId == item.ProjectId)
             .ToListAsync();
-        var userIds = members.Where(m => m.Roles.Intersect(roles).Any()).Select(m => m.UserId).ToList();
+        var userIds = members
+            .Where(m => m.UserId != exceptUserId && m.ActingRoles(members).Intersect(roles).Any())
+            .Select(m => m.UserId)
+            .ToList();
         return await security.AppUsers.AsNoTracking()
             .Where(user => userIds.Contains(user.Id) && user.IsActive && user.DeletedAt == null
                 && user.OrganizationMemberships.Any(m =>

@@ -33,7 +33,20 @@ public static class ProjectMembershipExtensions
     }
 
     /// <summary>
-    /// Null when the caller is a PM of the project. Otherwise the refusal:
+    /// The roles the caller acts in on the project, as
+    /// <see cref="ProjectMember.ActingRoles"/> has them; null when
+    /// <see cref="FindMembershipAsync"/> finds no membership.
+    /// </summary>
+    public static async Task<IReadOnlyList<ProjectRole>?> FindActingRolesAsync(
+        this TrackerDbContext db, int projectId, ClaimsPrincipal user, CancellationToken ct)
+    {
+        var userId = user.UserId();
+        var members = await db.ProjectMembers.AsNoTracking().Where(m => m.ProjectId == projectId).ToListAsync(ct);
+        return members.SingleOrDefault(m => m.UserId == userId)?.ActingRoles(members);
+    }
+
+    /// <summary>
+    /// Null when the caller acts as a PM of the project. Otherwise the refusal:
     /// 404 for someone who is not on the project, so that its existence does
     /// not leak, and 403 for a member without the role.
     /// </summary>
@@ -66,13 +79,13 @@ public static class ProjectMembershipExtensions
         string refusal,
         CancellationToken ct)
     {
-        var membership = await db.FindMembershipAsync(projectId, controller.User, ct);
-        if (membership is null)
+        var roles = await db.FindActingRolesAsync(projectId, controller.User, ct);
+        if (roles is null)
         {
             return controller.NotFound();
         }
 
-        return membership.Roles.Intersect(allowed).Any()
+        return roles.Intersect(allowed).Any()
             ? null
             : controller.Problem(refusal, statusCode: StatusCodes.Status403Forbidden);
     }

@@ -170,7 +170,7 @@ and every one of the twelve still has a clear home:
 
 | Brief entity | Becomes |
 |---|---|
-| Role | `ProjectRole` values: PM, BA, EndUser, Developer. System administration uses Dabbler.Security's baked-in roles (`SystemAdmin`, `UserAdmin`). See Q7. |
+| Role | `ProjectRole` values: PM, BA, EndUser, Developer. System administration uses Dabbler.Security's baked-in roles (`SystemAdmin`, `UserAdmin`). See Q7. No project needs a PM or a BA: see below the table. |
 | User | The Dabbler.Security user, referenced by id. |
 | Project | `Project`, plus `ProjectMember` (User, Project, Roles[]). Roles belong to the membership, so a person can be a Developer on one project and an EndUser on another. |
 | RequirementSubmission, IssueSubmission | A `WorkItem` with `Type` = Requirement or Issue, its first `WorkItemRevision`, and, when the item came in through an intake form, that `FormResponse`. |
@@ -178,6 +178,16 @@ and every one of the twelve still has a clear home:
 | IssueForm, FeedbackForm | `FormDefinition` + `FormVersion`, with `Purpose` = Intake, Clarify or Verify. |
 | FeedbackSubmission | `FormResponse`, with `Purpose` = Verify. |
 | RequirementRefinement, IssueRefinement, FeedbackRefinement | `RefinementRound`, with `Kind` = Clarify or Verify. |
+
+**No project needs a PM or a BA**, because not every team can afford
+one. On a project that has no PM, each Developer serves as one: they may
+do all that a PM or a BA may, their own work included, and are mailed
+what a PM is mailed. Once the project has a PM, a Developer has only a
+Developer's rights again. The stored roles do not change. A project
+always keeps a PM or a Developer. When its PM is ill or has left, a
+SystemAdmin of its organization can make themselves a PM of it, and is
+then one like any other; until then, being SystemAdmin gives no rights
+on a project.
 
 ### 5.1 Core entities
 
@@ -245,7 +255,7 @@ offers full CRUD only where it is safe (projects, members, comments,
 draft items), and **workflow actions** everywhere else: *create item*,
 *request clarification*, *submit response*, *approve revision*,
 *transition item*, *record development run*, *record deployment*,
-*sign off*. A submitted response, an approved revision and the history
+*sign off*, *step in as PM*. A submitted response, an approved revision and the history
 can never be edited or deleted through the API; PII deletion is a
 dedicated action, ported from form-portal's existing one.
 
@@ -254,7 +264,8 @@ dedicated action, ported from form-portal's existing one.
 ## 6. Pipeline
 
 One fixed set of stages for both requirements and issues, as the brief
-asks, with explicit ways out:
+asks, with explicit ways out. Where this section says a PM or BA, a Developer
+who serves as PM (§5.0) may do it too:
 
 **Backlog → Clarify → Develop → Verify → Deploy → Done**, plus
 **Closed** with a resolution of Rejected, Won't do, Duplicate, Cannot
@@ -281,12 +292,14 @@ does, and closes when a PM or BA says it should not.
 - **Fast track**: an item whose current revision already has approved
   acceptance criteria may go Backlog → Develop, with the reason
   recorded. A clear bug with repro steps should not be forced through a
-  form.
+  form. A PM or BA approves such an item while it is in Backlog, once it
+  has an acceptance criterion.
 - **Tasks** take the stages Backlog → Develop → Done only.
 
 | Move | Gate |
 |---|---|
 | Backlog → Clarify | A PM or BA prioritizes it. |
+| Backlog → Develop | The fast track: the current revision has at least one acceptance criterion and is approved, and a PM or BA gives the reason. |
 | Clarify → Develop | No required assignment still open; every `requiresHumanReview` value confirmed; the current revision approved by a PM or BA and has at least one acceptance criterion. |
 | Develop → Verify | At least one linked development run that passed dabbler's checks and review, with commits recorded, and a Deployment to a test environment. |
 | Verify → Deploy | Required testing forms signed off against that Deployment; every failed criterion either sent back to Develop or split into a linked Issue. |

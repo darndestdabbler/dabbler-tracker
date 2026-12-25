@@ -18,4 +18,20 @@ public class ProjectMember
     public int UserId { get; set; }
 
     public List<ProjectRole> Roles { get; set; } = [];
+
+    /// <summary>
+    /// Whether the project's developers serve as PM, because it has none. Not
+    /// every team can afford one.
+    /// </summary>
+    public static bool DevelopersServeAsPm(IEnumerable<ProjectMember> projectMembers) =>
+        !projectMembers.Any(m => m.Roles.Contains(ProjectRole.PM));
+
+    /// <summary>
+    /// The roles that decide what the member may do and is told: their own, and
+    /// PM for a developer who serves as one.
+    /// </summary>
+    public IReadOnlyList<ProjectRole> ActingRoles(IEnumerable<ProjectMember> projectMembers) =>
+        Roles.Contains(ProjectRole.Developer) && DevelopersServeAsPm(projectMembers)
+            ? [ProjectRole.PM, .. Roles]
+            : Roles;
 }
