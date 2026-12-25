@@ -1,0 +1,167 @@
+@* What happened to a work item and what was said about it, first to last, and the form to say more. *@
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="timeline-error">@_error</MudAlert>
+}
+
+<ol class="timeline" data-testid="timeline">
+    @foreach (var entry in Entries)
+    {
+        <li @key="entry.Comment?.Id" id="@(entry.Comment is null ? null : Anchor(entry.Comment.Id))">
+            <MudPaper Class="pa-3" Outlined="@(entry.Comment is null)" Elevation="@(entry.Comment is null ? 0 : 1)">
+                <div class="timeline-head">
+                    <MudChip T="string" Size="Size.Small" Color="@ColorOf(entry.Kind)" Variant="Variant.Outlined"
+                             data-testid="kind">@entry.Kind</MudChip>
+                    <strong data-testid="who">@entry.UserName</strong>
+                    <span data-testid="when">@Format(entry.AtUtc)</span>
+                    @if (About(entry) is { } about)
+                    {
+                        <span data-testid="about">@about</span>
+                    }
+                    @if (entry.Comment?.ReplyToCommentId is { } question)
+                    {
+                        <MudLink Href="@($"/projects/{ProjectId}/items/{Number}#{Anchor(question)}")"
+                                 data-testid="replies-to">In reply to a question</MudLink>
+                    }
+                </div>
+                @if (entry.Comment is { } edited && edited.Id == _editedId)
+                {
+                    <form @onsubmit="SaveAsync" data-testid="edit-form">
+                        <MudTextField @bind-Value="_editedText" Label="Comment" Lines="4" MaxLength="10000" Immediate="true"
+                                      InputId="edited-comment" Disabled="_busy" Class="mb-2" />
+                        <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Color="Color.Primary"
+                                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_editedText))">Save</MudButton>
+                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => _editedId = null)">Cancel</MudButton>
+                    </form>
+                }
+                else if (entry.Comment is { } comment)
+                {
+                    <div data-testid="text">
+                        <MarkdownRenderer Content="@comment.Text" Title="@($"{entry.Kind} by {entry.UserName}")" />
+                    </div>
+                    @if (comment.Attachments.Count > 0)
+                    {
+                        <AttachmentList ProjectId="ProjectId" Number="Number" Attachments="comment.Attachments" />
+                    }
+                    @if (entry.Kind == TimelineEntryKind.Question)
+                    {
+                        <MudButton Size="Size.Small" Color="Color.Primary" Disabled="_busy"
+                                   OnClick="@(() => ReplyToAsync(entry))">Reply</MudButton>
+                    }
+                    @if (comment.CanChange)
+                    {
+                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => Edit(comment))">Edit</MudButton>
+                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DeleteAsync(comment))">Delete</MudButton>
+                    }
+                }
+                else if (entry.Reason is not null)
+                {
+                    <div class="item-title" data-testid="text">@entry.Reason</div>
+                }
+            </MudPaper>
+        </li>
+    }
+</ol>
+
+<CommentForm @ref="_form" ProjectId="ProjectId" Number="Number" Question="_question"
+             OnReplyCancelled="@(() => _question = null)" OnAdded="AddedAsync" />
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<TimelineEntryDto> Entries { get; set; } = [];
+
+    /// <summary>After a change, for the page to read the entries again.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private CommentForm? _form;
+
+    // The question that the form replies to, and the comment that is being edited.
+    private TimelineEntryDto? _question;
+    private int? _editedId;
+    private string _editedText = "";
+    private string? _error;
+    private bool _busy;
+
+    private Task ReplyToAsync(TimelineEntryDto question)
+    {
+        _question = question;
+        return _form!.FocusAsync();
+    }
+
+    private Task AddedAsync()
+    {
+        _question = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private void Edit(CommentDto comment) => (_editedId, _editedText) = (comment.Id, comment.Text);
+
+    private async Task SaveAsync()
+    {
+        if (await SendAsync(HttpMethod.Put, _editedId!.Value, new EditCommentRequest(_editedText)))
+        {
+            _editedId = null;
+        }
+    }
+
+    private async Task DeleteAsync(CommentDto comment)
+    {
+        if (await Dialogs.ShowMessageBoxAsync(
+            "Delete this comment?", "Its files are deleted with it.", yesText: "Delete", cancelText: "Cancel") == true)
+        {
+            await SendAsync(HttpMethod.Delete, comment.Id);
+        }
+    }
+
+    /// <summary>Changes a comment and has the entries read again. False when the Api refused.</summary>
+    private async Task<bool> SendAsync(HttpMethod method, int commentId, object? body = null)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.SendAsync(
+                method, $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}/comments/{commentId}", body);
+            await OnChanged.InvokeAsync();
+            return true;
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Anchor(int commentId) => $"comment-{commentId}";
+
+    /// <summary>What there is to say about an entry beside its kind; null when that says it all.</summary>
+    private static string? About(TimelineEntryDto entry) => entry switch
+    {
+        { Kind: TimelineEntryKind.Transitioned } => $"from {entry.FromStage} to {entry.ToStage}",
+        { Kind: TimelineEntryKind.Question, Comment: { } question } =>
+            $"to {question.AddressedToName}, {(question.AnsweredAtUtc is null ? "not answered yet" : "answered")}"
+                + (question.EditedAtUtc is null ? "" : ", edited"),
+        { Comment.EditedAtUtc: not null } => "edited",
+        _ => null
+    };
+
+    private static Color ColorOf(TimelineEntryKind kind) => kind switch
+    {
+        TimelineEntryKind.Comment => Color.Primary,
+        TimelineEntryKind.Question => Color.Warning,
+        TimelineEntryKind.Answer => Color.Success,
+        _ => Color.Default
+    };
+
+    private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
+}

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 013 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 013 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T16:40:37.415Z by dabbler-ai-router 3.46.0 at 0794567358f21cf67afc3e23563e9518a6d66638.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T11:28:32.084-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 13: Drafts, signed submission and the purge job</h3>
+<ol><li>Register.</li><li>Add <code>FormResponse</code> to Domain and map it: <code>DataJson</code> stored as character data, the searchable metadata in its own columns (form id and version, project, item, submitter user and email, status, saved and submitted times, <code>Signature</code>, <code>KeyId</code>), and a migration. Port form-portal's drafts and their purge job. Tests in <code>FormResponseTests.cs</code> and <code>DraftPurgeJobTests.cs</code>.</li><li>Add the Api save-draft and submit actions (submit signs the response and makes it read-only) and wire the renderer host page to them. Tests in <code>FormResponsesControllerTests.cs</code>.</li></ol>
+<p>*Before session 14, html-json-form-app runs its own two sessions (§9 of the solution plan: the optional <code>assignment</code> block and the DOM-free validation core) and tags a release. Those sessions are that repository's, not this one's.*</p>
+<h2>Work Plan</h2>
+<p>Let the person an assignment asks fill its form in: save a draft, come back to it, and submit it once. Domain gains FormResponse, one per assignment, with the answers as character data and the searchable metadata in columns; submitting signs one canonical JSON object holding the answers and that metadata with the signature service ported in session 5, and nothing changes the response afterwards. The Api maps it with a migration. The table keeps no temporal history, unlike the others, because the purge job must really delete an abandoned draft and a submitted response never changes. form-portal's purge job is ported as a daily background job that deletes drafts not saved for a configurable number of days (180 by default). The Api gets save-draft and submit actions for the assignee, refusing a stale or already submitted copy with 409, and the assignment read returns the form definition and the saved answers. Web's assignment page shows the renderer host page wired to those actions, and a receipt once the form is submitted. Server-side validation of the answers and the assignment block are session 14's.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/3a677278e171b4188cc59433bc35185bee35a604"><code>3a677278e171b4188cc59433bc35185bee35a604</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Form response</td><td><p>Add FormResponse to Domain: one person's answer to one assignment, created from the assignment, its form version and form and the submitter's email. Saving a draft replaces the answers; submitting stores them, signs canonical JSON of the answers and the metadata with ISignatureService and records Signature, KeyId and the submitted time. Both refuse, with a reason, answers that are not a JSON object or a response already submitted; submit also refuses answers that cannot be signed. A Verify method says whether the signature still matches. No public setter. Tests in FormResponseTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormResponseTests</code></td><td>yes</td></tr>
+<tr><td>Map form response</td><td><p>Map FormResponse in TrackerDbContext: organization filter, one response per assignment, the status as text, the saved time as the concurrency token so that a draft save racing a submit cannot overwrite it, and no temporal history. Add the AddFormResponses migration. Extend the DbContext fixture and tests, and the README's list of tables.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261223180000_AddFormResponses.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261223180000_AddFormResponses.Designer.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerDbFixture.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Draft purge job</td><td><p>Port form-portal's draft purge as DraftPurgeJob, a hosted service in the Api: a minute after start and then daily, one DELETE removes the drafts of every organization last saved more than Drafts:RetentionDays ago (default 180), and never a submitted response. A failed sweep is logged and tried again the next day. Tests in DraftPurgeJobTests.cs.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/DraftPurgeJob.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/DraftOptions.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/appsettings.json</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DraftPurgeJobTests.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DraftPurgeJobTests</code></td><td>yes</td></tr>
+<tr><td>Save and submit actions</td><td><p>Add FormResponsesController with save-draft and submit actions under the caller's own assignment, while they are on its project; each names the saved time the caller last saw, and a stale or submitted copy is a 409. The assignment read returns the form definition and the saved answers as well. Register the signature service, with its key directory configurable and kept on a volume in the compose stack so that signatures outlive the container. Tests in FormResponsesControllerTests.cs; update the assignment read's tests.</p></td><td><span class="mono">README.md</span><br><span class="mono">docker/docker-compose.app.yml</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/appsettings.json</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Forms/FormContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FormAssignmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FormResponsesControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerApiFactory.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormResponsesControllerTests|FullyQualifiedName~FormAssignmentsControllerTests</code></td><td>yes</td></tr>
+<tr><td>Assignment page</td><td><p>Wire Web's assignment page to the actions: it shows the form in RendererHost with the saved draft, says when a draft is stored, keeps the form on screen with the reason when the Api refuses, and shows a receipt in place of the form once it is submitted. Tests in AssignmentPageTests.cs. Then try it in a browser against the running stack.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs</span></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AssignmentPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:28:32]</span> <span class="muted">run-started</span> session=013 mode=pull</div>
+<div class="line"><span class="at">[16:28:32]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:30:26]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:30:26]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[16:30:26]</span> <span class="muted">plan-accepted</span> steps=[&quot;form-response&quot;,&quot;map-form-response&quot;,&quot;draft-purge-job&quot;,&quot;save-and-submit-actions&quot;,&quot;assignment-page&quot;]</div>
+<div class="line"><span class="at">[16:30:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:30:27]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=form-response</div>
+<div class="line"><span class="at">[16:31:47]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:31:47]</span> <span class="muted">answer-taken</span> seq=2 step=form-response status=done notes=FormResponse: draft until submitted, then signed over one canonical JSON of answers and metadata, and unchangeable</div>
+<div class="line"><span class="at">[16:31:47]</span> <span class="muted">check-started</span> step=form-response argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponseTests&quot;]</div>
+<div class="line"><span class="at">[16:31:52]</span> <span class="muted">check-ended</span> step=form-response argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponseTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:31:53]</span> <span class="muted">report-accepted</span> seq=2 step=form-response files=[] notes=FormResponse: draft until submitted, then signed over one canonical JSON of answers and metadata, and unchangeable</div>
+<div class="line"><span class="at">[16:31:53]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=map-form-response</div>
+<div class="line"><span class="at">[16:33:09]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:33:09]</span> <span class="muted">answer-taken</span> seq=3 step=map-form-response status=done notes=FormResponses mapped with SavedAtUtc as concurrency token and no temporal history; migration also applied to the compose stack's SQL Server</div>
+<div class="line"><span class="at">[16:33:10]</span> <span class="muted">check-started</span> step=map-form-response argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[16:33:18]</span> <span class="muted">check-ended</span> step=map-form-response argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:33:18]</span> <span class="muted">check-started</span> step=map-form-response argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[16:33:22]</span> <span class="muted">check-ended</span> step=map-form-response argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:33:23]</span> <span class="muted">report-accepted</span> seq=3 step=map-form-response files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261223180000_AddFormResponses.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261223180000_AddFormResponses.Designer.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerDbFixture.cs&quot;] notes=FormResponses mapped with SavedAtUtc as concurrency token and no temporal history; migration also applied to the compose stack's SQL Server</div>
+<div class="line"><span class="at">[16:33:23]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=draft-purge-job</div>
+<div class="line"><span class="at">[16:34:00]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:34:00]</span> <span class="muted">answer-taken</span> seq=4 step=draft-purge-job status=done notes=DraftPurgeJob deletes drafts of every organization not saved for Drafts:RetentionDays; submitted responses stay</div>
+<div class="line"><span class="at">[16:34:01]</span> <span class="muted">check-started</span> step=draft-purge-job argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftPurgeJobTests&quot;]</div>
+<div class="line"><span class="at">[16:34:07]</span> <span class="muted">check-ended</span> step=draft-purge-job argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftPurgeJobTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:34:07]</span> <span class="muted">report-accepted</span> seq=4 step=draft-purge-job files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Forms/DraftPurgeJob.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/DraftOptions.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;src/Dabbler.Tracker.Api/appsettings.json&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DraftPurgeJobTests.cs&quot;] notes=DraftPurgeJob deletes drafts of every organization not saved for Drafts:RetentionDays; submitted responses stay</div>
+<div class="line"><span class="at">[16:34:07]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=save-and-submit-actions</div>
+<div class="line"><span class="at">[16:35:25]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:35:25]</span> <span class="muted">answer-taken</span> seq=5 step=save-and-submit-actions status=done notes=Save-draft and submit actions for the assignee, 409 on a stale or submitted copy; signing key kept on a compose volume</div>
+<div class="line"><span class="at">[16:35:26]</span> <span class="muted">check-started</span> step=save-and-submit-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests|FullyQualifiedName~FormAssignmentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[16:35:33]</span> <span class="muted">check-ended</span> step=save-and-submit-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests|FullyQualifiedName~FormAssignmentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:35:34]</span> <span class="muted">report-accepted</span> seq=5 step=save-and-submit-actions files=[&quot;README.md&quot;,&quot;docker/docker-compose.app.yml&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;src/Dabbler.Tracker.Api/appsettings.json&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Forms/FormContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FormAssignmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FormResponsesControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerApiFactory.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs&quot;] notes=Save-draft and submit actions for the assignee, 409 on a stale or submitted copy; signing key kept on a compose volume</div>
+<div class="line"><span class="at">[16:35:34]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=assignment-page</div>
+<div class="line"><span class="at">[16:37:30]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:37:30]</span> <span class="muted">answer-taken</span> seq=6 step=assignment-page status=done notes=Assignment page saves drafts, resumes them and submits; tried in a browser on the rebuilt compose stack, including a stale second window; the stack is up for the e2e suite</div>
+<div class="line"><span class="at">[16:37:31]</span> <span class="muted">check-started</span> step=assignment-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AssignmentPageTests&quot;]</div>
+<div class="line"><span class="at">[16:37:37]</span> <span class="muted">check-ended</span> step=assignment-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AssignmentPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:37:37]</span> <span class="muted">report-accepted</span> seq=6 step=assignment-page files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs&quot;] notes=Assignment page saves drafts, resumes them and submits; tried in a browser on the rebuilt compose stack, including a stale second window; the stack is up for the e2e suite</div>
+<div class="line"><span class="at">[16:37:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:37:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:37:37]</span> <span class="muted">job-started</span> name=verification pid=4396 log=.dabbler/runs/s13/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:39:53]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:39:53]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:39:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:39:53]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[16:39:53]</span> <span class="muted">job-started</span> name=run of record: tracker pid=3180 log=.dabbler/runs/s13/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[16:40:04]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[16:40:04]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[16:40:04]</span> <span class="muted">job-started</span> name=run of record: e2e pid=32756 log=.dabbler/runs/s13/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[16:40:24]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[16:40:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:40:25]</span> <span class="muted">committing</span> subject=Session 13: Drafts, signed submission and the purge job</div>
+<div class="line"><span class="at">[16:40:26]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:40:28]</span> <span class="muted">landed</span> commit=3a677278e171b4188cc59433bc35185bee35a604</div>
+<div class="line"><span class="at">[16:40:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:40:29]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:40:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:40:29]</span> <span class="muted">job-started</span> name=close pid=12468 log=.dabbler/runs/s13/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:40:37]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:40:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:40:37]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>9 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `FormResponse.Verify` (`src/Dabbler.Tracker.Domain/Forms/FormResponse.cs`) does not check `Status == FormResponseStatus.Submitted` (only `SubmittedAtUtc`, `Signature`, and `KeyId` non-null). If a submitted row's `Status` were tampered back to `Draft` in the database, `Verify` would still return `true`. Also, if `DataJson` were tampered to malformed JSON, `JsonDocument.Parse(DataJson)` would throw `JsonException` rather than returning `false`.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `FormResponsesController.StoreAsync` (`src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs`) catches every `DbUpdateException` whenever `isNew` is `true` and returns 409 `SavedElsewhere()`. Any non-unique-constraint database error on first insert (e.g., column length truncation) would be misreported as &quot;saved in another window.&quot;</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `AssignmentPage.Format` (`src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor`) uses `$&quot;{utc:d MMMM yyyy} at {utc:HH:mm} UTC&quot;` with `CultureInfo.CurrentCulture` rather than `CultureInfo.InvariantCulture`, so month names vary by host culture (and `AssignmentPageTests` asserting `&quot;23 December 2026&quot;` would fail under a non-English culture). Also, `StoreAsync` has no in-flight guard against double-clicks; two rapid clicks send the same `LastSavedAtUtc`, so the second returns 409 and replaces the &quot;Draft saved&quot; notice with a refusal alert even though the first succeeded.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit (Test case — `FormResponsesControllerTests`):** Nothing exercises the `catch (DbUpdateException ex) when (isNew || ex is DbUpdateConcurrencyException)` path in `FormResponsesController.StoreAsync`; every 409 test triggers the earlier `response.SavedAtUtc != request.LastSavedAtUtc` check. Proposed case: precondition — a newly assigned form with no response; input — two concurrent `POST api/form-assignments/{id}/response/save-draft` requests with `lastSavedAtUtc: null` (or a test double / interceptor inducing a concurrency conflict on `SaveChangesAsync`); expectation — one returns `200 OK` and the other returns `409 Conflict` with `&quot;another window&quot;`, proving the catch block maps race exceptions rather than returning `500`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit (Test case — SQLite boundary on column max lengths):** Every database test runs against SQLite, which does not enforce `HasMaxLength(100)` on `FormResponse.Signature` or `HasMaxLength(20)` on `FormResponse.KeyId`. Proposed case in `FormResponseTests` (or `FormResponsesControllerTests`): precondition — a response submitted using the real `SignatureService`; input — inspect `response.Signature` and `response.KeyId`; expectation — `response.Signature!.Length &lt;= 100` and `response.KeyId!.Length &lt;= 20`, catching any key-format/algorithm mismatch before hitting SQL Server (where truncation would fail at runtime).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit (Test case — `FormResponseTests`):** `Submit_SignsTheAnswersWithTheMetadata` only tests `WorkItemId = 40`, never `WorkItemId = null` (which is the current value for assignments). Proposed case: precondition — `FormAssignment` with `WorkItemId = null`; input — `response.Submit(Json(Answers), Submitted, _signatures)`; expectation — canonical signed payload contains `&quot;workItemId&quot;:null` and verifies with `_signatures.Verify(...)`. Also, `Verify_AfterAStoredValueWasChanged_IsFalse` does not include `Status` set to `FormResponseStatus.Draft` (which today's `Verify` would return `true` for).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (Test case — `AssignmentPageTests`):** `Submitting_ReplacesTheFormWithTheReceipt` starts from a blank form and never inspects `_api.Requests`, so it does not pin that `OnSubmitted` sends the `LastSavedAtUtc` of a loaded/saved draft or the expected JSON body. Proposed case: precondition — `GET api/form-assignments/5` returns a draft with `SavedAtUtc = Saved`; input — invoke `Host(page).Submitted(Answers)`; expectation — `_api.Requests` contains `POST api/form-assignments/5/response/submit {&quot;data&quot;:...,&quot;lastSavedAtUtc&quot;:&quot;2026-12-23T14:05:00Z&quot;}`. A companion case for a refused `save-draft` followed by a succeeding `save-draft` would pin that `[data-testid=not-stored]` clears and the original `LastSavedAtUtc` is preserved across a refusal.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (Test case — `DraftPurgeJobTests`):** `DraftOptions` `[Range(1, 3650)]` validation via `ValidateOnStart()` is untested. Proposed case: precondition — host configured with `Drafts:RetentionDays = 0` (or `3651`); input — start the host; expectation — startup fails with `OptionsValidationException`.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit (Test case — `TrackerDbContextTests`):** `Find_WithAnotherOrganizationsId_ReturnsNull` checks `Projects`, `ProjectMembers`, and `FormAssignments`, but not `FormResponses`. Adding `Assert.Null(await db.FormResponses.FindAsync(responseInBId))` would align it with the other org-filter assertions added in this diff.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td>241</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>18s</td><td>12</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
