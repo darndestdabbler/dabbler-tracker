@@ -4,6 +4,7 @@ using System.Text;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Middleware;
 using Dabbler.Tracker.Api;
+using Dabbler.Tracker.Api.ApiTokens;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
@@ -12,6 +13,8 @@ using Dabbler.Tracker.Api.Users;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Drafting;
 using Dabbler.Tracker.Shared;
+using Dabbler.Tracker.Shared.Projects;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +38,11 @@ builder.Services.UseJsonFileStore(
     Path.Combine(builder.Environment.ContentRootPath, "security-config.json"));
 
 builder.Services.AddDbContext<TrackerDbContext>(options => options.UseSqlServer(connectionString));
+
+builder.Services.AddScoped<ApiTokenService>();
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(
+        ApiTokenAuthenticationHandler.SchemeName, configureOptions: null);
 
 builder.Services.AddOptions<FormLinkOptions>()
     .BindConfiguration("FormLinks")
@@ -105,6 +113,22 @@ app.Use(async (context, next) =>
         return;
     }
 
+    // A project's API token opens these addresses only, and nothing else opens
+    // them: every other action expects a person.
+    if (path.StartsWithSegments("/" + ApiRoutes.Dabbler))
+    {
+        var result = await context.AuthenticateAsync(ApiTokenAuthenticationHandler.SchemeName);
+        if (!result.Succeeded)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        context.User = result.Principal;
+        await next(context);
+        return;
+    }
+
     if (context.User.Identity?.IsAuthenticated != true)
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -128,6 +152,16 @@ app.MapGet("/_health", () => Results.Ok(new { status = "healthy" }));
 app.MapGet("/api/me", (ClaimsPrincipal user) => new CurrentUser(
     user.UserId(),
     user.FindFirstValue(ClaimTypes.Email)!));
+
+app.MapGet("/" + ApiRoutes.Dabbler + "/project", async (
+    ClaimsPrincipal caller, TrackerDbContext db, CancellationToken ct) =>
+{
+    var projectId = int.Parse(caller.FindFirstValue(ApiTokenAuthenticationHandler.ProjectIdClaimType)!);
+    return await db.Projects
+        .Where(project => project.Id == projectId)
+        .Select(project => new TokenProjectDto(project.Id, project.Name))
+        .SingleAsync(ct);
+});
 
 app.MapControllers();
 

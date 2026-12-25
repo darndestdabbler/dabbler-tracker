@@ -5,8 +5,9 @@ public static class ApiRoutes
 {
     /// <summary>
     /// A project's own actions are at /{projectId}, its members at
-    /// /{projectId}/members, its forms at /{projectId}/forms, its deployments
-    /// at /{projectId}/deployments, and its work items at
+    /// /{projectId}/members, its API tokens at /{projectId}/api-tokens, its
+    /// forms at /{projectId}/forms, its deployments at
+    /// /{projectId}/deployments, and its work items at
     /// /{projectId}/items/{number}, each with its files at /attachments/{id},
     /// its comments at /comments/{id}, its links at
     /// /links/{id}, its refinement rounds at /rounds, each with its draft
@@ -35,6 +36,12 @@ public static class ApiRoutes
     /// It needs no signed-in user.
     /// </summary>
     public const string AttachmentLinks = "api/attachment-links";
+
+    /// <summary>
+    /// For dabbler and other programs, which send a project's API token. The
+    /// project the token is for is at /project.
+    /// </summary>
+    public const string Dabbler = "api/dabbler";
 
     /// <summary>What identifies a person is deleted at /{userId}/personal-data.</summary>
     public const string Users = "api/users";

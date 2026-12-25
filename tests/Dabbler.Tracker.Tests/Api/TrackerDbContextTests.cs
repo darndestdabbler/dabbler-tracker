@@ -350,6 +350,31 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
     }
 
     [Fact]
+    public async Task ApiTokens_AreSeenInTheirOrganizationOnly()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        db.Add(new ApiToken
+        {
+            OrganizationId = TrackerDbFixture.OrganizationA,
+            ProjectId = own.ProjectA.Id,
+            Name = "dabbler",
+            TokenHash = [1],
+            IssuedByUserId = 10,
+            IssuedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        using var inB = own.CreateContext(TrackerDbFixture.OrganizationB);
+        using var nowhere = own.CreateContext(organizationId: null, BakedInRoles.User);
+        using var admin = own.CreateContext(TrackerDbFixture.OrganizationB, BakedInRoles.SystemAdmin);
+        Assert.Single(await db.ApiTokens.ToListAsync());
+        Assert.Empty(await inB.ApiTokens.ToListAsync());
+        Assert.Empty(await nowhere.ApiTokens.ToListAsync());
+        Assert.Single(await admin.ApiTokens.ToListAsync());
+    }
+
+    [Fact]
     public async Task Comments_AnsweredFromAStaleCopy_AreRefused()
     {
         using var own = new TrackerDbFixture();

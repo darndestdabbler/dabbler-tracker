@@ -26,6 +26,8 @@ public class TrackerDbContext(
 
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
     public DbSet<FormDefinition> FormDefinitions => Set<FormDefinition>();
 
     public DbSet<FormVersion> FormVersions => Set<FormVersion>();
@@ -91,6 +93,18 @@ public class TrackerDbContext(
             member.HasIndex(m => m.OrganizationId);
             member.HasQueryFilter(m =>
                 SeesAllOrganizations || m.OrganizationId == ActiveOrganizationId);
+        });
+
+        modelBuilder.Entity<ApiToken>(token =>
+        {
+            KeepHistory(token, "ApiTokens");
+            token.Property(t => t.Name).HasMaxLength(ApiToken.MaxNameLength);
+            token.Property(t => t.TokenHash).HasMaxLength(32);
+            token.HasOne<Project>().WithMany().HasForeignKey(t => t.ProjectId);
+            token.HasIndex(t => t.TokenHash).IsUnique();
+            token.HasIndex(t => t.OrganizationId);
+            token.HasQueryFilter(t =>
+                SeesAllOrganizations || t.OrganizationId == ActiveOrganizationId);
         });
 
         modelBuilder.Entity<FormDefinition>(form =>

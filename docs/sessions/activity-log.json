@@ -291,6 +291,13 @@
       "dateTime": "2026-12-24T17:42:06.621000-05:00",
       "task": "Release 0.1.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 31,
+      "dateTime": "2026-12-24T19:08:03.466000-05:00",
+      "task": "Give dabbler and other automation a way into the Api without a person's sign-in: API tokens, each bound to one project of one organization. A PM of the project issues a token under a name, sees its text that one time, lists the project's tokens and revokes them; the Api stores only a SHA-256 hash, as it does for form links. An authentication handler reads the token from the Authorization: Bearer header and signs the request in as the project, in its organization, with no user. A token opens only the addresses under api/dabbler, and nothing else opens those, so every action that expects a person stays closed to it. The one address there for now names the token's project, to check a token with; the spec pack and run endpoints are session 32. Web gets a page for PMs, linked from the project page, to issue and revoke tokens.",
+      "releasable": false
     }
   ]
 }

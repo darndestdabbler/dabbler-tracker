@@ -46,6 +46,7 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
         Assert.Equal("Website", page.Find("h1").TextContent);
         Assert.Equal("/projects/7/items/new", page.Find("[data-testid=new-item]").GetAttribute("href"));
         Assert.Equal("/projects/7/board", page.Find("[data-testid=work-items]").GetAttribute("href"));
+        Assert.Equal("/projects/7/api-tokens", page.Find("[data-testid=api-tokens]").GetAttribute("href"));
         Assert.Equal(["Ann", "Dev"], page.FindAll("tbody tr td:first-child").Select(cell => cell.TextContent));
         Assert.True(Box(page, "Dev: Developer").HasAttribute("checked"));
         Assert.False(Box(page, "Dev: End user").HasAttribute("checked"));
@@ -61,6 +62,7 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
         Assert.NotEmpty(page.FindAll("tbody tr"));
         Assert.Empty(page.FindAll("form"));
         Assert.Empty(page.FindAll("button"));
+        Assert.Empty(page.FindAll("[data-testid=api-tokens]"));
         Assert.All(page.FindAll("input"), box => Assert.True(box.HasAttribute("disabled")));
     }
 

@@ -395,6 +395,75 @@ namespace Dabbler.Tracker.Api.Migrations
                             }));
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Projects.ApiToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("IssuedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IssuedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("RevokedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SysEnd")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEnd");
+
+                    b.Property<DateTime>("SysStart")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStart");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ApiTokens", (string)null);
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("ApiTokens", "history");
+                                ttb
+                                    .HasPeriodStart("SysStart")
+                                    .HasColumnName("SysStart");
+                                ttb
+                                    .HasPeriodEnd("SysEnd")
+                                    .HasColumnName("SysEnd");
+                            }));
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.Projects.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -1086,6 +1155,15 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.HasOne("Dabbler.Tracker.Domain.Forms.FormDefinition", null)
                         .WithMany()
                         .HasForeignKey("FormDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Projects.ApiToken", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

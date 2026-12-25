@@ -42,7 +42,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 28 | The hand-over script | no | 2026-12-24 |
 | 29 | Packaging | no | 2026-12-24 |
 | 30 | Release 0.1.0 (release: 0.1.0) | yes | 2026-12-24 |
-| 31 | Project API tokens | — | not declared |
+| 31 | Project API tokens | no | 2026-12-24 |
 | 32 | The dabbler endpoints | — | not declared |
 | 33 | Mid-session clarification and notifications | — | not declared |
 | 34 | Release 0.2.0 (release: 0.2.0) | — | not declared |
@@ -254,3 +254,9 @@ Write the packaging block in dabbler.yaml and change nothing else. The person na
 **Releasable: yes.**
 
 Release 0.1.0: the framework packs and publishes what is on the trunk.
+
+### Session 31 — Project API tokens
+
+**Releasable: no.**
+
+Give dabbler and other automation a way into the Api without a person's sign-in: API tokens, each bound to one project of one organization. A PM of the project issues a token under a name, sees its text that one time, lists the project's tokens and revokes them; the Api stores only a SHA-256 hash, as it does for form links. An authentication handler reads the token from the Authorization: Bearer header and signs the request in as the project, in its organization, with no user. A token opens only the addresses under api/dabbler, and nothing else opens those, so every action that expects a person stays closed to it. The one address there for now names the token's project, to check a token with; the spec pack and run endpoints are session 32. Web gets a page for PMs, linked from the project page, to issue and revoke tokens.

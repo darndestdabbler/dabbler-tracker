@@ -114,7 +114,7 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 
 ## Business database migrations
 
-Tracker's own tables (projects, members, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, API tokens, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -163,6 +163,18 @@ The actions are at `api/projects/{projectId}/items/{number}/rounds/{roundNumber}
 For the compose stack, set the variable in the shell that runs `podman compose`; for `dotnet run`, in the shell that runs the Api.
 
 What is sent to Anthropic is the item's title, type, summary, specification and acceptance criteria, the roles of the people to ask, the reasons, outcomes and submitted answers of earlier rounds, and the files of the item and of those answers. For a proposed revision it is the item's current text, the text that was asked about when that is another, the reason for the round, and its questions and submitted answers with the roles of those who gave them, without files. Names and addresses of the people asked are not added, but whatever people typed is sent as it is. At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name. Claude Opus 5.6 needs an Anthropic organization that allows 30-day data retention.
+
+## API tokens
+
+A token lets dabbler, or another program, use the Api without a person signing in. Each is bound to one project, in that project's organization. A PM issues and revokes them on the project's **API tokens** page (`/projects/{projectId}/api-tokens`).
+
+The token is shown once, when it is issued: the Api stores only its SHA-256 hash. It works until it is revoked, and a revoked one stays in the list. The program sends it with every request, and `GET api/dabbler/project` answers with the project the token is for:
+
+```bash
+curl -H "Authorization: Bearer $TRACKER_API_TOKEN" http://localhost:5020/api/dabbler/project
+```
+
+A token opens only the addresses under `api/dabbler`, and only a token opens those. Without a valid one, the answer is 401. Send tokens over HTTPS outside your own machine.
 
 ## Handing work to dabbler
 
