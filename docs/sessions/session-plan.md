@@ -703,7 +703,21 @@ minor release: it adds features and breaks nothing.
    `NotificationTests.cs` and `ProjectPageTests.cs`, including a project
    with one Developer and nobody else, and one with a BA and a
    Developer.
-3. Add the action with which a PM or BA, or a Developer who serves as
+3. Let a manager step in when a project's PM is ill or has left. A
+   SystemAdmin can make themselves a PM of any project of their active
+   organization, whether they are on it or not, with one action; other
+   roles they have there stay. From then on they are a PM like any
+   other: they can make someone else PM, take the absent one off the
+   project, and leave it again, with the actions there are. No
+   deputies, no expiry and no absence dates. On the projects page, a
+   SystemAdmin also sees the organization's projects that they are not
+   a PM of, each with **Step in as PM**, which asks first. Anyone else
+   is refused with 403, and a project of another organization is 404.
+   Until they step in, a SystemAdmin has no other rights on a project
+   than before. Tests in `ProjectsControllerTests.cs` and
+   `ProjectsPageTests.cs`, including a project whose only PM is away
+   and that has a Developer, who gains nothing from it.
+4. Add the action with which a PM or BA, or a Developer who serves as
    one, approves the current revision of a requirement or an issue that
    is in Backlog. Today only a Clarify round approves, so nothing can
    take the fast track. It is refused without an acceptance criterion,
@@ -713,11 +727,13 @@ minor release: it adds features and breaks nothing.
    in Backlog, and says so when there is no criterion yet. Tests in
    `WorkItemTests.cs`, `WorkItemApprovalTests.cs`,
    `WorkItemTransitionsTests.cs` and `ItemPageTests.cs`.
-4. Put the blank-line Issue of `docs/walkthrough.md` on the fast track,
+5. Put the blank-line Issue of `docs/walkthrough.md` on the fast track,
    in place of the round without a form, and remove the note that says
    why it could not take it. Bring the README and the role rules in §5
    and §6 of the solution plan up to date: no project needs a PM or a
-   BA.
+   BA. The README says what to do when a PM is away or has left, and
+   advises that two people are SystemAdmin, so that this does not hang
+   on one person either.
 
 ### Session 41: Pin renderer 1.3.0 and accept a walkthrough
 
