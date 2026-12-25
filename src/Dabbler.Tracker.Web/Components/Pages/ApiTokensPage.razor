@@ -1,0 +1,143 @@
+@page "/projects/{ProjectId:int}/api-tokens"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+
+<PageTitle>API tokens — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}")">Back to the project</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="my-4">API tokens</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+@if (_tokens is not null)
+{
+    <MudText Class="mb-4">
+        A token lets dabbler, or another program, work with this project without anyone signing in.
+        It works until you revoke it. Give each program its own, so that you can revoke one without stopping the others.
+    </MudText>
+
+    <MudPaper Class="pa-4 mb-4">
+        <form @onsubmit="IssueAsync" data-testid="issue">
+            <MudStack Row="true" AlignItems="AlignItems.Center">
+                <MudTextField @bind-Value="_name" Label="What the token is for" MaxLength="100" Immediate="true"
+                              InputId="token-name" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_name))">Issue token</MudButton>
+            </MudStack>
+        </form>
+    </MudPaper>
+
+    @if (_issuedToken is not null)
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4" role="status" data-testid="issued">
+            Copy the new token now and keep it secret. It cannot be shown again.
+            <MudTextField T="string" Value="_issuedToken" Label="New token" ReadOnly="true" InputId="issued-token" />
+        </MudAlert>
+    }
+
+    @if (_tokens.Count == 0)
+    {
+        <MudText data-testid="no-tokens">This project has no tokens yet.</MudText>
+    }
+    else
+    {
+        <MudSimpleTable data-testid="tokens">
+            <thead>
+                <tr>
+                    <th scope="col">Token for</th>
+                    <th scope="col">Issued</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Revoke</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var token in _tokens)
+                {
+                    <tr @key="token.Id">
+                        <td>@token.Name</td>
+                        <td>@Format(token.IssuedAtUtc)</td>
+                        <td>@(token.RevokedAtUtc is { } revoked ? $"Revoked {Format(revoked)}" : "Active")</td>
+                        <td>
+                            @if (token.RevokedAtUtc is null)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                                           Disabled="_busy" OnClick="@(() => RevokeAsync(token))"
+                                           aria-label="@($"Revoke {token.Name}")">Revoke</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the tokens" />
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    private List<ApiTokenDto>? _tokens;
+    private string? _issuedToken;
+    private string? _error;
+    private string _name = "";
+    private bool _busy;
+
+    private string TokensUrl => $"{ApiRoutes.Projects}/{ProjectId}/api-tokens";
+
+    protected override Task OnParametersSetAsync()
+    {
+        _tokens = null;
+        _issuedToken = null;
+        return RunAsync(() => Task.CompletedTask);
+    }
+
+    private Task IssueAsync() => RunAsync(async () =>
+    {
+        var issued = await Api.SendAsync<IssuedApiTokenDto>(
+            HttpMethod.Post, TokensUrl, new IssueApiTokenRequest(_name));
+        _issuedToken = issued.Token;
+        _name = "";
+    });
+
+    private async Task RevokeAsync(ApiTokenDto token)
+    {
+        if (await Dialogs.ShowMessageBoxAsync(
+            "Revoke this token?",
+            $"Whatever uses the token for {token.Name} stops working at once. This cannot be undone.",
+            yesText: "Revoke",
+            cancelText: "Cancel") == true)
+        {
+            await RunAsync(() => Api.SendAsync(HttpMethod.Post, $"{TokensUrl}/{token.Id}/revoke"));
+        }
+    }
+
+    /// <summary>Makes a change, then reads the tokens again.</summary>
+    private async Task RunAsync(Func<Task> change)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await change();
+            _tokens = await Api.GetAsync<List<ApiTokenDto>>(TokensUrl);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
+}

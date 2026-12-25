@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 010 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 010 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T15:33:57.389Z by dabbler-ai-router 3.46.2 at 3a3a0978adb3dde867ed7f0a13337bab2979b6bc.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T06:21:10.588-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 10: Projects and members</h3>
+<ol><li>Register.</li><li>Add the Api's project and member actions (create, rename, archive a project; add, change roles of, remove a member), scaffolded with <code>Dabbler.CrudSlice</code> where it fits, with <code>OrganizationId</code> set from the project and only a project's PM managing its members. Tests in <code>ProjectsControllerTests.cs</code> and <code>ProjectMembersControllerTests.cs</code>, including 404 for another organization's project and 403 for a member without the role.</li><li>Add the Web pages for projects and members, with bUnit tests as <code>ProjectsPageTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Add projects and their members, end to end. The Api gets actions to list, create, rename and archive a project, and to list, add, change the roles of and remove a member. A project's organization is the creator's active organization, a member's is the project's; whoever creates a project becomes its first PM. Every action checks the organization, then project membership, then role: 404 for a project in another organization or one the caller is not a member of, 403 for a member who is not a PM, and 409 for a change that would leave a project with no PM. The controllers follow the shape of the dabbler-crud-service scaffold (routes, ApiController, DTOs from Shared) without its generic update, delete and grid query, which do not fit actions that are named and role-checked. Web gets a projects page and a page for one project with its members, over a small typed client that turns an Api refusal into a message. Because a project needs an organization and the seeded admin has none, Web's startup seed also creates the default organization.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/8b4c916c003d97a00149195425d9d35187b01c57"><code>8b4c916c003d97a00149195425d9d35187b01c57</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Archive flag</td><td><p>Add IsArchived to Domain's Project and write the ArchiveProjects migration for it.</p></td><td></td><td><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.TrackerDbContextTests.</code></td><td>yes</td></tr>
+<tr><td>Api projects</td><td><p>Add Shared's project records, role enum and routes (removing the template's empty Class1), and the Api's ProjectsController: list and get the caller's projects, create (organization from the caller's active one, caller becomes PM), rename and archive (PM only). Refusals are ProblemDetails. Test it over HTTP with the Api hosted in memory on SQLite, with two organizations, including 404 for another organization's project and 403 for a member who is not a PM.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.ProjectsControllerTests.</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.ProgramTests.</code></td><td>yes</td></tr>
+<tr><td>Api members</td><td><p>Add the Api's ProjectMembersController: list a project's members with their names (any member), and add by email, change roles and remove (PM only). OrganizationId comes from the project; the person added must be an active member of that organization; a duplicate and the loss of the last PM are refused with 409. Test it the same way.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.ProjectMembersControllerTests.</code></td><td>yes</td></tr>
+<tr><td>Seed organization</td><td><p>Have Web's startup seed create the default organization, with admin@local.test as its member, when no organization exists, so that the seeded admin can create a project. Say so in the README.</p></td><td></td><td><code>dotnet build src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj</code></td><td>yes</td></tr>
+<tr><td>Web client</td><td><p>Add Web's typed client for the Api, which raises one exception carrying a readable message when the Api refuses a request or cannot be reached, and register it.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.TrackerApiClientTests.</code></td><td>yes</td></tr>
+<tr><td>Web projects page</td><td><p>Add the projects page: the caller's projects, archived ones marked and last, and a form to create one. Add it to the navigation menu and the registered pages.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.ProjectsPageTests.</code></td><td>yes</td></tr>
+<tr><td>Web project page</td><td><p>Add the page for one project: its members and their roles for everyone on it, and for a PM the controls to rename and archive it and to add, change and remove members.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~.ProjectPageTests.</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:21:10]</span> <span class="muted">run-started</span> session=010 mode=pull</div>
+<div class="line"><span class="at">[11:21:10]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:26:28]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:26:28]</span> <span class="muted">answer-taken</span> seq=1 steps=7</div>
+<div class="line"><span class="at">[11:26:28]</span> <span class="muted">plan-accepted</span> steps=[&quot;archive-flag&quot;,&quot;api-projects&quot;,&quot;api-members&quot;,&quot;seed-organization&quot;,&quot;web-client&quot;,&quot;web-projects-page&quot;,&quot;web-project-page&quot;]</div>
+<div class="line"><span class="at">[11:26:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:26:29]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=archive-flag</div>
+<div class="line"><span class="at">[11:26:53]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:26:53]</span> <span class="muted">answer-taken</span> seq=2 step=archive-flag status=done notes=Project.IsArchived and the ArchiveProjects migration; the generated timestamp was changed to the declared one in the file names and the Migration attribute.</div>
+<div class="line"><span class="at">[11:26:53]</span> <span class="muted">check-started</span> step=archive-flag argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[11:26:56]</span> <span class="muted">check-ended</span> step=archive-flag argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[11:26:56]</span> <span class="muted">check-started</span> step=archive-flag argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.TrackerDbContextTests.&quot;]</div>
+<div class="line"><span class="at">[11:27:02]</span> <span class="muted">check-ended</span> step=archive-flag argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.TrackerDbContextTests.&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[11:27:02]</span> <span class="muted">report-accepted</span> seq=2 step=archive-flag files=[] notes=Project.IsArchived and the ArchiveProjects migration; the generated timestamp was changed to the declared one in the file names and the Migration attribute.</div>
+<div class="line"><span class="at">[11:27:02]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=api-projects</div>
+<div class="line"><span class="at">[11:28:38]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:28:38]</span> <span class="muted">answer-taken</span> seq=3 step=api-projects status=done notes=Shared's project contracts and ProjectsController, tested over HTTP against SQLite with two organizations.</div>
+<div class="line"><span class="at">[11:28:39]</span> <span class="muted">check-started</span> step=api-projects argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectsControllerTests.&quot;]</div>
+<div class="line"><span class="at">[11:28:45]</span> <span class="muted">check-ended</span> step=api-projects argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectsControllerTests.&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[11:28:45]</span> <span class="muted">check-started</span> step=api-projects argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProgramTests.&quot;]</div>
+<div class="line"><span class="at">[11:28:49]</span> <span class="muted">check-ended</span> step=api-projects argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProgramTests.&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[11:28:49]</span> <span class="muted">report-accepted</span> seq=3 step=api-projects files=[] notes=Shared's project contracts and ProjectsController, tested over HTTP against SQLite with two organizations.</div>
+<div class="line"><span class="at">[11:28:49]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=api-members</div>
+<div class="line"><span class="at">[11:29:39]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:29:39]</span> <span class="muted">answer-taken</span> seq=4 step=api-members status=done notes=ProjectMembersController with last-PM protection, tested over HTTP.</div>
+<div class="line"><span class="at">[11:29:39]</span> <span class="muted">check-started</span> step=api-members argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectMembersControllerTests.&quot;]</div>
+<div class="line"><span class="at">[11:29:46]</span> <span class="muted">check-ended</span> step=api-members argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectMembersControllerTests.&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[11:29:46]</span> <span class="muted">report-accepted</span> seq=4 step=api-members files=[] notes=ProjectMembersController with last-PM protection, tested over HTTP.</div>
+<div class="line"><span class="at">[11:29:46]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=seed-organization</div>
+<div class="line"><span class="at">[11:31:15]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:31:15]</span> <span class="muted">answer-taken</span> seq=5 step=seed-organization status=done notes=Startup creates the default organization with the admin in it when none exists, also in databases seeded before; README says so.</div>
+<div class="line"><span class="at">[11:31:16]</span> <span class="muted">check-started</span> step=seed-organization argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj&quot;]</div>
+<div class="line"><span class="at">[11:31:17]</span> <span class="muted">check-ended</span> step=seed-organization argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[11:31:17]</span> <span class="muted">report-accepted</span> seq=5 step=seed-organization files=[] notes=Startup creates the default organization with the admin in it when none exists, also in databases seeded before; README says so.</div>
+<div class="line"><span class="at">[11:31:17]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=web-client</div>
+<div class="line"><span class="at">[11:32:02]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:32:02]</span> <span class="muted">answer-taken</span> seq=6 step=web-client status=done notes=TrackerApiClient turns refusals and an unreachable Api into one exception with a readable message.</div>
+<div class="line"><span class="at">[11:32:02]</span> <span class="muted">check-started</span> step=web-client argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.TrackerApiClientTests.&quot;]</div>
+<div class="line"><span class="at">[11:32:07]</span> <span class="muted">check-ended</span> step=web-client argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.TrackerApiClientTests.&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[11:32:07]</span> <span class="muted">report-accepted</span> seq=6 step=web-client files=[] notes=TrackerApiClient turns refusals and an unreachable Api into one exception with a readable message.</div>
+<div class="line"><span class="at">[11:32:07]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=web-projects-page</div>
+<div class="line"><span class="at">[11:32:23]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:32:23]</span> <span class="muted">answer-taken</span> seq=7 step=web-projects-page status=done notes=Projects page with create form, navigation link and page registration.</div>
+<div class="line"><span class="at">[11:32:24]</span> <span class="muted">check-started</span> step=web-projects-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectsPageTests.&quot;]</div>
+<div class="line"><span class="at">[11:32:29]</span> <span class="muted">check-ended</span> step=web-projects-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectsPageTests.&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[11:32:29]</span> <span class="muted">report-accepted</span> seq=7 step=web-projects-page files=[] notes=Projects page with create form, navigation link and page registration.</div>
+<div class="line"><span class="at">[11:32:29]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=web-project-page</div>
+<div class="line"><span class="at">[11:34:22]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:34:22]</span> <span class="muted">answer-taken</span> seq=8 step=web-project-page status=done notes=Project page with members; the whole flow was also driven in a browser against the rebuilt compose stack.</div>
+<div class="line"><span class="at">[11:34:23]</span> <span class="muted">check-started</span> step=web-project-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectPageTests.&quot;]</div>
+<div class="line"><span class="at">[11:34:27]</span> <span class="muted">check-ended</span> step=web-project-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~.ProjectPageTests.&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[11:34:27]</span> <span class="muted">report-accepted</span> seq=8 step=web-project-page files=[] notes=Project page with members; the whole flow was also driven in a browser against the rebuilt compose stack.</div>
+<div class="line"><span class="at">[11:34:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:34:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:34:27]</span> <span class="muted">job-started</span> name=verification pid=8724 log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:39:10]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:39:10]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[11:39:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[11:39:10]</span> <span class="muted">instruction-issued</span> seq=9 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[15:30:35]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[15:30:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[15:30:36]</span> <span class="muted">job-started</span> name=verification pid=3192 log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:31:21]</span> <span class="muted">instruction-issued</span> seq=10 kind=wait</div>
+<div class="line"><span class="at">[15:31:26]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">verify</span> mode=pull</div>
+<div class="line"><span class="at">[15:32:12]</span> <span class="muted">instruction-issued</span> seq=11 kind=wait</div>
+<div class="line"><span class="at">[15:32:18]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">verify</span> mode=pull</div>
+<div class="line"><span class="at">[15:33:03]</span> <span class="muted">instruction-issued</span> seq=12 kind=wait</div>
+<div class="line"><span class="at">[15:33:09]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">verify</span> mode=pull</div>
+<div class="line"><span class="at">[15:33:18]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:33:18]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[15:33:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[15:33:19]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[15:33:19]</span> <span class="muted">job-started</span> name=run of record: tracker pid=27488 log=.dabbler/runs/s10/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[15:33:26]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[15:33:26]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[15:33:27]</span> <span class="muted">job-started</span> name=run of record: e2e pid=48908 log=.dabbler/runs/s10/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[15:33:47]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[15:33:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[15:33:48]</span> <span class="muted">committing</span> subject=Session 10: Projects and members</div>
+<div class="line"><span class="at">[15:33:48]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[15:33:50]</span> <span class="muted">landed</span> commit=8b4c916c003d97a00149195425d9d35187b01c57</div>
+<div class="line"><span class="at">[15:33:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[15:33:51]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[15:33:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[15:33:51]</span> <span class="muted">job-started</span> name=close pid=40968 log=.dabbler/runs/s10/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:33:57]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:33:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[15:33:57]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>(unparseable verifier response)</td><td>not answered</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>17 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `.vscode/settings.json` has an unrelated local model-setting change (`gemini-4-argon` → `gemini-4-neon`) in the working tree that is outside Session 10 and should not be committed with the feature.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Web/Components/Pages/ProjectPage.razor`, `RunAsync` only resets `_name = project.Name` when `_project?.Name != project.Name`. If a PM submits the current name padded with whitespace (e.g., `&quot;  Website  &quot;`), the Api trims it back to `&quot;Website&quot;`, `_project?.Name != project.Name` evaluates to `false`, and the input retains the untrimmed whitespace.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** Test gap in `tests/Dabbler.Tracker.Tests/Api/ProjectsControllerTests.cs` and `ProjectMembersControllerTests.cs` (organization query filter is not actually pinned by the 404 tests): `PmInB` is not in `ProjectMembers` for `ProjectA`, so `EveryAction_OnAProjectTheCallerIsNotOn_Is404` would still pass even if `TrackerDbContext`'s organization query filter were deleted, because `m.UserId == userId` already returns `null`.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Precondition:** A user who has active memberships in both Organization A and Organization B, is a PM on `ProjectA` (Organization A), and currently has Organization B as their default/active organization.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Input:** `GET api/projects`, `GET api/projects/{ProjectA.Id}`, and `GET api/projects/{ProjectA.Id}/members` as that user.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Expectation:** `List` omits `ProjectA`, and the single-project and members endpoints return `404` — distinguishing the `OrganizationId` query filter from the `UserId` membership check.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** Test gap in `tests/Dabbler.Tracker.Tests/Api/ProjectMembersControllerTests.cs` (two-PM demotion/removal path is unpinned): `ChangeRolesAndRemove_OfTheLastPm_Are409` verifies that removing or demoting the sole PM returns `409`, so a buggy guard that refused *any* PM demotion or removal would still pass.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Precondition:** `ProjectA` with two PMs (`Pm` and `Developer` after promoting `Developer` to `PM`).</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Input:** `PUT api/projects/{ProjectA.Id}/members/{Pm}` with `{&quot;roles&quot;:[&quot;Developer&quot;]}` (or `DELETE` of `{Pm}`) as `Pm`.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Expectation:** Returns `204 NoContent` and updates/removes `Pm` while leaving `Developer` as PM.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Nit:** Test gap in `tests/Dabbler.Tracker.Tests/Api/ProjectMembersControllerTests.cs` (inactive/soft-deleted user and org-membership guards in `Add` are unpinned):</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Precondition:** A user in Organization A whose `AppUser.IsActive == false` (or `DeletedAt != null`), and another active user whose `AppUserOrganizationMembership.IsActive == false` (or `DeletedAt != null`).</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Input:** `POST api/projects/{ProjectA.Id}/members` with each user's email and `[ProjectRole.BA]` as `Pm`.</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>**Expectation:** Both return `400 BadRequest` with the same `Email` validation error (`&quot;Nobody in the project's organization has this email.&quot;`).</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Nit:** Test gap in `tests/Dabbler.Tracker.Tests/Api/ProjectsControllerTests.cs`: `Create_UsesTheCallersOrganization_AndMakesThemItsPm` reads the created `ProjectDto` by following `response.Headers.Location` rather than deserializing the `201 Created` response body, which is what `ProjectsPage.CreateAsync` actually consumes (`Api.SendAsync&lt;ProjectDto&gt;`). Asserting `response.Content.ReadFromJsonAsync&lt;ProjectDto&gt;()` returns the created `Id`, trimmed `Name`, and `[ProjectRole.PM]` would pin the `POST` payload directly.</td><td>not answered</td></tr>
+<tr><td>15</td><td><strong>minor</strong></td><td>**Nit:** Test gap in `tests/Dabbler.Tracker.Tests/ProjectPageTests.cs`: `AddMember_SendsTheEmailAndRoles_AndClearsTheForm` asserts the email field is cleared after submit, but does not assert that the checked role checkbox (`[data-testid=add-member] input[type=checkbox]` index 1) is unchecked and that the `Add member` button is disabled again; likewise, `Remove` has no test verifying that clicking `Cancel` in the confirmation dialog suppresses the `DELETE` request (unlike `Archive_AsksFirst`).</td><td>not answered</td></tr>
+<tr><td>16</td><td><strong>minor</strong></td><td>**Nit:** Boundary coverage: all Api tests run against in-memory SQLite (with `DabblerSecurityDbContext` temporal tables stripped) and all Web tests stub `IHttpClientFactory` with `FakeTrackerApi`, so neither the `20261223120000_ArchiveProjects` migration against SQL Server's temporal `Projects` table, nor `AppDbInitializer.InitializeAsync` seeding the default organization and attaching `admin@local.test` (both fresh DB and pre-existing admin-only DB), nor the live `Web -&gt; UserIdentityHandler -&gt; Api` call path is exercised by the tests in this diff.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>113</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td>12</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 017 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 017 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T14:28:30.922Z by dabbler-ai-router 3.47.0 at fe930c5c88a964b0eb6ee4a183a91003496430de.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T09:13:33.091-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 17: The board and the list</h3>
+<ol><li>Register.</li><li>Add the Api's item queries with <code>Dabbler.Api.Querying</code>: &quot;My submissions&quot;, type, stage, priority, and tags (an item matches only when it carries every tag asked for). Deferred items are left out unless the query asks for them. Tests in <code>WorkItemQueriesTests.cs</code>.</li><li>Add the Web board (one column per stage, Blocked and the tags shown on the card, Deferred items hidden behind a &quot;Show deferred&quot; switch) and list with <code>DeclarativeFilterPanel</code>, and the item page with its specification rendered as Markdown, its tags and its history. bUnit tests in <code>BoardPageTests.cs</code> and <code>ItemPageTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Show a project's work items on a board and in a list, and one item on a page of its own. The Api's item list takes a query: my submissions, type, stage, a range of priority ranks, and tags, where an item matches only when it carries every tag asked for. Deferred items are left out unless the query asks for them. The Web board has one column for each stage, with Blocked and the tags on each card, and the same page shows the same items as a table; both are narrowed with DeclarativeFilterPanel, a My submissions switch and a Show deferred switch, and the page's address carries all of it, so that a reload, a shared link or the Back button shows the same items. The item page shows the item's current revision with its specification rendered as Markdown, its tags and its history, with the names of the people in it. The pages only read: creating, editing and moving items from Web come in later sessions.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/1e56a69808d617f37c3543bea4243701f8aba6d3"><code>1e56a69808d617f37c3543bea4243701f8aba6d3</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Item queries</td><td><p>Add WorkItemQuery to Shared, and have the Api's item list take it from the query string: Mine, Type, Stage, PriorityFrom, PriorityTo, Tags and IncludeDeferred. Apply it with Dabbler.Api.Querying, except for tags, which that package cannot match in a collection. Tags in a query are normalized as an item's own are. Give the item summary its stage and its blocked and deferred reasons, which the board shows. Tests in WorkItemQueriesTests.cs, including that nothing comes from another project.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemQueriesTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.WorkItemTests</code></td><td>yes</td></tr>
+<tr><td>History names</td><td><p>Give each entry of an item's history the name of the person who did it, read by the Api from Dabbler.Security as the member list does, so that a person who has left the project is still named. Update the tests in WorkItemTransitionsTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTransitionsTests</code></td><td>yes</td></tr>
+<tr><td>Board page</td><td><p>Add BoardPage.razor to Web: the board with one column for each stage, and the list as a table, narrowed with DeclarativeFilterPanel and the My submissions and Show deferred switches, with the query in the page's address. Link to it from the project page. Have FakeTrackerApi keep the query string of each request. bUnit tests in BoardPageTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~BoardPageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ProjectPageTests</code></td><td>yes</td></tr>
+<tr><td>Item page</td><td><p>Add ItemPage.razor to Web, where a card and a row of the list lead: the item's stage, flags, priority and tags, its current revision with the specification shown by MarkdownRenderer, and its history. bUnit tests in ItemPageTests.cs. Then look at the board, the list and the item page in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[14:13:33]</span> <span class="muted">run-started</span> session=017 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[14:13:33]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[14:15:55]</span> <span class="muted">run-resumed</span> session=017 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[14:15:55]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[14:15:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;item-queries&quot;,&quot;history-names&quot;,&quot;board-page&quot;,&quot;item-page&quot;]</div>
+<div class="line"><span class="at">[14:15:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[14:15:55]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=item-queries</div>
+<div class="line"><span class="at">[14:17:22]</span> <span class="muted">run-resumed</span> session=017 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:17:22]</span> <span class="muted">answer-taken</span> seq=2 step=item-queries status=done notes=The Api's item list takes WorkItemQuery from the query string; filters go through Dabbler.Api.Querying, and tags match all.</div>
+<div class="line"><span class="at">[14:17:23]</span> <span class="muted">check-started</span> step=item-queries argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemQueriesTests&quot;]</div>
+<div class="line"><span class="at">[14:17:31]</span> <span class="muted">check-ended</span> step=item-queries argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemQueriesTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[14:17:31]</span> <span class="muted">check-started</span> step=item-queries argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;]</div>
+<div class="line"><span class="at">[14:17:39]</span> <span class="muted">check-ended</span> step=item-queries argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[14:17:39]</span> <span class="muted">check-started</span> step=item-queries argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[14:17:44]</span> <span class="muted">check-ended</span> step=item-queries argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[14:17:44]</span> <span class="muted">report-accepted</span> seq=2 step=item-queries files=[] notes=The Api's item list takes WorkItemQuery from the query string; filters go through Dabbler.Api.Querying, and tags match all.</div>
+<div class="line"><span class="at">[14:17:44]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=history-names</div>
+<div class="line"><span class="at">[14:18:13]</span> <span class="muted">run-resumed</span> session=017 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:18:13]</span> <span class="muted">answer-taken</span> seq=3 step=history-names status=done notes=Each history entry carries the person's display name, also for someone who has left the project.</div>
+<div class="line"><span class="at">[14:18:13]</span> <span class="muted">check-started</span> step=history-names argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;]</div>
+<div class="line"><span class="at">[14:18:22]</span> <span class="muted">check-ended</span> step=history-names argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[14:18:22]</span> <span class="muted">report-accepted</span> seq=3 step=history-names files=[] notes=Each history entry carries the person's display name, also for someone who has left the project.</div>
+<div class="line"><span class="at">[14:18:22]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=board-page</div>
+<div class="line"><span class="at">[14:22:54]</span> <span class="muted">run-resumed</span> session=017 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:22:54]</span> <span class="muted">answer-taken</span> seq=4 step=board-page status=done notes=Board and list on one page, filters and switches kept in the address; checked in the running app.</div>
+<div class="line"><span class="at">[14:22:55]</span> <span class="muted">check-started</span> step=board-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~BoardPageTests&quot;]</div>
+<div class="line"><span class="at">[14:23:00]</span> <span class="muted">check-ended</span> step=board-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~BoardPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[14:23:00]</span> <span class="muted">check-started</span> step=board-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProjectPageTests&quot;]</div>
+<div class="line"><span class="at">[14:23:05]</span> <span class="muted">check-ended</span> step=board-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ProjectPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[14:23:05]</span> <span class="muted">report-accepted</span> seq=4 step=board-page files=[] notes=Board and list on one page, filters and switches kept in the address; checked in the running app.</div>
+<div class="line"><span class="at">[14:23:05]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=item-page</div>
+<div class="line"><span class="at">[14:25:10]</span> <span class="muted">run-resumed</span> session=017 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:25:10]</span> <span class="muted">answer-taken</span> seq=5 step=item-page status=done notes=Item page with revision, tags and history; board, list and item page looked at in the running app, on SQL Server.</div>
+<div class="line"><span class="at">[14:25:10]</span> <span class="muted">check-started</span> step=item-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[14:25:16]</span> <span class="muted">check-ended</span> step=item-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[14:25:17]</span> <span class="muted">report-accepted</span> seq=5 step=item-page files=[] notes=Item page with revision, tags and history; board, list and item page looked at in the running app, on SQL Server.</div>
+<div class="line"><span class="at">[14:25:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[14:25:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[14:25:17]</span> <span class="muted">job-started</span> name=verification pid=32692 log=.dabbler/runs/s17/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[14:27:42]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s17/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[14:27:42]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[14:27:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[14:27:43]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[14:27:43]</span> <span class="muted">job-started</span> name=run of record: tracker pid=43808 log=.dabbler/runs/s17/driver/jobs/run-of-record-tracker.log usual=0:09</div>
+<div class="line"><span class="at">[14:27:56]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s17/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[14:27:56]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[14:27:56]</span> <span class="muted">job-started</span> name=run of record: e2e pid=32328 log=.dabbler/runs/s17/driver/jobs/run-of-record-e2e.log usual=0:18</div>
+<div class="line"><span class="at">[14:28:19]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s17/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[14:28:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[14:28:20]</span> <span class="muted">committing</span> subject=Session 17: The board and the list</div>
+<div class="line"><span class="at">[14:28:20]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[14:28:23]</span> <span class="muted">landed</span> commit=1e56a69808d617f37c3543bea4243701f8aba6d3</div>
+<div class="line"><span class="at">[14:28:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[14:28:23]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[14:28:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[14:28:23]</span> <span class="muted">job-started</span> name=close pid=8860 log=.dabbler/runs/s17/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:28:30]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s17/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:28:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[14:28:30]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>9 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `BoardPage.razor` (`FiltersInAddress`) parses `Type` and `Stage` with `Enum.TryParse&lt;WorkItemType&gt;(Type, out var type)` without `ignoreCase: true` (and without `Enum.IsDefined`). Because MVC binds `[FromQuery] WorkItemQuery` case-insensitively, a hand-edited lowercase URL such as `?Type=issue&amp;Stage=clarify` filters results on the Api while leaving the corresponding `DeclarativeFilterPanel` inputs blank (so a subsequent filter change would drop them). Passing `ignoreCase: true` and checking `Enum.IsDefined` aligns the panel with MVC's binder.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `BoardPage.razor` (`OnParametersSetAsync`) forwards the entire `new Uri(Navigation.Uri).Query` to the Api, including `View=list`. Switching between Board and List therefore triggers a redundant Api round-trip carrying an unused `View` parameter; computing the Api query without `View` would avoid refetching on view toggles.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `ItemPage.razor` (`Format`) formats timestamps with `$&quot;{utc:d MMM yyyy, HH:mm} UTC&quot;` using `CultureInfo.CurrentCulture`, whereas `ItemPageTests.cs` asserts the English month abbreviation `&quot;24 Dec 2026, 09:05 UTC&quot;`. Using `CultureInfo.InvariantCulture` (e.g. `utc.ToString(&quot;d MMM yyyy, HH:mm&quot;, CultureInfo.InvariantCulture)`) avoids mixed-language dates and keeps `ItemPageTests` passing on non-English host locales.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** `WorkItemsController.cs` (`ListEvents`) indexes `names[e.UserId]` directly and passes non-distinct `userIds` to `.Contains(...)`. Using `.Distinct()` on `userIds` and a safe lookup (e.g. `names.GetValueOrDefault(e.UserId, ...)`) hardens the endpoint if a historical user record were ever absent or filtered in `DabblerSecurityDbContext`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit (Test — `BoardPageTests.cs`, thinner assertion on list view):** `List_ShowsTheSameItems_AsATable` only asserts the first cell (`tbody td:first-child`, i.e., item keys) and would still pass if the table dropped the item link, `@Flags(item)`, or `@Tagged(item)`. Proposed case: starting from the default 3-item seed (`REQ-1` with tags `ui`/`export`, `REQ-2` blocked, `TASK-3` deferred), click `List` and assert that row 1 links to `/projects/7/items/1` and shows tags `[&quot;ui&quot;, &quot;export&quot;]`, row 2 shows `[data-testid=blocked]`, and row 3 shows `[data-testid=deferred]`.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit (Test — `BoardPageTests.cs`, missing filter-clearing case):** `TheFilters_AreAskedOfTheApi_AndKeptInTheAddress` only adds filters, never clears one. Proposed case: render `BoardPage` with `&quot;?Type=Issue&amp;Tags=ui&amp;Mine=True&quot;`, clear `Type` (`selects[0].Instance.ValueChanged.InvokeAsync(null)`) and `Tags` (`ValueChanged.InvokeAsync(&quot;&quot;)`), and assert that `Address` and `_api.Requests[^1]` become `&quot;?Mine=True&quot;` (removing `Type` and `Tags` while preserving `Mine`).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (Test — `WorkItemQueriesTests.cs`, missing `PriorityTo` task-exclusion and inverted-range cases):** `List_LeavesOutATask_WhenAPriorityIsAskedFor` tests `PriorityFrom=1` but not `PriorityTo`. Proposed cases: (1) with the seeded items plus `TASK-5` (null `PriorityRank`), query `PriorityTo=10` and assert `&quot;REQ-1 REQ-2 ISS-3&quot;` (omits `TASK-5`); (2) with the seeded items, query `PriorityFrom=2&amp;PriorityTo=1` and assert `&quot;&quot;`. (Authorization on `List` for a non-member such as `PmInB` is also not in `WorkItemQueriesTests.cs`, though it may already be covered in another test file not in this diff.)</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (Test — `ItemPageTests.cs`, missing empty-content and flag-event cases):** Proposed cases: (1) render `ItemPage` with `Summary = &quot;&quot;`, `SpecificationMarkdown = &quot;&quot;`, and `AcceptanceCriteria = []`, and assert `[data-testid=summary]` is absent, `[data-testid=specification]` contains `&quot;Nothing is written yet.&quot;`, and `&quot;There are none yet.&quot;` is rendered instead of `[data-testid=criteria]`; (2) include `Blocked` and `Deferred` events in the history stub and assert `What` renders `&quot;Blocked&quot;` and `&quot;Deferred&quot;` with their reasons.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit (Test — boundary note):** `BoardPageTests.cs` stubs HTTP via `FakeTrackerApi` (which ignores query strings when matching answers), and `WorkItemQueriesTests.cs` exercises the Api directly; no single integration test exercises the real Web-to-Api query string contract end-to-end, though both test suites independently pin the same parameter names (`Mine`, `IncludeDeferred`, `Type`, `Stage`, `PriorityFrom`, `PriorityTo`, `Tags`).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>12s</td><td>463</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>22s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
