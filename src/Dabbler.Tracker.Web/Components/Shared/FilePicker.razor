@@ -1,0 +1,128 @@
+@* Lets a person choose files, or paste them anywhere on the page: so there is one of these on a page.
+   The page that holds it sends them. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="file-picker">
+    <label for="files">
+        Paste a screenshot anywhere on this page, or choose images and a form's JSON file.
+        At most @MaxFiles files of up to @AttachmentDownload.SizeLabel(AttachmentDto.MaxByteSize) each.
+    </label>
+    <InputFile @ref="_input" id="files" OnChange="AddFilesAsync" multiple disabled="@Busy"
+               accept="image/png,image/jpeg,image/gif,image/webp,application/json,.json" />
+    @if (Files.Count > 0)
+    {
+        <ul data-testid="files">
+            @foreach (var file in Files)
+            {
+                <li @key="file">
+                    <span>@file.Name (@AttachmentDownload.SizeLabel(file.Content.Length))</span>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Disabled="Busy"
+                                   OnClick="@(() => RemoveAsync(file))" aria-label="@($"Remove {file.Name}")" />
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private const int MaxFiles = 10;
+
+    /// <summary>
+    /// The files chosen so far. They are read as soon as they are chosen,
+    /// because the browser forgets the files of one choice at the next.
+    /// </summary>
+    [Parameter, EditorRequired] public List<ChosenFile> Files { get; set; } = [];
+
+    [Parameter] public EventCallback<List<ChosenFile>> FilesChanged { get; set; }
+
+    /// <summary>Whether files are being read here, or sent by the page.</summary>
+    [Parameter, EditorRequired] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+
+    /// <summary>Why a file was not taken, for the page to show.</summary>
+    [Parameter, EditorRequired] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
+    private InputFile? _input;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _paste;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/paste-files.js");
+        _paste = await _module.InvokeAsync<IJSObjectReference>("forwardPastedFiles", _input!.Element);
+    }
+
+    private async Task AddFilesAsync(InputFileChangeEventArgs chosen)
+    {
+        if (Files.Count + chosen.FileCount > MaxFiles)
+        {
+            await ErrorChanged.InvokeAsync($"At most {MaxFiles} files can be attached here.");
+            return;
+        }
+
+        string? error = null;
+        await BusyChanged.InvokeAsync(true);
+        try
+        {
+            foreach (var file in chosen.GetMultipleFiles(MaxFiles))
+            {
+                if (file.Size > AttachmentDto.MaxByteSize)
+                {
+                    error = $"{file.Name} is larger than {AttachmentDownload.SizeLabel(AttachmentDto.MaxByteSize)}.";
+                    continue;
+                }
+
+                var content = new byte[file.Size];
+                await using var stream = file.OpenReadStream(AttachmentDto.MaxByteSize);
+                await stream.ReadExactlyAsync(content);
+                Files.Add(new ChosenFile(file.Name, content));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
+        {
+            error = "A file could not be read. Choose it again.";
+        }
+
+        await ErrorChanged.InvokeAsync(error);
+        await FilesChanged.InvokeAsync(Files);
+        await BusyChanged.InvokeAsync(false);
+    }
+
+    private Task RemoveAsync(ChosenFile file)
+    {
+        Files.Remove(file);
+        return FilesChanged.InvokeAsync(Files);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_paste is not null)
+            {
+                await _paste.InvokeVoidAsync("dispose");
+                await _paste.DisposeAsync();
+            }
+
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser has gone, and the listener with it.
+        }
+    }
+
+    // A class, so that two files alike are still two files.
+    public sealed class ChosenFile(string name, byte[] content)
+    {
+        public string Name => name;
+
+        public byte[] Content => content;
+    }
+}
