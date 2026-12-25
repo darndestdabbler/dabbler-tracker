@@ -287,6 +287,18 @@ Once everyone who was asked has answered, a PM or BA signs the round off with `P
 
 Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others.
 
+## Verifying an inferred requirement
+
+A requirement is either stated, because someone asked for it, or inferred, because it was read from an application that already does it. An inferred one starts at Done with its evidence, the files it was read from, and nobody has verified it yet. A PM or BA of the project does that with one of these, each a `POST` on `api/projects/{projectId}/items/{number}`. No page offers them yet.
+
+| Address | Body | What it does |
+|---------|------|--------------|
+| `/confirm` | `{"rowVersion": 7}` | verifies the current revision as it is |
+| `/correct` | the same as for an edit of the item | saves a new revision and verifies that one |
+| `/not-intended` | `{"rowVersion": 7}` | closes the requirement as not intended, because the application does this and should not, and makes an issue in Backlog, linked to it, with its text and evidence |
+
+`rowVersion` is the item's. Each action shows in the item's timeline. A later edit of the requirement makes its verification stale, so it needs verifying again. The new issue has no acceptance criteria: those of the requirement say what should stop, so they are in its specification, and someone writes what should happen instead. The answer is 409 for any item that is not an inferred requirement at Done.
+
 ## Email notifications
 
 The Api mails people what they need to act on, through the SMTP server of `DabblerSecurity.Email`:

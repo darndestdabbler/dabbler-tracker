@@ -6,5 +6,11 @@ public enum WorkItemResolution
     Rejected,
     WontDo,
     Duplicate,
-    CannotReproduce
+    CannotReproduce,
+
+    /// <summary>
+    /// The application does what an inferred requirement says, and should not.
+    /// Only <see cref="WorkItem.MarkNotIntended"/> closes an item with it.
+    /// </summary>
+    NotIntended
 }

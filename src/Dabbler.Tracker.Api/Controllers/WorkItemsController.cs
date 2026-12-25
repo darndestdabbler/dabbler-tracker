@@ -7,6 +7,7 @@ using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ItemLinkType = Dabbler.Tracker.Domain.WorkItems.ItemLinkType;
 using SharedWorkItemResolution = Dabbler.Tracker.Shared.WorkItems.WorkItemResolution;
 using SharedWorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using SharedWorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
@@ -230,6 +231,82 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             (item, member) => RefuseUnless(member, PmOrBa)
                 ?? NotNow(item.Resume(request.Reason, member.UserId, DateTime.UtcNow)),
             ct);
+
+    /// <summary>Verifies an inferred requirement as it is.</summary>
+    [HttpPost("{number:int}/confirm")]
+    public Task<ActionResult<WorkItemDto>> Confirm(
+        int projectId, int number, VerifyRequirementRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa) ?? NotNow(item.Confirm(member.UserId, DateTime.UtcNow)),
+            ct);
+
+    /// <summary>Saves an inferred requirement's next revision, and verifies that one.</summary>
+    [HttpPost("{number:int}/correct")]
+    public Task<ActionResult<WorkItemDto>> Correct(
+        int projectId, int number, EditWorkItemRequest request, CancellationToken ct) =>
+        ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) => RefuseUnless(member, PmOrBa)
+                ?? NotNow(item.ReasonToRefuseVerification)
+                ?? Invalid(item.Correct(
+                    ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
+                    member.UserId,
+                    DateTime.UtcNow)),
+            ct);
+
+    /// <summary>
+    /// Closes an inferred requirement, because the application does what it
+    /// says and should not, and splits a linked issue that asks for the change.
+    /// The item's history and its links name the issue.
+    /// </summary>
+    [HttpPost("{number:int}/not-intended")]
+    public async Task<ActionResult<WorkItemDto>> NotIntended(
+        int projectId, int number, VerifyRequirementRequest request, CancellationToken ct)
+    {
+        var project = await db.Projects.SingleOrDefaultAsync(p => p.Id == projectId, ct);
+        var place = await db.FindNextPlaceAsync(projectId, WorkItemType.Issue, ct);
+        var now = DateTime.UtcNow;
+        WorkItem? requirement = null;
+        WorkItem? issue = null;
+
+        // In two saves, because a link needs the id of its issue.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var result = await ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, member) =>
+            {
+                if (RefuseUnless(member, PmOrBa) is { } refusal)
+                {
+                    return refusal;
+                }
+
+                requirement = item;
+                issue = item.MarkNotIntended(
+                    project!, place.Number, place.PriorityRank, member.UserId, now, out var error);
+                if (issue is not null)
+                {
+                    db.Add(issue);
+                }
+
+                return NotNow(error);
+            },
+            ct);
+        if (result.Value is not null)
+        {
+            db.Add(ItemLink.Create(issue!, requirement!, ItemLinkType.RelatesTo, User.UserId(), now, out _)!);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        return result;
+    }
 
     /// <summary>What the query asks of the item's own columns. A grid filter cannot look for its tags or its questions.</summary>
     private static GridCompositeFilter ToFilter(WorkItemQuery query, int userId)

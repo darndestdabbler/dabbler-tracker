@@ -21,7 +21,11 @@ public enum TimelineEntryKind
     Resumed,
     Approved,
     Imported,
-    Deployed
+    Deployed,
+    Baselined,
+    Confirmed,
+    Corrected,
+    NotIntended
 }
 
 /// <summary>Writes a kind as its name, and refuses a number, which might name none.</summary>

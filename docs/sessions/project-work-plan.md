@@ -46,6 +46,11 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 32 | The dabbler endpoints | no | 2026-12-24 |
 | 33 | Mid-session clarification and notifications | no | 2026-12-24 |
 | 34 | Release 0.2.0 (release: 0.2.0) | yes | 2026-12-25 |
+| 35 | Requirement origin and verification | no | 2026-12-25 |
+| 36 | Baseline import and the links to a requirement | — | not declared |
+| 37 | The baseline review page | — | not declared |
+| 38 | The walk-through sample | — | not declared |
+| 39 | Release 0.3.0 (release: 0.3.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -278,3 +283,9 @@ Let a dabbler session raise a requirement question it cannot settle, and mail pe
 **Releasable: yes.**
 
 Release 0.2.0: the framework packs and publishes what is on the trunk.
+
+### Session 35 — Requirement origin and verification
+
+**Releasable: no.**
+
+Give a requirement an origin and a verification, so that an application can be brought in with what it does inferred as requirements that nobody has verified yet. A requirement is Stated or Inferred, and an issue or a task has no origin; every requirement that exists today becomes Stated. An inferred one carries its evidence, a list of a source path and a note, and WorkItem.CreateBaseline is the one way an item starts at Done. VerifiedRevisionNumber names the revision a PM or BA verified, and any later revision clears it. A PM or BA verifies an inferred requirement that is Done with one of three actions of their own, in Domain and in Api: Confirm, Correct, and Not intended, which closes it with the new resolution NotIntended and splits an Issue in Backlog, linked with the existing relates-to link. The Issue carries the requirement's text and evidence in its specification, and no acceptance criteria, because the requirement's own criteria describe what is not wanted. The pipeline's stage moves stay as they are: an ordinary close cannot use NotIntended, and Done stays final for every other item. Showing origin, verification and evidence in lists and on pages is session 37's, and the import endpoint and the new link kinds are session 36's.

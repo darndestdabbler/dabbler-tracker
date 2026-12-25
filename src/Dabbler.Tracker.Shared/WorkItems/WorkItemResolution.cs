@@ -9,7 +9,8 @@ public enum WorkItemResolution
     Rejected,
     WontDo,
     Duplicate,
-    CannotReproduce
+    CannotReproduce,
+    NotIntended
 }
 
 /// <summary>Writes a resolution as its name, and refuses a number, which might name none.</summary>

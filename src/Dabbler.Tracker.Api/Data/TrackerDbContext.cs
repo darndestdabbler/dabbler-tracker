@@ -7,6 +7,7 @@ using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Dabbler.Tracker.Api.Data;
@@ -171,6 +172,13 @@ public class TrackerDbContext(
         {
             KeepHistory(item, "WorkItems");
             item.Property(i => i.Type).HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.Origin).HasConversion<string>().HasMaxLength(20);
+            // The list is never changed in place, so a snapshot of it is the list itself.
+            item.Property(i => i.Evidence).HasConversion(
+                evidence => JsonSerializer.Serialize(evidence, JsonSerializerOptions.Web),
+                json => JsonSerializer.Deserialize<List<RequirementEvidence>>(json, JsonSerializerOptions.Web)!,
+                new ValueComparer<IReadOnlyList<RequirementEvidence>>(
+                    (a, b) => a!.SequenceEqual(b!), evidence => evidence.Count, evidence => evidence));
             item.Property(i => i.Title).HasMaxLength(200);
             item.Property(i => i.Stage).HasConversion<string>().HasMaxLength(20);
             item.Property(i => i.Resolution).HasConversion<string>().HasMaxLength(20);

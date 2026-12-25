@@ -72,6 +72,11 @@ public static class Pipeline
             return resolution is null ? "Closing an item needs a resolution." : "Only a closed item has a resolution.";
         }
 
+        if (resolution == WorkItemResolution.NotIntended)
+        {
+            return "Only an inferred requirement is not intended, and that is not a move to another stage.";
+        }
+
         if (item.Type == WorkItemType.Task)
         {
             return null;

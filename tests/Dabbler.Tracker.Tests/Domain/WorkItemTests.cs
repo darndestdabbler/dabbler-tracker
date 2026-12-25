@@ -14,6 +14,15 @@ public sealed class WorkItemTests
         WorkItem.Create(
             project ?? Website, type, 12, 4, parent, new WorkItemContent("Export", "", "", []), 10, Now, out error);
 
+    private static WorkItem? CreateBaseline(
+        WorkItemType type, IReadOnlyList<RequirementEvidence> evidence, out string? error) =>
+        WorkItem.CreateBaseline(
+            Website, type, 12, 4, new WorkItemContent("Export", "Why", "How", [(null, "Exports")]), evidence, 10, Now,
+            out error);
+
+    private static WorkItem Baseline() =>
+        CreateBaseline(WorkItemType.Requirement, [new("src/Export.cs", "Writes\nthe file"), new("README.md", "")], out _)!;
+
     private static WorkItem Requirement() => Create(WorkItemType.Requirement, null, out _)!;
 
     /// <summary>What an item in Develop needs to go to Verify.</summary>
@@ -108,6 +117,59 @@ public sealed class WorkItemTests
         Assert.Equal("Only a task has a parent.", error);
     }
 
+    [Theory]
+    [InlineData(WorkItemType.Requirement, RequirementOrigin.Stated)]
+    [InlineData(WorkItemType.Issue, null)]
+    [InlineData(WorkItemType.Task, null)]
+    public void Create_MakesARequirementStated_AndGivesNoOtherItemAnOrigin(
+        WorkItemType type, RequirementOrigin? expected)
+    {
+        var item = Create(type, type == WorkItemType.Task ? Requirement() : null, out _)!;
+
+        Assert.Equal(expected, item.Origin);
+        Assert.Empty(item.Evidence);
+        Assert.Null(item.VerifiedRevisionNumber);
+    }
+
+    [Fact]
+    public void CreateBaseline_MakesAnInferredRequirement_AtDone_ThatNobodyHasVerified()
+    {
+        RequirementEvidence[] evidence = [new("src/Export.cs", "Writes the file"), new("tests/ExportTests.cs", "")];
+
+        var item = CreateBaseline(WorkItemType.Requirement, evidence, out var error);
+
+        Assert.Null(error);
+        Assert.Equal((1, 3, "REQ-12"), (item!.OrganizationId, item.ProjectId, item.Key));
+        Assert.Equal((4, 10), (item.PriorityRank, item.ReporterUserId));
+        Assert.Equal((WorkItemStage.Done, null), (item.Stage, item.Resolution));
+        Assert.Equal(RequirementOrigin.Inferred, item.Origin);
+        Assert.Equal(evidence, item.Evidence);
+        Assert.Equal((1, null, null),
+            (item.CurrentRevisionNumber, item.ApprovedRevisionNumber, item.VerifiedRevisionNumber));
+        Assert.Equal(("Export", "How"), (item.Title, item.CurrentRevision.SpecificationMarkdown));
+        var baselined = Assert.Single(item.Events);
+        Assert.Equal((WorkItemEventKind.Baselined, 10, Now), (baselined.Kind, baselined.UserId, baselined.AtUtc));
+    }
+
+    [Theory]
+    [InlineData(WorkItemType.Issue)]
+    [InlineData(WorkItemType.Task)]
+    public void CreateBaseline_OfAnythingButARequirement_IsRefused(WorkItemType type)
+    {
+        Assert.Null(CreateBaseline(type, [new("src/Export.cs", "Writes the file")], out var error));
+        Assert.Equal("Only a requirement describes what the application already does.", error);
+    }
+
+    [Fact]
+    public void CreateBaseline_WithoutAPlaceItWasReadFrom_IsRefused()
+    {
+        foreach (var evidence in new RequirementEvidence[][] { [], [new("src/Export.cs", ""), new(" ", "Somewhere")] })
+        {
+            Assert.Null(CreateBaseline(WorkItemType.Requirement, evidence, out var error));
+            Assert.Contains("read from", error);
+        }
+    }
+
     [Fact]
     public void Edit_AddsARevision_AndLeavesTheEarlierOneAsItWas()
     {
@@ -178,6 +240,115 @@ public sealed class WorkItemTests
         Assert.Equal((WorkItemEventKind.Approved, "Revision 1"), (approved.Kind, approved.Reason));
         Assert.Equal((11, Now), (approved.UserId, approved.AtUtc));
         Assert.Equal(3, item.RowVersion);
+    }
+
+    [Fact]
+    public void ReasonToRefuseVerification_IsNull_OnlyForAnInferredRequirementThatIsDone()
+    {
+        var closed = Baseline();
+        closed.MarkNotIntended(Website, 13, 1, 11, Now, out _);
+
+        Assert.Null(Baseline().ReasonToRefuseVerification);
+        Assert.All(
+            [Requirement(), Create(WorkItemType.Issue, null, out _)!, closed],
+            item => Assert.Equal(
+                "Only an inferred requirement that is Done can be verified.", item.ReasonToRefuseVerification));
+    }
+
+    [Fact]
+    public void Confirm_VerifiesTheCurrentRevision_Once_AndALaterRevisionMakesItStale()
+    {
+        var item = Baseline();
+
+        Assert.Null(item.Confirm(11, Now.AddDays(1)));
+
+        Assert.Equal((1, 2, WorkItemStage.Done), (item.VerifiedRevisionNumber, item.RowVersion, item.Stage));
+        var confirmed = item.Events[^1];
+        Assert.Equal((WorkItemEventKind.Confirmed, "Revision 1"), (confirmed.Kind, confirmed.Reason));
+        Assert.Equal((11, Now.AddDays(1)), (confirmed.UserId, confirmed.AtUtc));
+        Assert.Equal("Revision 1 is already verified.", item.Confirm(11, Now));
+
+        item.Edit(new WorkItemContent("Export", "", "As CSV", []), 11, Now);
+        Assert.Null(item.VerifiedRevisionNumber);
+        Assert.Null(item.Confirm(11, Now));
+        Assert.Equal(2, item.VerifiedRevisionNumber);
+    }
+
+    [Fact]
+    public void Correct_AddsARevision_AndVerifiesThatOne()
+    {
+        var item = Baseline();
+
+        Assert.Null(item.Correct(new WorkItemContent("Export to CSV", "", "As CSV", []), 11, Now));
+
+        Assert.Equal((2, 2, 2), (item.CurrentRevisionNumber, item.VerifiedRevisionNumber, item.RowVersion));
+        Assert.Equal(("Export to CSV", "As CSV"), (item.Title, item.CurrentRevision.SpecificationMarkdown));
+        Assert.Equal(WorkItemStage.Done, item.Stage);
+        Assert.Equal((WorkItemEventKind.Corrected, "Revision 2"), (item.Events[^1].Kind, item.Events[^1].Reason));
+    }
+
+    [Fact]
+    public void Correct_WhenTheContentIsRefused_LeavesTheEarlierVerification()
+    {
+        var item = Baseline();
+        item.Confirm(11, Now);
+
+        Assert.NotNull(item.Correct(new WorkItemContent("Other", "", "", [(Guid.NewGuid(), "Unknown")]), 11, Now));
+
+        Assert.Equal(("Export", 1, 1), (item.Title, item.CurrentRevisionNumber, item.VerifiedRevisionNumber));
+        Assert.Equal(2, item.Events.Count);
+    }
+
+    [Fact]
+    public void MarkNotIntended_ClosesTheRequirement_AndSplitsAnIssueWithItsTextAndEvidence()
+    {
+        var item = Baseline();
+        item.Confirm(11, Now);
+
+        var issue = item.MarkNotIntended(Website, 13, 2, 11, Now, out var error);
+
+        Assert.Null(error);
+        Assert.Equal((WorkItemStage.Closed, WorkItemResolution.NotIntended), (item.Stage, item.Resolution));
+        Assert.Equal((null, 3), (item.VerifiedRevisionNumber, item.RowVersion));
+        Assert.Equal(
+            (WorkItemEventKind.NotIntended, "Split into ISS-13"), (item.Events[^1].Kind, item.Events[^1].Reason));
+
+        Assert.Equal(("ISS-13", "Export", WorkItemStage.Backlog), (issue!.Key, issue.Title, issue.Stage));
+        Assert.Equal((2, 11, null), (issue.PriorityRank, issue.ReporterUserId, issue.Origin));
+        Assert.Equal(
+            "The application does what REQ-12 describes, and should not.", issue.CurrentRevision.Summary);
+        Assert.Equal(
+            """
+            Why
+
+            How
+
+            ## What holds now
+
+            - Exports
+
+            ## Where it was read from
+
+            - `src/Export.cs`: Writes the file
+            - `README.md`
+            """.ReplaceLineEndings("\n"),
+            issue.CurrentRevision.SpecificationMarkdown);
+        Assert.Empty(issue.CurrentRevision.AcceptanceCriteria);
+    }
+
+    [Fact]
+    public void VerifyingAnythingElse_IsRefused_AndChangesNothing()
+    {
+        var item = Requirement();
+
+        Assert.NotNull(item.Confirm(11, Now));
+        Assert.NotNull(item.Correct(new WorkItemContent("Other", "", "", []), 11, Now));
+        Assert.Null(item.MarkNotIntended(Website, 13, 1, 11, Now, out var error));
+
+        Assert.NotNull(error);
+        Assert.Equal(("Export", 1, WorkItemStage.Backlog), (item.Title, item.RowVersion, item.Stage));
+        Assert.Null(item.VerifiedRevisionNumber);
+        Assert.Single(item.Events);
     }
 
     [Fact]

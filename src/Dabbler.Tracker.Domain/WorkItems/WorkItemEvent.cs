@@ -51,5 +51,17 @@ public enum WorkItemEventKind
     Imported,
 
     /// <summary>Someone recorded a deployment that carries the item, which the reason names.</summary>
-    Deployed
+    Deployed,
+
+    /// <summary>The item was created as what the application already does.</summary>
+    Baselined,
+
+    /// <summary>A PM or BA verified a revision as it was, which the reason names.</summary>
+    Confirmed,
+
+    /// <summary>A PM or BA wrote a revision and verified it, which the reason names.</summary>
+    Corrected,
+
+    /// <summary>A PM or BA said the application should not do this. The reason names the issue about it.</summary>
+    NotIntended
 }

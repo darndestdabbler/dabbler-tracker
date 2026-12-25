@@ -98,6 +98,12 @@ public record EditWorkItemRequest(
     [Required(AllowEmptyStrings = true)] string SpecificationMarkdown,
     [Required] IReadOnlyList<AcceptanceCriterionInput> AcceptanceCriteria);
 
+/// <summary>
+/// Confirms an inferred requirement, or says that what it describes is not
+/// intended. RowVersion is that of the copy the person read.
+/// </summary>
+public record VerifyRequirementRequest(int RowVersion);
+
 /// <summary>All of the item's tags. RowVersion is that of the copy the change was made from.</summary>
 public record SetWorkItemTagsRequest(int RowVersion, [Required] IReadOnlyList<string> Tags);
 

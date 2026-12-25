@@ -73,6 +73,29 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal("Works", Assert.Single(revision.AcceptanceCriteria).Text);
     }
 
+    [Fact]
+    public async Task WorkItems_KeepTheirOrigin_AndTheirEvidence()
+    {
+        using var own = new TrackerDbFixture();
+        using var db = own.CreateContext(TrackerDbFixture.OrganizationA);
+        RequirementEvidence[] evidence = [new("src/Export.cs", "Writes the \"file\""), new("tests/ExportTests.cs", "")];
+        db.Add(WorkItem.CreateBaseline(
+            own.ProjectA, WorkItemType.Requirement, 2, 2, new WorkItemContent("Export", "", "", []), evidence, 10,
+            DateTime.UtcNow, out _)!);
+        db.Add(WorkItem.Create(
+            own.ProjectA, WorkItemType.Issue, 3, 1, null, new WorkItemContent("Broken", "", "", []), 10,
+            DateTime.UtcNow, out _)!);
+        await db.SaveChangesAsync();
+
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var baseline = await again.WorkItems.SingleAsync(i => i.Origin == RequirementOrigin.Inferred);
+        Assert.Equal((2, WorkItemStage.Done, null), (baseline.Number, baseline.Stage, baseline.VerifiedRevisionNumber));
+        Assert.Equal(evidence, baseline.Evidence);
+        var issue = await again.WorkItems.SingleAsync(i => i.Number == 3);
+        Assert.Null(issue.Origin);
+        Assert.Empty(issue.Evidence);
+    }
+
     [Theory]
     [InlineData(TrackerDbFixture.OrganizationA, "a.form.json")]
     [InlineData(TrackerDbFixture.OrganizationB, "b.form.json")]

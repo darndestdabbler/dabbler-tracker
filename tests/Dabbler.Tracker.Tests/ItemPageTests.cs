@@ -501,6 +501,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     [Theory]
     [InlineData(WorkItemResolution.WontDo, "won't do")]
     [InlineData(WorkItemResolution.CannotReproduce, "cannot reproduce")]
+    [InlineData(WorkItemResolution.NotIntended, "not intended")]
     [InlineData(WorkItemResolution.Duplicate, "duplicate")]
     public void AClosedItem_SaysHowItWasResolved(WorkItemResolution resolution, string expected)
     {

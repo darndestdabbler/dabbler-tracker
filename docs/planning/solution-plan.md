@@ -257,8 +257,10 @@ One fixed set of stages for both requirements and issues, as the brief
 asks, with explicit ways out:
 
 **Backlog → Clarify → Develop → Verify → Deploy → Done**, plus
-**Closed** with a resolution of Rejected, Won't do, Duplicate or Cannot
-reproduce.
+**Closed** with a resolution of Rejected, Won't do, Duplicate, Cannot
+reproduce or Not intended. The last is only for an inferred requirement,
+which starts at Done because it describes what the application already
+does, and closes when a PM or BA says it should not.
 
 - **Verify** replaces the brief's **Refine**. Both reviewers flagged
   the clash: the product's whole pitch is *progressive refinement*,

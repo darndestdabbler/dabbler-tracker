@@ -226,8 +226,23 @@ public sealed class PipelineTests
         Assert.Contains("Only a closed item",
             Pipeline.ReasonToRefuse(item, Clarify, WorkItemResolution.Rejected, null));
         Assert.All(
-            Enum.GetValues<WorkItemResolution>(),
+            Enum.GetValues<WorkItemResolution>().Except([WorkItemResolution.NotIntended]),
             resolution => Assert.Null(Pipeline.ReasonToRefuse(item, Closed, resolution, null)));
+    }
+
+    [Fact]
+    public void NotIntended_IsNoResolutionForAMove_AndABaselineMakesNoMove()
+    {
+        var baseline = WorkItem.CreateBaseline(
+            Website, WorkItemType.Requirement, 1, 1, new WorkItemContent("Export", "", "", []),
+            [new("src/Export.cs", "")], 10, Now, out _)!;
+
+        Assert.Contains("not intended",
+            Pipeline.ReasonToRefuse(Item(WorkItemType.Requirement), Closed, WorkItemResolution.NotIntended, null));
+        Assert.All(Enum.GetValues<WorkItemStage>(), to => Assert.Equal(
+            $"REQ-1 cannot go from Done to {to}.",
+            Pipeline.ReasonToRefuse(
+                baseline, to, to == Closed ? WorkItemResolution.NotIntended : null, "Because", Enough)));
     }
 
     [Fact]

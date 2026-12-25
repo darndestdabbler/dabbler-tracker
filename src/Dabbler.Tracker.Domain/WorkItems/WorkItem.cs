@@ -26,6 +26,12 @@ public class WorkItem
 
     public WorkItemType Type { get; private init; }
 
+    /// <summary>Set for a requirement only.</summary>
+    public RequirementOrigin? Origin { get; private init; }
+
+    /// <summary>Where an inferred requirement was read from; empty for every other item.</summary>
+    public IReadOnlyList<RequirementEvidence> Evidence { get; private init; } = [];
+
     /// <summary>Counts through the project's items of every type.</summary>
     public int Number { get; private init; }
 
@@ -57,6 +63,12 @@ public class WorkItem
     /// </summary>
     public int? ApprovedRevisionNumber { get; private set; }
 
+    /// <summary>
+    /// The revision that a PM or BA verified as what the application does.
+    /// Null when there is none, or when a later revision made it stale.
+    /// </summary>
+    public int? VerifiedRevisionNumber { get; private set; }
+
     public WorkItemStage Stage { get; private set; }
 
     /// <summary>Why the item was closed; null unless it is.</summary>
@@ -85,6 +97,15 @@ public class WorkItem
 
     /// <summary>The item's history, when the item was loaded with it.</summary>
     public IReadOnlyList<WorkItemEvent> Events => _events.AsReadOnly();
+
+    /// <summary>
+    /// Why nobody can confirm, correct or reject what the item says the
+    /// application does; null when a PM or BA can.
+    /// </summary>
+    public string? ReasonToRefuseVerification =>
+        Origin == RequirementOrigin.Inferred && Stage == WorkItemStage.Done
+            ? null
+            : "Only an inferred requirement that is Done can be verified.";
 
     private string Prefix => Type switch
     {
@@ -122,6 +143,7 @@ public class WorkItem
             OrganizationId = project.OrganizationId,
             ProjectId = project.Id,
             Type = type,
+            Origin = type == WorkItemType.Requirement ? RequirementOrigin.Stated : null,
             Number = number,
             PriorityRank = type == WorkItemType.Task ? null : priorityRank,
             ReporterUserId = reporterUserId,
@@ -134,6 +156,54 @@ public class WorkItem
         }
 
         item.AddEvent(WorkItemEventKind.Created, reporterUserId, createdAtUtc);
+        return item;
+    }
+
+    /// <summary>
+    /// A requirement that describes what the application already does, so that
+    /// it starts at Done and passes no gate. Null and the reason when it is
+    /// refused.
+    /// </summary>
+    public static WorkItem? CreateBaseline(
+        Project project,
+        WorkItemType type,
+        int number,
+        int priorityRank,
+        WorkItemContent content,
+        IReadOnlyList<RequirementEvidence> evidence,
+        int reporterUserId,
+        DateTime createdAtUtc,
+        out string? error)
+    {
+        error =
+            type != WorkItemType.Requirement ? "Only a requirement describes what the application already does."
+            : evidence.Count == 0 || evidence.Any(e => string.IsNullOrWhiteSpace(e.SourcePath))
+                ? "An inferred requirement names every place it was read from, and at least one."
+            : null;
+        if (error is not null)
+        {
+            return null;
+        }
+
+        var item = new WorkItem
+        {
+            OrganizationId = project.OrganizationId,
+            ProjectId = project.Id,
+            Type = type,
+            Origin = RequirementOrigin.Inferred,
+            Evidence = evidence.ToList(),
+            Number = number,
+            PriorityRank = priorityRank,
+            ReporterUserId = reporterUserId,
+            Stage = WorkItemStage.Done
+        };
+        error = item.AddRevision(previous: null, content, reporterUserId, createdAtUtc);
+        if (error is not null)
+        {
+            return null;
+        }
+
+        item.AddEvent(WorkItemEventKind.Baselined, reporterUserId, createdAtUtc);
         return item;
     }
 
@@ -171,6 +241,78 @@ public class WorkItem
         ApprovedRevisionNumber = CurrentRevisionNumber;
         AddEvent(WorkItemEventKind.Approved, userId, atUtc, $"Revision {CurrentRevisionNumber}");
         RowVersion++;
+    }
+
+    /// <summary>Verifies the current revision as it is. Returns why not, or null when it did.</summary>
+    public string? Confirm(int userId, DateTime atUtc)
+    {
+        if (ReasonToRefuseVerification is { } error)
+        {
+            return error;
+        }
+
+        if (VerifiedRevisionNumber == CurrentRevisionNumber)
+        {
+            return $"Revision {CurrentRevisionNumber} is already verified.";
+        }
+
+        Verify(WorkItemEventKind.Confirmed, userId, atUtc);
+        RowVersion++;
+        return null;
+    }
+
+    /// <summary>
+    /// Adds the item's next revision, as <see cref="Edit"/> does, and verifies
+    /// it. Returns why not, or null when it did.
+    /// </summary>
+    public string? Correct(WorkItemContent content, int userId, DateTime atUtc)
+    {
+        if ((ReasonToRefuseVerification ?? Edit(content, userId, atUtc)) is { } error)
+        {
+            return error;
+        }
+
+        Verify(WorkItemEventKind.Corrected, userId, atUtc);
+        return null;
+    }
+
+    /// <summary>
+    /// Closes the requirement, which needs its revisions loaded, because the
+    /// application does what it says and should not. Returns the new issue that
+    /// asks for the change, or null and the reason.
+    /// </summary>
+    public WorkItem? MarkNotIntended(
+        Project project, int issueNumber, int issuePriorityRank, int userId, DateTime atUtc, out string? error)
+    {
+        error = ReasonToRefuseVerification;
+        if (error is not null)
+        {
+            return null;
+        }
+
+        // The requirement's criteria are not the issue's: they say what should stop.
+        var issue = Create(
+            project,
+            WorkItemType.Issue,
+            issueNumber,
+            issuePriorityRank,
+            parent: null,
+            new WorkItemContent(
+                Title, $"The application does what {Key} describes, and should not.", DescribeWithEvidence(), []),
+            userId,
+            atUtc,
+            out error);
+        if (issue is null)
+        {
+            return null;
+        }
+
+        Stage = WorkItemStage.Closed;
+        Resolution = WorkItemResolution.NotIntended;
+        VerifiedRevisionNumber = null;
+        AddEvent(WorkItemEventKind.NotIntended, userId, atUtc, $"Split into {issue.Key}");
+        RowVersion++;
+        return issue;
     }
 
     /// <summary>
@@ -282,6 +424,32 @@ public class WorkItem
             atUtc,
             $"Build {deployment.BuildVersion} to {deployment.Environment}");
 
+    private void Verify(WorkItemEventKind kind, int userId, DateTime atUtc)
+    {
+        VerifiedRevisionNumber = CurrentRevisionNumber;
+        AddEvent(kind, userId, atUtc, $"Revision {CurrentRevisionNumber}");
+    }
+
+    /// <summary>All that the current revision says, and where it was read from, as Markdown.</summary>
+    private string DescribeWithEvidence()
+    {
+        var criteria = CurrentRevision.AcceptanceCriteria.Select(c => $"- {OnOneLine(c.Text)}");
+        var evidence = Evidence.Select(e =>
+            $"- `{OnOneLine(e.SourcePath)}`" + (string.IsNullOrWhiteSpace(e.Note) ? "" : $": {OnOneLine(e.Note)}"));
+        string[] parts =
+        [
+            CurrentRevision.Summary,
+            CurrentRevision.SpecificationMarkdown,
+            CurrentRevision.AcceptanceCriteria.Count == 0
+                ? ""
+                : $"## What holds now\n\n{string.Join('\n', criteria)}",
+            $"## Where it was read from\n\n{string.Join('\n', evidence)}"
+        ];
+        return string.Join("\n\n", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+    }
+
+    private static string OnOneLine(string text) => text.ReplaceLineEndings(" ");
+
     private string? ReasonToRefuseFlag(string? current, string flag, string reason) =>
         current is not null ? $"The item is already {flag}."
         : Pipeline.IsFinal(Stage) ? $"An item that is {Stage} cannot be {flag}."
@@ -326,6 +494,7 @@ public class WorkItem
         _revisions.Add(revision);
         Title = content.Title;
         CurrentRevisionNumber = revision.RevisionNumber;
+        VerifiedRevisionNumber = null;
         RowVersion++;
         return null;
     }
