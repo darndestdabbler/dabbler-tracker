@@ -1,6 +1,7 @@
 using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
@@ -17,7 +18,8 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// <summary>Where a PM or BA decides what follows from the answers of a testing round.</summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/testing-rounds/{roundNumber:int}/sign-off")]
-public class SignOffController(TrackerDbContext db, DabblerSecurityDbContext security) : ControllerBase
+public class SignOffController(
+    TrackerDbContext db, DabblerSecurityDbContext security, Notifier notifier) : ControllerBase
 {
     private const int MaxTitleLength = 200;
 
@@ -26,6 +28,7 @@ public class SignOffController(TrackerDbContext db, DabblerSecurityDbContext sec
     /// request sends the item to Clarify, with a round that asks who made it;
     /// a failed criterion sends it to Develop, or becomes an issue of its own.
     /// Without either, or with every failure in an issue, the build is accepted.
+    /// When the item is sent back, the people who work on it are mailed.
     /// </summary>
     [HttpPost]
     public async Task<ActionResult<SignedOffDto>> SignOff(
@@ -118,6 +121,11 @@ public class SignOffController(TrackerDbContext db, DabblerSecurityDbContext sec
             // The item or the round changed since it was read, or another item
             // or round took a number.
             return ChangedElsewhere();
+        }
+
+        if (toChange.Count > 0)
+        {
+            await notifier.SentBackAsync(item, Describe(build, toChange), User.UserId());
         }
 
         return new SignedOffDto(

@@ -40,8 +40,9 @@ public static class ApiRoutes
     /// <summary>
     /// For dabbler and other programs, which send a project's API token. The
     /// project the token is for is at /project. Its items are at
-    /// /items/{number}, each with its spec pack at /spec-pack, and with /runs to
-    /// post the results of a run to.
+    /// /items/{number}, each with its spec pack at /spec-pack, with /runs to post
+    /// the results of a run to, and with /clarification-requests to raise a
+    /// question that the pack does not settle.
     /// </summary>
     public const string Dabbler = "api/dabbler";
 

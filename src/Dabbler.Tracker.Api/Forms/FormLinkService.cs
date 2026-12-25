@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Net.Mail;
 using System.Security.Cryptography;
 using Dabbler.Security.Abstractions;
 using Dabbler.Security.Data;
@@ -33,7 +34,8 @@ public sealed class FormLinkService(
     IHashingService hashing,
     IRateLimitStore rateLimits,
     IFormLinkMailer mailer,
-    IOptions<FormLinkOptions> options)
+    IOptions<FormLinkOptions> options,
+    ILogger<FormLinkService> logger)
 {
     // Opening a form takes two redemptions: one sends the code, and one checks
     // the link again with the code. A wrong code takes one more.
@@ -82,6 +84,24 @@ public sealed class FormLinkService(
         var url = $"{options.Value.WebBaseUrl.TrimEnd('/')}/form-link#{token}";
         await mailer.SendAsync(email, form.Name, url, link.ExpiresAtUtc, ct);
         return FormLinkOutcome.Done;
+    }
+
+    /// <summary>
+    /// Tells the person of a new assignment, which is saved already: a mail
+    /// that fails does not undo it, and the caller going away does not stop it.
+    /// Returns whether the link was mailed.
+    /// </summary>
+    public async Task<bool> NotifyAsync(FormAssignment assignment)
+    {
+        try
+        {
+            return await SendAsync(assignment, CancellationToken.None) == FormLinkOutcome.Done;
+        }
+        catch (SmtpException ex)
+        {
+            logger.LogWarning(ex, "The form link of assignment {AssignmentId} was not mailed.", assignment.Id);
+            return false;
+        }
     }
 
     /// <summary>

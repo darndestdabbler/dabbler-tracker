@@ -5,6 +5,7 @@ using Dabbler.Security.Entities;
 using Dabbler.Tracker.Api;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Drafting;
@@ -79,6 +80,9 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
 
     /// <summary>The form links the Api mailed.</summary>
     public SentFormLinks Mailer { get; } = new();
+
+    /// <summary>The other mail the Api sent.</summary>
+    public SentNotifications Notifications { get; } = new();
 
     /// <summary>Drafts in place of the Claude API.</summary>
     public FakeFormDrafter Drafter { get; } = new();
@@ -182,6 +186,7 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
                 ActivatorUtilities.CreateInstance<TrackerDbContext>(provider, options));
             services.AddScoped(_ => CreateSecurityContext());
             services.AddSingleton<IFormLinkMailer>(Mailer);
+            services.AddSingleton<IMailer>(Notifications);
             services.AddSingleton<IFormDrafter>(Drafter);
             services.AddSingleton<IRevisionSynthesizer>(Synthesizer);
         });
@@ -242,6 +247,26 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
             }
 
             Sent.Add((email, url));
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>Keeps each notification in place of mailing it.</summary>
+    public sealed class SentNotifications : IMailer
+    {
+        public List<(string Email, string Subject, string Html)> Sent { get; } = [];
+
+        /// <summary>The addresses that the mail server does not take.</summary>
+        public HashSet<string> Failing { get; } = [];
+
+        public Task SendAsync(string email, string subject, string html, CancellationToken ct)
+        {
+            if (Failing.Contains(email))
+            {
+                throw new SmtpException("The mailbox is not available.");
+            }
+
+            Sent.Add((email, subject, html));
             return Task.CompletedTask;
         }
     }

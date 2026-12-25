@@ -40,7 +40,7 @@
                                     <li class="item-title">@recipient.Name: @StateOf(recipient)</li>
                                 }
                             </ul>
-                            @if (_members.Count > 0 && round.Outcome is null && round.Recipients.All(r => r.SentAtUtc is null))
+                            @if (_isPmOrBa && round.Outcome is null && round.Recipients.All(r => r.SentAtUtc is null))
                             {
                                 <MudLink Href="@($"/projects/{ProjectId}/items/{Number}/rounds/{round.RoundNumber}/draft")"
                                          data-testid="review">Review and send the form</MudLink>
@@ -107,6 +107,9 @@
 
     private RefinementRoundsDto _rounds = new([], false);
 
+    // They review a form in any stage: a question that dabbler raises leaves the item in Develop.
+    private bool _isPmOrBa;
+
     // Whom the person can ask; empty when they cannot open a round.
     private List<ProjectMemberDto> _members = [];
     private readonly HashSet<int> _recipients = [];
@@ -121,10 +124,11 @@
         try
         {
             _rounds = await Api.GetAsync<RefinementRoundsDto>(Url);
-            if (InClarify)
+            if (InClarify || _rounds.Rounds.Count > 0)
             {
                 var project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
-                if (project.MyRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA))
+                _isPmOrBa = project.MyRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+                if (InClarify && _isPmOrBa)
                 {
                     _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");
                 }

@@ -8,6 +8,7 @@ using Dabbler.Tracker.Api.ApiTokens;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Api.SpecPacks;
 using Dabbler.Tracker.Api.Users;
 using Dabbler.Tracker.Domain.Signing;
@@ -28,7 +29,7 @@ builder.Services.AddDabblerSecurity(options =>
 {
     options.ConnectionString = connectionString;
     options.InternalApiKey = internalApiKey;
-    // Sender, SMTP host and port, for the mail that carries a form link.
+    // Sender, SMTP host and port, for form links and notifications.
     builder.Configuration.GetSection("DabblerSecurity:Email").Bind(options.Email);
 });
 
@@ -48,9 +49,12 @@ builder.Services.AddOptions<FormLinkOptions>()
     .BindConfiguration("FormLinks")
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddSingleton<IMailer, SmtpMailer>();
+builder.Services.AddScoped<Notifier>();
 builder.Services.AddSingleton<IFormLinkMailer, FormLinkMailer>();
 builder.Services.AddScoped<FormLinkService>();
 builder.Services.AddScoped<RoundFormSender>();
+builder.Services.AddScoped<RoundDrafter>();
 
 builder.Services.AddOptions<SigningOptions>()
     .BindConfiguration(SigningOptions.SectionName)

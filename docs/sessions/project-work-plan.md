@@ -44,7 +44,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 30 | Release 0.1.0 (release: 0.1.0) | yes | 2026-12-24 |
 | 31 | Project API tokens | no | 2026-12-24 |
 | 32 | The dabbler endpoints | no | 2026-12-24 |
-| 33 | Mid-session clarification and notifications | — | not declared |
+| 33 | Mid-session clarification and notifications | no | 2026-12-24 |
 | 34 | Release 0.2.0 (release: 0.2.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
@@ -266,3 +266,9 @@ Give dabbler and other automation a way into the Api without a person's sign-in:
 **Releasable: no.**
 
 Let dabbler exchange work with Tracker by itself, with a project's API token, in place of the exchange by hand. Two addresses are added under api/dabbler, for the items of the token's project: one pulls the spec pack of an item in Develop, and one posts the results of a run. Posting is idempotent by run id: a run the item already has is answered with what was recorded, and nothing is added. New results built against a revision that is no longer the one to develop are refused with 409, as are results for an item that is not in Develop. Both use the exporter and the import that the exchange by hand uses. A token has no user, so an imported run and its entry in the timeline name the PM who issued the token. No table changes.
+
+### Session 33 — Mid-session clarification and notifications
+
+**Releasable: no.**
+
+Let a dabbler session raise a requirement question it cannot settle, and mail people what they need to act on. A new action under api/dabbler, for a requirement or an issue of the token's project that is in Develop, takes the question and the correlation id of the spec pack. It flags the item Blocked with the question as the reason, opens a Clarify round on the revision being developed, and has the form drafted as for any other round. The item stays in Develop, so the board shows where it is stuck: a PM or BA reviews the draft, and moves the item to Clarify to send it, or unblocks it when the question needs no round. The person who reported the item is the one to ask, or the project's PMs and BAs when that person has left the project. A draft that fails does not undo the request, because the PM or BA can draft it again on the page. Notifications go by email through the SMTP server that form links use: a clarification request to the project's PMs and BAs, a form assignment to the person who is asked, and a sign-off that sends an item back to the project's PMs, BAs and developers, except the person who signed off. A mail that fails is logged and undoes nothing. No table changes.

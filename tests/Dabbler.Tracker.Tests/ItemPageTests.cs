@@ -305,6 +305,20 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
             Assert.Single(page.FindAll("[data-testid=review]")).GetAttribute("href"));
     }
 
+    [Theory]
+    [InlineData(ProjectRole.BA, 1)]
+    [InlineData(ProjectRole.Developer, 0)]
+    public void ARoundThatDabblerOpenedInDevelop_LinksToItsReview_ForAPmOrBa(ProjectRole role, int links)
+    {
+        _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [role]));
+        _rounds.Add(OpenRound(1));
+
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Develop });
+
+        Assert.Equal(links, page.FindAll("[data-testid=review]").Count);
+        Assert.Empty(page.FindAll("[data-testid=request-clarification]"));
+    }
+
     [Fact]
     public void ARoundThatWasSent_LinksToItsProposal_UntilItEndsWithoutOne()
     {

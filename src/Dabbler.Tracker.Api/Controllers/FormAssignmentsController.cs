@@ -15,7 +15,10 @@ namespace Dabbler.Tracker.Api.Controllers;
 [Route(ApiRoutes.Projects + "/{projectId:int}/forms/{formId:int}/versions/{versionNumber:int}/assignments")]
 public class FormAssignmentsController(TrackerDbContext db, FormLinkService links) : ControllerBase
 {
-    /// <summary>Asks one member of the project to fill the version in.</summary>
+    /// <summary>
+    /// Asks one member of the project to fill the version in, and mails them
+    /// their link. A mail that fails does not undo it: the link can be mailed again.
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult<FormAssignmentDto>> Assign(
         int projectId, int formId, int versionNumber, AssignFormRequest request, CancellationToken ct)
@@ -50,6 +53,7 @@ public class FormAssignmentsController(TrackerDbContext db, FormLinkService link
         };
         db.Add(assignment);
         await db.SaveChangesAsync(ct);
+        await links.NotifyAsync(assignment);
         return new FormAssignmentDto(assignment.Id, formId, versionNumber, assignment.UserId);
     }
 

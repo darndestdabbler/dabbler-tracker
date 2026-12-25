@@ -219,6 +219,25 @@ curl -H "Authorization: Bearer $TRACKER_API_TOKEN" -H "Content-Type: application
 
 A token is no person, so the item's timeline shows a posted run under the name of the PM who issued the token.
 
+### Raising a question
+
+When a session meets a question about a requirement or an issue that the spec pack does not settle, it raises a clarification request:
+
+```bash
+curl -H "Authorization: Bearer $TRACKER_API_TOKEN" -H "Content-Type: application/json" \
+  --data '{"correlationId": "p7-REQ-12-r3", "question": "Does the export include archived rows?"}' \
+  http://localhost:5020/api/dabbler/items/12/clarification-requests
+```
+
+The item is flagged Blocked with the question, and a Clarify round is opened with a form [drafted by AI](#ai-form-drafting). The form asks the person who reported the item, or the project's PMs and BAs when that person has left the project. The answer has the `roundNumber`, and `isDrafted`, which is `false` when drafting failed: the round is there all the same, and a PM or BA can have its form drafted on its page. Drafting can take a few minutes, so give the request time.
+
+The project's PMs and BAs are [mailed](#email-notifications) a link to the form, which goes to nobody else until one of them has reviewed it. The item stays in Develop, where it is stuck, until one of them decides:
+
+- **Ask people:** move the item to Clarify, with a reason, and send the form. That makes the earlier approval stale, as always. Once the revision is approved, move the item back to Develop and unblock it.
+- **Answer it directly:** unblock the item, with the answer as the reason.
+
+The answer is 409 when the item is not in Develop, is blocked already, or is a task, and when the `correlationId` names an outdated revision. A request sent twice is therefore refused the second time, and opens no second round.
+
 ## Deployments and the moves that need them
 
 Tracker does not deploy anything: whatever does, or a person, records it. A PM, BA or developer of the project can do that with `POST api/projects/{projectId}/deployments`, and `GET` lists the project's deployments for every member, the latest first. No page offers it yet.
@@ -268,6 +287,18 @@ Once everyone who was asked has answered, a PM or BA signs the round off with `P
 
 Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others.
 
+## Email notifications
+
+The Api mails people what they need to act on, through the SMTP server of `DabblerSecurity.Email`:
+
+| What happened | Who is mailed |
+|---------------|---------------|
+| A dabbler session raised a clarification request | the project's PMs and BAs, with the question and a link to the draft form |
+| Someone was asked to fill in a form | that person, with their own link to it |
+| A sign-off sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who signed off, with what was found |
+
+Only people who are still active and on the project are mailed. A mail that cannot be sent is logged, and undoes nothing. A form link can be mailed again; the other two are not repeated, but the item page shows the same.
+
 ## Deleting a person's data
 
 `DELETE api/users/{userId}/personal-data` on the Api deletes what identifies a person, for good. The person can do it themselves, and a SystemAdmin can do it for anyone; no page offers it yet.
@@ -316,8 +347,8 @@ And these in `src/Dabbler.Tracker.Api/appsettings.json`:
 |---------|------------|
 | `DabblerSecurity.InternalApiKey` | The same key as Web's |
 | `ConnectionStrings.DefaultConnection` | The same database as Web's |
-| `DabblerSecurity.Email` | Configure `SmtpHost`, `FromAddress`, etc.: the Api mails form links itself |
-| `FormLinks.WebBaseUrl` | The address people open Web at; form links and the file links of spec packs point to it |
+| `DabblerSecurity.Email` | Configure `SmtpHost`, `FromAddress`, etc.: the Api mails form links and notifications itself |
+| `FormLinks.WebBaseUrl` | The address people open Web at; form links, the links in notifications and the file links of spec packs point to it |
 | `FormLinks.ValidDays` | How long a form link can be used, from 7 to 14 days (default 14) |
 | `Drafts.RetentionDays` | How many days after its last save an unsubmitted draft is deleted (default 180) |
 | `Signing.KeyDirectory` | A folder that is kept and backed up. The Api creates the private key that signs submitted forms and file links there on first use; without it, their signatures can no longer be verified |

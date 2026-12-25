@@ -62,6 +62,55 @@ public sealed class RefinementRoundTests
     }
 
     [Fact]
+    public void RequestClarificationInDevelop_BlocksTheItem_AndAsksAboutTheRevisionToDevelop()
+    {
+        var item = Built().Item;
+        item.Edit(new WorkItemContent("Export", "", "Later", []), 10, Now);
+        // The database gives a revision its id.
+        foreach (var revision in item.Revisions)
+        {
+            typeof(WorkItemRevision).GetProperty(nameof(WorkItemRevision.Id))!
+                .SetValue(revision, revision.RevisionNumber + 100);
+        }
+
+        var round = RefinementRound.RequestClarificationInDevelop(
+            item, 3, [11, 11], " Which rows? ", 10, Now, out var error)!;
+
+        Assert.Null(error);
+        Assert.Equal((WorkItemStage.Develop, "Which rows?"), (item.Stage, item.BlockedReason));
+        Assert.Equal(2, item.ApprovedRevisionNumber);
+        Assert.Equal((RefinementKind.Clarify, 3, 102), (round.Kind, round.RoundNumber, round.BaseRevisionId));
+        Assert.Equal([11], round.RecipientUserIds);
+        Assert.Equal("Which rows?", round.Reason);
+        Assert.Null(round.ReasonToRefuseDraft());
+    }
+
+    [Fact]
+    public void RequestClarificationInDevelop_IsRefused_ForATask_OutsideDevelop_AndWhenBlocked()
+    {
+        var project = new Project { Id = 1, OrganizationId = 3, Name = "Website" };
+        var task = WorkItem.Create(
+            project, WorkItemType.Task, 2, null, Item(WorkItemStage.Clarify),
+            new WorkItemContent("Write it", "", "", []), 10, Now, out _)!;
+        task.Transition(WorkItemStage.Develop, null, null, 10, Now);
+        var inClarify = Item(WorkItemStage.Clarify);
+        var blocked = Built().Item;
+        blocked.Block("No test data", 10, Now);
+
+        Assert.StartsWith("A task is not clarified.", Refusal(task));
+        Assert.Equal("A question is raised only about an item that is in Develop.", Refusal(inClarify));
+        Assert.Equal("The item is already blocked.", Refusal(blocked));
+        Assert.Equal((null, null, "No test data"), (task.BlockedReason, inClarify.BlockedReason, blocked.BlockedReason));
+
+        static string? Refusal(WorkItem item)
+        {
+            Assert.Null(RefinementRound.RequestClarificationInDevelop(
+                item, 1, [11], "Which rows?", 10, Now, out var error));
+            return error;
+        }
+    }
+
+    [Fact]
     public void Approve_MakesTheProposalTheItemsApprovedRevision_AndClosesTheRound()
     {
         var (item, round) = Proposed();

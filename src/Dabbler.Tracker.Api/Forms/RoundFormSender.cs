@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using System.Text.Json;
 using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
@@ -13,7 +12,7 @@ namespace Dabbler.Tracker.Api.Forms;
 
 /// <summary>Publishes the form of a refinement round, and mails the people it asks their links.</summary>
 public sealed class RoundFormSender(
-    TrackerDbContext db, DabblerSecurityDbContext security, FormLinkService links, ILogger<RoundFormSender> logger)
+    TrackerDbContext db, DabblerSecurityDbContext security, FormLinkService links)
 {
     /// <summary>
     /// Publishes the definition as the first version of a form of its own, and
@@ -70,22 +69,9 @@ public sealed class RoundFormSender(
                 names[assignment.UserId],
                 new FormAssignmentDto(
                     assignment.Id, version.FormDefinitionId, version.VersionNumber, assignment.UserId),
-                await MailAsync(assignment)));
+                await links.NotifyAsync(assignment)));
         }
 
         return sent;
-    }
-
-    private async Task<bool> MailAsync(FormAssignment assignment)
-    {
-        try
-        {
-            return await links.SendAsync(assignment, CancellationToken.None) == FormLinkOutcome.Done;
-        }
-        catch (SmtpException ex)
-        {
-            logger.LogWarning(ex, "The form link of assignment {AssignmentId} was not mailed.", assignment.Id);
-            return false;
-        }
     }
 }

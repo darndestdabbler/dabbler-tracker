@@ -109,19 +109,53 @@ public class RefinementRound
             : null;
         return error is not null
             ? null
-            : new RefinementRound
-            {
-                OrganizationId = item.OrganizationId,
-                WorkItemId = item.Id,
-                Kind = RefinementKind.Clarify,
-                RoundNumber = roundNumber,
-                BaseRevisionId = item.CurrentRevision.Id,
-                RecipientUserIds = recipients,
-                Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
-                RequestedByUserId = userId,
-                RequestedAtUtc = atUtc
-            };
+            : OpenClarify(item, item.CurrentRevision, roundNumber, recipients, reason, userId, atUtc);
     }
+
+    /// <summary>
+    /// Opens a Clarify round on the revision being developed, because of a
+    /// question that came up, and blocks the item with it. The item stays in
+    /// Develop: a person decides whether it goes back to Clarify. Needs the
+    /// item's revisions loaded. Null and the reason when it cannot.
+    /// </summary>
+    public static RefinementRound? RequestClarificationInDevelop(
+        WorkItem item,
+        int roundNumber,
+        IEnumerable<int> recipientUserIds,
+        string question,
+        int userId,
+        DateTime atUtc,
+        out string? error)
+    {
+        error =
+            item.Type == WorkItemType.Task
+                ? "A task is not clarified. Ask about the requirement or issue that it is part of."
+            : item.Stage != WorkItemStage.Develop ? "A question is raised only about an item that is in Develop."
+            : item.Block(question, userId, atUtc);
+        return error is not null
+            ? null
+            : OpenClarify(item, item.RevisionToDevelop, roundNumber, recipientUserIds, question, userId, atUtc);
+    }
+
+    private static RefinementRound OpenClarify(
+        WorkItem item,
+        WorkItemRevision baseRevision,
+        int roundNumber,
+        IEnumerable<int> recipientUserIds,
+        string? reason,
+        int userId,
+        DateTime atUtc) => new()
+    {
+        OrganizationId = item.OrganizationId,
+        WorkItemId = item.Id,
+        Kind = RefinementKind.Clarify,
+        RoundNumber = roundNumber,
+        BaseRevisionId = baseRevision.Id,
+        RecipientUserIds = recipientUserIds.Distinct().ToList(),
+        Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+        RequestedByUserId = userId,
+        RequestedAtUtc = atUtc
+    };
 
     /// <summary>
     /// Opens a Verify round, which asks each recipient to fill in the testing

@@ -221,3 +221,10 @@
 - Orchestrator provider (excluded): anthropic
 - Verifier's read surface: agency: 14 read(s), 0 search(es), 0 listing(s); 1 read(s) were transformed; 1 read(s) of the transport's own handoff file, not counted
 - Raw round output: `.dabbler/runs/s32/`
+
+## Session 33 verification — VERIFIED after 2 round(s)
+
+- Verifier: mai-code-2 (microsoft) over copilot-cli
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: 9 read(s), 0 search(es), 0 listing(s); 1 read(s) of the transport's own handoff file, not counted
+- Raw round output: `.dabbler/runs/s33/`

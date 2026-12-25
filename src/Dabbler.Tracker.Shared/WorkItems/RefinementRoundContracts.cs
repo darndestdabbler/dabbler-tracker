@@ -36,6 +36,19 @@ public record RequestClarificationRequest(
     [StringLength(1000)] string? Reason = null);
 
 /// <summary>
+/// A question about the requirement that came up while an item was developed.
+/// CorrelationId is the one of the spec pack, and says which revision it is about.
+/// </summary>
+public record RaiseClarificationRequest(
+    [Required] string CorrelationId, [Required, StringLength(1000)] string Question);
+
+/// <summary>
+/// The round that was opened for a question. IsDrafted says whether its form
+/// was drafted; when it was not, a PM or BA has it drafted on its page.
+/// </summary>
+public record RaisedClarificationDto(int RoundNumber, bool IsDrafted);
+
+/// <summary>
 /// Sends a round's form. Definition is the form as the sender reviewed it,
 /// which is what goes out, whatever draft was saved last.
 /// </summary>

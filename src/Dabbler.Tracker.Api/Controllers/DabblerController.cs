@@ -1,6 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Api.SpecPacks;
+using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
@@ -12,11 +15,13 @@ namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// What dabbler does with an item of its API token's project: it pulls the
-/// spec pack, and posts what came of developing it.
+/// spec pack, posts what came of developing it, and raises the questions that
+/// the pack does not settle.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Dabbler + "/items/{number:int}")]
-public class DabblerController(TrackerDbContext db, SpecPackExporter exporter) : ControllerBase
+public class DabblerController(
+    TrackerDbContext db, SpecPackExporter exporter, RoundDrafter drafter, Notifier notifier) : ControllerBase
 {
     [HttpGet("spec-pack")]
     public async Task<ActionResult<SpecPackDto>> PullSpecPack(
@@ -71,9 +76,7 @@ public class DabblerController(TrackerDbContext db, SpecPackExporter exporter) :
 
         if (run.WorkItemRevisionId != item.RevisionToDevelop.Id)
         {
-            return Conflict(
-                $"The results are of an outdated revision. Revision {item.RevisionToDevelop.RevisionNumber} "
-                + $"of {item.Key} is the one to develop: pull its spec pack.");
+            return Outdated("The results are of", item);
         }
 
         db.Add(run);
@@ -95,6 +98,96 @@ public class DabblerController(TrackerDbContext db, SpecPackExporter exporter) :
         return DevelopmentRunsController.ToDto(run, item);
     }
 
+    /// <summary>
+    /// Raises a question that the session cannot settle: the item is blocked
+    /// with it, and a Clarify round is opened, with a drafted form for a PM or
+    /// BA to review, who are mailed about it. The item stays in Develop.
+    /// </summary>
+    [HttpPost("clarification-requests")]
+    public async Task<ActionResult<RaisedClarificationDto>> RaiseClarification(
+        int number, RaiseClarificationRequest request, CancellationToken ct)
+    {
+        if (await FindItemAsync(number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var earlier = await db.RefinementRounds
+            .CountAsync(r => r.WorkItemId == item.Id && r.Kind == RefinementKind.Clarify, ct);
+        var round = RefinementRound.RequestClarificationInDevelop(
+            item,
+            earlier + 1,
+            await FindRecipientsAsync(item, ct),
+            request.Question,
+            User.TokenIssuedByUserId(),
+            DateTime.UtcNow,
+            out var error);
+        if (round is null)
+        {
+            return Conflict(error!);
+        }
+
+        if (request.CorrelationId != item.CorrelationIdOf(item.RevisionToDevelop))
+        {
+            return Outdated("The question is about", item);
+        }
+
+        db.Add(round);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // The item changed since it was read, or another round took the number.
+            return Conflict("The item was changed at the same moment. Pull its spec pack, and ask again if you still need to.");
+        }
+
+        // The request is saved, and would be refused a second time, so the
+        // caller going away does not stop the rest.
+        var isDrafted = await DraftAsync(item, round);
+        await notifier.ClarificationRequestedAsync(item, round);
+        return new RaisedClarificationDto(round.RoundNumber, isDrafted);
+    }
+
+    /// <summary>Has the round's form drafted. Returns whether it has a draft.</summary>
+    private async Task<bool> DraftAsync(WorkItem item, RefinementRound round)
+    {
+        var draft = await drafter.DraftAsync(item, round, CancellationToken.None);
+        if (draft.Definition is not { } definition || round.SaveDraft(definition).Count > 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // A PM or BA drafted the form in the meantime, and theirs stays.
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Whom the form asks: the person who reported the item, or the project's
+    /// PMs and BAs when that person is not on the project any more.
+    /// </summary>
+    private async Task<List<int>> FindRecipientsAsync(WorkItem item, CancellationToken ct)
+    {
+        var members = await db.ProjectMembers.AsNoTracking()
+            .Where(m => m.ProjectId == item.ProjectId)
+            .OrderBy(m => m.UserId)
+            .ToListAsync(ct);
+        return members.Any(m => m.UserId == item.ReporterUserId)
+            ? [item.ReporterUserId]
+            : members.Where(m => m.Roles.Contains(ProjectRole.PM) || m.Roles.Contains(ProjectRole.BA))
+                .Select(m => m.UserId)
+                .ToList();
+    }
+
     private Task<WorkItem?> FindItemAsync(int number, CancellationToken ct)
     {
         var projectId = User.TokenProjectId();
@@ -108,6 +201,10 @@ public class DabblerController(TrackerDbContext db, SpecPackExporter exporter) :
         return db.DevelopmentRuns.AsNoTracking()
             .SingleOrDefaultAsync(r => r.WorkItemId == item.Id && r.RunId == name, ct);
     }
+
+    private ObjectResult Outdated(string what, WorkItem item) => Conflict(
+        $"{what} an outdated revision. Revision {item.RevisionToDevelop.RevisionNumber} "
+        + $"of {item.Key} is the one to develop: pull its spec pack.");
 
     private ObjectResult Conflict(string reason) => Problem(reason, statusCode: StatusCodes.Status409Conflict);
 }
