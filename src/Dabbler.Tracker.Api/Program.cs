@@ -156,7 +156,7 @@ app.MapGet("/api/me", (ClaimsPrincipal user) => new CurrentUser(
 app.MapGet("/" + ApiRoutes.Dabbler + "/project", async (
     ClaimsPrincipal caller, TrackerDbContext db, CancellationToken ct) =>
 {
-    var projectId = int.Parse(caller.FindFirstValue(ApiTokenAuthenticationHandler.ProjectIdClaimType)!);
+    var projectId = caller.TokenProjectId();
     return await db.Projects
         .Where(project => project.Id == projectId)
         .Select(project => new TokenProjectDto(project.Id, project.Name))

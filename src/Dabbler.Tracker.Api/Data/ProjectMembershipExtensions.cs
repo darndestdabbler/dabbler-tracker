@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Dabbler.Tracker.Api.ApiTokens;
 using Dabbler.Tracker.Domain.Projects;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,14 @@ public static class ProjectMembershipExtensions
 {
     public static int UserId(this ClaimsPrincipal user) =>
         int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    /// <summary>The project of the API token that signed the request in.</summary>
+    public static int TokenProjectId(this ClaimsPrincipal caller) =>
+        int.Parse(caller.FindFirstValue(ApiTokenAuthenticationHandler.ProjectIdClaimType)!);
+
+    /// <summary>The PM who issued the API token that signed the request in.</summary>
+    public static int TokenIssuedByUserId(this ClaimsPrincipal caller) =>
+        int.Parse(caller.FindFirstValue(ApiTokenAuthenticationHandler.IssuedByUserIdClaimType)!);
 
     /// <summary>
     /// The caller's membership of the project; null when they have none, or

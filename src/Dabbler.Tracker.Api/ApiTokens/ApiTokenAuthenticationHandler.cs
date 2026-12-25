@@ -23,6 +23,12 @@ public sealed class ApiTokenAuthenticationHandler(
     /// <summary>The claim with the id of the token's project.</summary>
     public const string ProjectIdClaimType = "tracker:project_id";
 
+    /// <summary>
+    /// The claim with the id of the PM who issued the token, in whose name it
+    /// writes. It does not make the caller that PM.
+    /// </summary>
+    public const string IssuedByUserIdClaimType = "tracker:token_issued_by_user_id";
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!AuthenticationHeaderValue.TryParse(Request.Headers.Authorization, out var header)
@@ -40,6 +46,7 @@ public sealed class ApiTokenAuthenticationHandler(
         var identity = new ClaimsIdentity(
             [
                 new Claim(ProjectIdClaimType, token.ProjectId.ToString()),
+                new Claim(IssuedByUserIdClaimType, token.IssuedByUserId.ToString()),
                 new Claim(
                     UserSessionContextConstants.ActiveOrganizationIdClaimType, token.OrganizationId.ToString())
             ],

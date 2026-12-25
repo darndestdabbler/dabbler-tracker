@@ -57,15 +57,7 @@ public class DevelopmentRunsController(TrackerDbContext db) : ControllerBase
         var run = DevelopmentRun.Import(
             item,
             request.CorrelationId,
-            new DevelopmentRunResults(
-                request.RunId,
-                request.Repository,
-                request.SessionNumbers,
-                Enum.Parse<DevelopmentRunOutcome>(request.Outcome!.Value.ToString()),
-                request.VerdictSummary,
-                request.Branch,
-                request.CommitShas.Select(sha => sha ?? "").ToList(),
-                request.ChangeSummary),
+            ToResults(request),
             User.UserId(),
             DateTime.UtcNow,
             out var error);
@@ -99,7 +91,18 @@ public class DevelopmentRunsController(TrackerDbContext db) : ControllerBase
         db.WorkItems.Include(i => i.Revisions)
             .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
 
-    private static DevelopmentRunDto ToDto(DevelopmentRun run, WorkItem item) => new(
+    internal static DevelopmentRunResults ToResults(ImportDevelopmentRunRequest request) => new(
+        request.RunId,
+        request.Repository,
+        request.SessionNumbers,
+        Enum.Parse<DevelopmentRunOutcome>(request.Outcome!.Value.ToString()),
+        request.VerdictSummary,
+        request.Branch,
+        request.CommitShas.Select(sha => sha ?? "").ToList(),
+        request.ChangeSummary);
+
+    /// <summary>Needs the item's revisions loaded.</summary>
+    internal static DevelopmentRunDto ToDto(DevelopmentRun run, WorkItem item) => new(
         run.RunId,
         item.Revisions.Single(r => r.Id == run.WorkItemRevisionId).RevisionNumber,
         run.Repository,

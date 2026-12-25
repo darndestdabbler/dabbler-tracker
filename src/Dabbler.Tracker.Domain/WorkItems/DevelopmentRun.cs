@@ -46,7 +46,10 @@ public class DevelopmentRun
     /// <summary>What changed, for the people who will test it.</summary>
     public string ChangeSummary { get; private init; } = "";
 
-    /// <summary>The Dabbler.Security user who imported it.</summary>
+    /// <summary>
+    /// The Dabbler.Security user who imported it, or who issued the API token
+    /// that did.
+    /// </summary>
     public int ImportedByUserId { get; private init; }
 
     public DateTime ImportedAtUtc { get; private init; }

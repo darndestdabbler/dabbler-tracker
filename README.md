@@ -178,7 +178,7 @@ A token opens only the addresses under `api/dabbler`, and only a token opens tho
 
 ## Handing work to dabbler
 
-For now the exchange is by hand, through the Api: a spec pack goes out, and the results come back. A PM, BA or developer of the project can do both, while the item is in Develop. No page offers it yet. The actions are at `api/projects/{projectId}/items/{number}`:
+A spec pack goes out, and the results come back, while the item is in Develop. Dabbler can do both by itself (see below), or a PM, BA or developer of the project does them by hand, through the Api. No page offers it yet. The actions by hand are at `api/projects/{projectId}/items/{number}`:
 
 - **`GET /spec-pack?repository=<where the work is to be done>`** is the pack as JSON, and **`GET /spec-pack/markdown?repository=...`** is the same pack to read. It has the approved revision, even when someone has edited the item since, with its acceptance criteria, the clarification answers it was built from, and links to the files of the item and of those answers. Nobody approves a task, so a task's pack has its current revision.
 - **`POST /development-runs`** imports the results of a run, and `GET` lists them. The import also shows in the item's timeline.
@@ -200,6 +200,24 @@ For now the exchange is by hand, through the Api: a spec pack goes out, and the 
 `correlationId` comes from the spec pack and says which revision was developed. `runId` is a name you choose and keep for the run: an item takes each one once, and a run cannot be changed afterwards. `outcome` is `Passed`, when dabbler's checks and review passed, or `Failed`; `commitShas` may be empty.
 
 The links in a pack work for 7 days, for anyone who has them, without signing in. Export the pack again for new ones. They are signed with the key in `Signing.KeyDirectory` and point to `FormLinks.WebBaseUrl`.
+
+### Dabbler's own addresses
+
+With an [API token](#api-tokens) of the project, dabbler makes the same exchange without a person. The item's number is enough, because the token says which project is meant:
+
+```bash
+# Pull the spec pack of item 12
+curl -H "Authorization: Bearer $TRACKER_API_TOKEN" "http://localhost:5020/api/dabbler/items/12/spec-pack?repository=acme/website"
+
+# Post the results of a run, in the JSON shown above
+curl -H "Authorization: Bearer $TRACKER_API_TOKEN" -H "Content-Type: application/json" --data @run.json http://localhost:5020/api/dabbler/items/12/runs
+```
+
+- **Posting is safe to repeat.** When the item already has a run with this `runId`, the answer is the run as it was first recorded, and nothing changes, even if the results sent now are different. Give each new run its own `runId`.
+- **Outdated results are refused with 409.** That is so when the `correlationId` names another revision than the one a spec pack has now. Pull the pack again and develop that revision. An import by hand still takes such results, and keeps them with the revision they are of.
+- **409 is also the answer** to both when the item is not in Develop, except for a run that was already recorded.
+
+A token is no person, so the item's timeline shows a posted run under the name of the PM who issued the token.
 
 ## Deployments and the moves that need them
 

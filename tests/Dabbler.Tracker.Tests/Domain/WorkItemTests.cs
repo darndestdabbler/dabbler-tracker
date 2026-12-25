@@ -181,6 +181,19 @@ public sealed class WorkItemTests
     }
 
     [Fact]
+    public void RevisionToDevelop_IsTheApprovedOne_OrTheCurrentOneWhenNoneIs()
+    {
+        var item = Requirement();
+        Assert.Null(item.Edit(new WorkItemContent("Export", "", "As CSV", []), 10, Now));
+        Assert.Equal(2, item.RevisionToDevelop.RevisionNumber);
+
+        item.ApproveCurrentRevision(10, Now);
+        Assert.Null(item.Edit(new WorkItemContent("Export", "", "As PDF", []), 10, Now));
+
+        Assert.Equal((3, 2), (item.CurrentRevisionNumber, item.RevisionToDevelop.RevisionNumber));
+    }
+
+    [Fact]
     public void Transition_MovesTheItem_AndRecordsWhoWhenAndWhy()
     {
         var item = Requirement();

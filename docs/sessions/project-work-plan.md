@@ -43,7 +43,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 29 | Packaging | no | 2026-12-24 |
 | 30 | Release 0.1.0 (release: 0.1.0) | yes | 2026-12-24 |
 | 31 | Project API tokens | no | 2026-12-24 |
-| 32 | The dabbler endpoints | — | not declared |
+| 32 | The dabbler endpoints | no | 2026-12-24 |
 | 33 | Mid-session clarification and notifications | — | not declared |
 | 34 | Release 0.2.0 (release: 0.2.0) | — | not declared |
 
@@ -260,3 +260,9 @@ Release 0.1.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Give dabbler and other automation a way into the Api without a person's sign-in: API tokens, each bound to one project of one organization. A PM of the project issues a token under a name, sees its text that one time, lists the project's tokens and revokes them; the Api stores only a SHA-256 hash, as it does for form links. An authentication handler reads the token from the Authorization: Bearer header and signs the request in as the project, in its organization, with no user. A token opens only the addresses under api/dabbler, and nothing else opens those, so every action that expects a person stays closed to it. The one address there for now names the token's project, to check a token with; the spec pack and run endpoints are session 32. Web gets a page for PMs, linked from the project page, to issue and revoke tokens.
+
+### Session 32 — The dabbler endpoints
+
+**Releasable: no.**
+
+Let dabbler exchange work with Tracker by itself, with a project's API token, in place of the exchange by hand. Two addresses are added under api/dabbler, for the items of the token's project: one pulls the spec pack of an item in Develop, and one posts the results of a run. Posting is idempotent by run id: a run the item already has is answered with what was recorded, and nothing is added. New results built against a revision that is no longer the one to develop are refused with 409, as are results for an item that is not in Develop. Both use the exporter and the import that the exchange by hand uses. A token has no user, so an imported run and its entry in the timeline name the PM who issued the token. No table changes.

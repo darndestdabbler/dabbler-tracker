@@ -13,14 +13,13 @@ namespace Dabbler.Tracker.Api.SpecPacks;
 public sealed class SpecPackExporter(TrackerDbContext db, AttachmentLinks links)
 {
     /// <summary>
-    /// The pack of the item's approved revision, even when a later one is being
-    /// written, or of a task's current one, because nobody approves a task.
-    /// Needs the item's revisions loaded.
+    /// The pack of the item's <see cref="WorkItem.RevisionToDevelop"/>, which
+    /// needs the item's revisions loaded.
     /// </summary>
     public async Task<SpecPackDto> ExportAsync(WorkItem item, string repository, CancellationToken ct)
     {
-        var revisionNumber = item.ApprovedRevisionNumber ?? item.CurrentRevisionNumber;
-        var revision = item.Revisions.Single(r => r.RevisionNumber == revisionNumber);
+        var revision = item.RevisionToDevelop;
+        var revisionNumber = revision.RevisionNumber;
 
         // An answer that came after the decision is not in the revision.
         var rounds = await db.RefinementRounds.AsNoTracking()

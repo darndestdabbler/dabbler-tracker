@@ -76,6 +76,13 @@ public class WorkItem
 
     public WorkItemRevision CurrentRevision => _revisions.Single(r => r.RevisionNumber == CurrentRevisionNumber);
 
+    /// <summary>
+    /// The approved revision, even when a later one is being written, or the
+    /// current one when none is approved, because nobody approves a task.
+    /// </summary>
+    public WorkItemRevision RevisionToDevelop =>
+        _revisions.Single(r => r.RevisionNumber == (ApprovedRevisionNumber ?? CurrentRevisionNumber));
+
     /// <summary>The item's history, when the item was loaded with it.</summary>
     public IReadOnlyList<WorkItemEvent> Events => _events.AsReadOnly();
 
