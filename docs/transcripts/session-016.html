@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 016 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 016 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T13:18:27.479Z by dabbler-ai-router 3.47.0 at 361ab6234fb9a3d7b8614b17c141675c7bc4671b.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T08:08:56.157-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 16: The pipeline and its history</h3>
+<ol><li>Register.</li><li>Add the pipeline to Domain: Backlog → Clarify → Develop → Verify → Deploy → Done, Closed with its resolutions, Blocked as a flag, Deferred as a second flag (parked on purpose, with a reason; the item keeps its stage and cannot change stage until it is resumed), backward moves with a reason (back to Clarify marks earlier approvals stale), the fast track, the Task stages, and the Backlog → Clarify gate. The gates that need later increments are added there. Tests in <code>PipelineTests.cs</code>.</li><li>Add the Api's *transition item*, *defer item* and *resume item* actions (a PM or BA defers and resumes), and <code>WorkItemEvent</code>, the append-only history the user sees. Each event carries a <code>Kind</code> (created, transitioned, blocked, unblocked, deferred, resumed, with later sessions adding theirs), who did it, when, and the reason. Tests in <code>WorkItemTransitionsTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Add the pipeline that work items move through, and the history of what happened to them. A requirement or an issue goes Backlog, Clarify, Develop, Verify, Deploy, Done, or is Closed as rejected, won't do, a duplicate or cannot reproduce; a task goes Backlog, Develop, Done only. Done and Closed have no move out. Verify may go back to Develop, and Develop or Verify back to Clarify, always with a reason; going back to Clarify marks the item's approval stale. The fast track takes an item from Backlog straight to Develop, with a reason, when its current revision is approved and has an acceptance criterion; no Api action approves a revision until session 23, so until then only Domain can show it. A PM or BA takes a requirement or issue out of Backlog and closes one; a Developer may make the other moves too. The gates that need rounds, runs, deployments or sign-offs come with those sessions. Blocked and Deferred are flags with a reason: a blocked item may still move, a deferred one keeps its stage until a PM or BA resumes it. WorkItemEvent is the append-only history: its kind, who, when, the reason, and the stages of a move. The Api gets the transition, defer and resume actions, the block and unblock actions that the two blocked kinds of event need, and a read of an item's history; a refusal by the pipeline is a 409 with its reason. Web pages come in session 17.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/eb35aed7f6397c38e7c84bbc508a9deef3ad6531"><code>eb35aed7f6397c38e7c84bbc508a9deef3ad6531</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Pipeline domain</td><td><p>Add WorkItemStage, WorkItemResolution, WorkItemEvent with its kinds, and Pipeline, which says which moves there are, who may make each and why one is refused. Give WorkItem its stage, resolution, blocked and deferred reasons, approved revision and events, with the methods that transition, block, unblock, defer and resume it and approve its current revision; each change adds its event and moves RowVersion on. Tests in PipelineTests.cs and WorkItemTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.PipelineTests|FullyQualifiedName~Domain.WorkItem</code></td><td>yes</td></tr>
+<tr><td>Pipeline mapping</td><td><p>Map the item's new columns and WorkItemEvent in TrackerDbContext, limited to the active organization like the rest, and add the AddPipeline migration, which puts the items that already exist in Backlog. Extend TrackerDbContextTests to the events. Name the history in the README's list of tables.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Transitions api</td><td><p>Add the stage, the flags and the history to Shared's records, and to WorkItemsController the actions that transition, block, unblock, defer and resume an item and the read of its history. Tests in WorkItemTransitionsTests.cs, including who may do what, nothing leaking across projects or organizations, and 409 on a stale RowVersion or a refused move; WorkItemsControllerTests.cs covers the new fields of an item.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTransitionsTests|FullyQualifiedName~WorkItemsControllerTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[13:08:56]</span> <span class="muted">run-started</span> session=016 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[13:08:56]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[13:10:27]</span> <span class="muted">run-resumed</span> session=016 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[13:10:27]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[13:10:27]</span> <span class="muted">plan-accepted</span> steps=[&quot;pipeline-domain&quot;,&quot;pipeline-mapping&quot;,&quot;transitions-api&quot;]</div>
+<div class="line"><span class="at">[13:10:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[13:10:28]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=pipeline-domain</div>
+<div class="line"><span class="at">[13:11:57]</span> <span class="muted">run-resumed</span> session=016 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:11:57]</span> <span class="muted">answer-taken</span> seq=2 step=pipeline-domain status=done notes=Pipeline, stages, resolutions, flags and events in Domain, with tests</div>
+<div class="line"><span class="at">[13:11:57]</span> <span class="muted">check-started</span> step=pipeline-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.PipelineTests|FullyQualifiedName~Domain.WorkItem&quot;]</div>
+<div class="line"><span class="at">[13:12:02]</span> <span class="muted">check-ended</span> step=pipeline-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.PipelineTests|FullyQualifiedName~Domain.WorkItem&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[13:12:03]</span> <span class="muted">report-accepted</span> seq=2 step=pipeline-domain files=[] notes=Pipeline, stages, resolutions, flags and events in Domain, with tests</div>
+<div class="line"><span class="at">[13:12:03]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=pipeline-mapping</div>
+<div class="line"><span class="at">[13:12:44]</span> <span class="muted">run-resumed</span> session=016 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:12:44]</span> <span class="muted">answer-taken</span> seq=3 step=pipeline-mapping status=done notes=Item columns and WorkItemEvents mapped, with the AddPipeline migration; existing items start in Backlog</div>
+<div class="line"><span class="at">[13:12:44]</span> <span class="muted">check-started</span> step=pipeline-mapping argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[13:12:50]</span> <span class="muted">check-ended</span> step=pipeline-mapping argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[13:12:50]</span> <span class="muted">check-started</span> step=pipeline-mapping argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[13:12:53]</span> <span class="muted">check-ended</span> step=pipeline-mapping argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[13:12:53]</span> <span class="muted">report-accepted</span> seq=3 step=pipeline-mapping files=[] notes=Item columns and WorkItemEvents mapped, with the AddPipeline migration; existing items start in Backlog</div>
+<div class="line"><span class="at">[13:12:53]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=transitions-api</div>
+<div class="line"><span class="at">[13:15:26]</span> <span class="muted">run-resumed</span> session=016 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:15:26]</span> <span class="muted">answer-taken</span> seq=4 step=transitions-api status=done notes=Transition, block, unblock, defer, resume and the history read in the Api, with tests; the local stack runs this code with AddPipeline applied</div>
+<div class="line"><span class="at">[13:15:27]</span> <span class="muted">check-started</span> step=transitions-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests|FullyQualifiedName~WorkItemsControllerTests&quot;]</div>
+<div class="line"><span class="at">[13:15:34]</span> <span class="muted">check-ended</span> step=transitions-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests|FullyQualifiedName~WorkItemsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[13:15:35]</span> <span class="muted">report-accepted</span> seq=4 step=transitions-api files=[] notes=Transition, block, unblock, defer, resume and the history read in the Api, with tests; the local stack runs this code with AddPipeline applied</div>
+<div class="line"><span class="at">[13:15:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[13:15:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[13:15:35]</span> <span class="muted">job-started</span> name=verification pid=42092 log=.dabbler/runs/s16/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[13:17:44]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s16/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[13:17:44]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[13:17:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[13:17:45]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[13:17:45]</span> <span class="muted">job-started</span> name=run of record: tracker pid=52632 log=.dabbler/runs/s16/driver/jobs/run-of-record-tracker.log usual=0:09</div>
+<div class="line"><span class="at">[13:17:56]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s16/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[13:17:56]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[13:17:56]</span> <span class="muted">job-started</span> name=run of record: e2e pid=19416 log=.dabbler/runs/s16/driver/jobs/run-of-record-e2e.log usual=0:18</div>
+<div class="line"><span class="at">[13:18:16]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s16/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[13:18:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[13:18:18]</span> <span class="muted">committing</span> subject=Session 16: The pipeline and its history</div>
+<div class="line"><span class="at">[13:18:18]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[13:18:21]</span> <span class="muted">landed</span> commit=eb35aed7f6397c38e7c84bbc508a9deef3ad6531</div>
+<div class="line"><span class="at">[13:18:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[13:18:21]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[13:18:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[13:18:21]</span> <span class="muted">job-started</span> name=close pid=40844 log=.dabbler/runs/s16/driver/jobs/close.log</div>
+<div class="line"><span class="at">[13:18:27]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s16/driver/jobs/close.log</div>
+<div class="line"><span class="at">[13:18:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[13:18:27]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>7 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs` (`ChangeAsync`), the concurrency check (`item.RowVersion != rowVersion`) now runs *before* the role authorization check inside `change(item, membership)` (previously `ChangeAsync` checked authorization before `RowVersion` for `Edit` and `SetTags`). An unauthorized project member (e.g., an `EndUser`, or a `Developer` calling `defer`) who submits a stale `RowVersion` receives `409 Conflict` instead of `403 Forbidden`. Moving authorization ahead of the `RowVersion` check restores consistent status precedence.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `WorkItemEvent.MaxReasonLength` (`1000`) is enforced by `[StringLength(1000)]` on the API request records and configured via `.HasMaxLength(1000)` in `TrackerDbContext`, but Domain methods (`WorkItem.Block`, `Defer`, `Unblock`, `Resume`, `Transition`) do not reject reasons exceeding `MaxReasonLength` (unlike `WorkItem.SetTags`, which enforces `MaxTagLength`).</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** Missing API test case for Task pipeline transitions in `tests/Dabbler.Tracker.Tests/Api/WorkItemTransitionsTests.cs` — **Precondition:** a project with a `Developer` member, an existing parent requirement (`REQ-1`), and a `Task` (`TASK-2`) created under it in `Backlog` with no acceptance criteria and unapproved revision. **Input:** as `Developer`, `POST .../items/2/transition` to `Closed` (with `WontDo`), then to `Develop` (with `reason: null`), then to `Done` (with `reason: null`). **Expectation:** `409 Conflict` on `Closed`, `200 OK` on `Backlog -&gt; Develop` (proving both that a `Developer` can take a `Task` out of `Backlog` and that tasks bypass the fast-track approval/reason gate through the API), and `200 OK` on `Develop -&gt; Done` with matching `WorkItemEvent` history. Currently only Domain `PipelineTests.cs` exercises task moves.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** Missing API test case for integer enum rejection in `tests/Dabbler.Tracker.Tests/Api/WorkItemTransitionsTests.cs` (`InvalidInput_Is400`) — **Precondition:** an item in `Backlog` and a `PM` client. **Input:** `POST .../items/1/transition` with JSON `{ &quot;rowVersion&quot;: 1, &quot;to&quot;: 1 }` and `{ &quot;rowVersion&quot;: 1, &quot;to&quot;: &quot;Closed&quot;, &quot;resolution&quot;: 0 }`. **Expectation:** `400 BadRequest` for both, pinning `allowIntegerValues: false` on `WorkItemStageJsonConverter` and `WorkItemResolutionJsonConverter` (today `InvalidInput_Is400` only tests an unknown string `&quot;Refine&quot;`).</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** Missing API test cases for `unblock` when not blocked and overlong reasons on `unblock`/`resume` in `tests/Dabbler.Tracker.Tests/Api/WorkItemTransitionsTests.cs` — **Precondition:** an unblocked item in `Backlog` and a `PM` client. **Input:** `POST .../items/1/unblock` with valid `rowVersion` and `reason: null`, plus `unblock` and `resume` with a 1001-character `reason`. **Expectation:** `409 Conflict` with `&quot;The item is not blocked.&quot;` for the first, and `400 BadRequest` for the overlong reasons.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** Missing Domain test case in `tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs` (`Block_AndDefer_WithoutAReason_OrOnAnItemThatHasEnded_AreRefused`) — **Precondition:** a `Task` or `Requirement` moved to `WorkItemStage.Done`. **Input:** `item.Block(&quot;Stuck&quot;, 11, Now)` and `item.Defer(&quot;Later&quot;, 11, Now)`. **Expectation:** both return `&quot;An item that is Done cannot be blocked/deferred.&quot;` and add no events (currently only `Closed` is exercised in `WorkItemTests`, though `Pipeline.IsFinal(Done)` is covered in `PipelineTests`).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** All tests in `tests/Dabbler.Tracker.Tests/` run against SQLite, where `TrackerDbContext.KeepHistory` returns early and skips SQL Server temporal-table configuration. Because `src/Dabbler.Tracker.Api/Migrations/20261224140000_AddPipeline.cs` adds a non-nullable `Stage` column with `defaultValue: &quot;Backlog&quot;` to the temporal `WorkItems` table, verify applying and rolling back `AddPipeline` once against the compose SQL Server instance before shipping.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>10s</td><td>423</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
