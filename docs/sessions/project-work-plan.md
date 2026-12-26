@@ -57,7 +57,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 43 | Recordings in Web, and the files a published form shows | no | 2026-12-25 |
 | 44 | Mockups in a Clarify form | no | 2026-12-25 |
 | 45 | Run evidence and the analyst's check | no | 2026-12-25 |
-| 46 | Release 0.4.0 (release: 0.4.0) | — | not declared |
+| 46 | Release 0.4.0 (release: 0.4.0) | yes | 2026-12-26 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -360,3 +360,9 @@ Put mockups in a Clarify form. On the page where a PM or BA reviews a draft form
 **Releasable: no.**
 
 Let dabbler post what a run shows, and let a BA check it before users are asked to test. With a project token, dabbler posts each screenshot or recording of a recorded run on its own, with the run's id, a key, a place in the order, a title, a caption and, when it shows one, the id of an acceptance criterion. The file becomes an attachment of the run's item. Posting a key again is answered with what was recorded first, and evidence of a run of an outdated revision, or for an item that is not in Develop, is refused with 409, as runs are. For an item in Verify, a PM or BA then asks one PM or BA for an analyst's check of the latest passed run: Tracker makes the form without AI, with the evidence as a walkthrough and, for each criterion, Looks right, Wrong or Change request, tied to the step that shows it, with notes required only on the last two. Once it is answered, a PM or BA closes it: a Wrong sends the item back to Develop with the notes as the reason, a Change request sends it to Clarify and opens a round there. The check is a round of a kind of its own that no gate looks at, so Verify to Deploy still needs sign-off against a deployment. As with testing rounds, the check is requested and closed through the Api, and only its form has a page.
+
+### Session 46 — Release 0.4.0 (release: 0.4.0)
+
+**Releasable: yes.**
+
+Release 0.4.0: the framework packs and publishes what is on the trunk.
