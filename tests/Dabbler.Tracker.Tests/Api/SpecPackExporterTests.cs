@@ -2,12 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Dabbler.Tracker.Api.SpecPacks;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using DevelopmentRunOutcome = Dabbler.Tracker.Shared.WorkItems.DevelopmentRunOutcome;
 using ProjectRole = Dabbler.Tracker.Domain.Projects.ProjectRole;
 using WorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
@@ -95,6 +97,30 @@ public sealed class SpecPackExporterTests : IAsyncLifetime
         {
             Assert.Equal(Png, await web.GetByteArrayAsync("api" + new Uri(attachment.Url).PathAndQuery));
         }
+    }
+
+    [Fact]
+    public async Task Export_LeavesOutTheEvidenceOfARun()
+    {
+        await ApproveProposalAsync();
+        await SucceedAsync(MoveAsync(Item, WorkItemStage.Develop));
+        await SucceedAsync(_pm.PostAsJsonAsync(Item + "/development-runs", new ImportDevelopmentRunRequest(
+            (await ExportAsync(Item)).CorrelationId, "s45", "acme/website", [45], DevelopmentRunOutcome.Passed,
+            "Verified", "main", ["78dd8ee"], "Exports CSV")));
+        _api.Business(db =>
+        {
+            var item = db.WorkItems.IgnoreQueryFilters().Include(i => i.Revisions).Single();
+            db.Add(RunEvidence.Record(
+                db.DevelopmentRuns.IgnoreQueryFilters().Single(),
+                item.CurrentRevision,
+                new RunEvidenceDetails("built", 1, "Built", "The export"),
+                Attachment.ForWorkItem(
+                    item, "built.png", new MemoryStream(Png), TrackerApiFactory.Pm, DateTime.UtcNow, out _)!,
+                out _)!);
+            return db.SaveChanges();
+        });
+
+        Assert.Equal(["item.png", "answer.png"], (await ExportAsync(Item)).Attachments.Select(a => a.FileName));
     }
 
     [Fact]

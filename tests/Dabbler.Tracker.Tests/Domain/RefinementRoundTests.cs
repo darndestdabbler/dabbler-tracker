@@ -346,14 +346,54 @@ public sealed class RefinementRoundTests
         Assert.Null(Open().DeploymentId);
     }
 
+    [Fact]
+    public void RequestCheck_AsksOnePerson_AboutTheRun_AndNoDeployment()
+    {
+        var (item, build) = Built(runId: 7);
+
+        var round = RefinementRound.RequestCheck(item, build.Run, 2, 11, Version(), 10, Now);
+
+        Assert.Equal((3, RefinementKind.Check, 2), (round.OrganizationId, round.Kind, round.RoundNumber));
+        Assert.Equal((10, Now), (round.RequestedByUserId, round.RequestedAtUtc));
+        Assert.Equal([11], round.RecipientUserIds);
+        Assert.Equal(11, Assert.Single(round.Assignments).UserId);
+        Assert.Equal(((int?)7, (int?)null), (round.DevelopmentRunId, round.DeploymentId));
+    }
+
+    [Theory]
+    [InlineData(true, RefinementOutcome.Accepted)]
+    [InlineData(false, RefinementOutcome.SentBack)]
+    public void CloseCheck_ClosesTheRoundOnce(bool looksRight, RefinementOutcome expected)
+    {
+        var (item, build) = Built(runId: 7);
+        var round = RefinementRound.RequestCheck(item, build.Run, 1, 11, Version(), 10, Now);
+
+        Assert.Null(round.CloseCheck(build.Run, looksRight, 12, Now));
+
+        Assert.Equal((expected, 12, Now), (round.Outcome, round.DecidedByUserId, round.DecidedAtUtc));
+        Assert.Equal("This round was already decided.", round.CloseCheck(build.Run, looksRight, 12, Now));
+    }
+
+    [Fact]
+    public void CloseCheck_OfAnEarlierRun_IsRefused()
+    {
+        var (item, build) = Built(runId: 7);
+        var round = RefinementRound.RequestCheck(item, build.Run, 1, 11, Version(), 10, Now);
+
+        Assert.Equal(
+            "This check is about an earlier run. Have run s26 checked instead.",
+            round.CloseCheck(Built(runId: 8).Build.Run, true, 10, Now));
+        Assert.Null(round.Outcome);
+    }
+
     /// <summary>An item that was developed, and the build of it.</summary>
-    private static (WorkItem Item, BuildToTest Build) Built(int deploymentId = 42)
+    private static (WorkItem Item, BuildToTest Build) Built(int deploymentId = 42, int runId = 0)
     {
         var item = Item(WorkItemStage.Clarify);
         item.Edit(new WorkItemContent("Export", "", "", [(null, "Exports")]), 10, Now);
         item.ApproveCurrentRevision(10, Now);
         Assert.Null(item.Transition(WorkItemStage.Develop, null, null, 10, Now));
-        // The database gives a deployment its id.
+        // The database gives a deployment and a run their ids.
         var deployment = Deployment.Record(
             new Project { Id = 1, OrganizationId = 3, Name = "Website" },
             new DeploymentDetails(DeploymentEnvironment.Test, "https://example.com", "1.4.2", "78dd8ee", Now),
@@ -364,6 +404,7 @@ public sealed class RefinementRoundTests
             new DevelopmentRunResults(
                 "s26", "acme/website", [26], DevelopmentRunOutcome.Passed, "", "main", ["78dd8ee"], ""),
             10, Now, out _)!;
+        typeof(DevelopmentRun).GetProperty(nameof(DevelopmentRun.Id))!.SetValue(run, runId);
         return (item, new BuildToTest(item.CurrentRevision, run, deployment));
     }
 

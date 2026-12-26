@@ -17,8 +17,9 @@ public static class ApiRoutes
     /// revision proposed from the answers at /{roundNumber}/proposal and decided
     /// at /{roundNumber}/approve and /no-change-needed, its spec pack at
     /// /spec-pack and to read at /spec-pack/markdown, the dabbler runs that
-    /// developed it at /development-runs, its rounds of testing at
-    /// /testing-rounds, and its events and comments together at /timeline below
+    /// developed it at /development-runs, the analyst's checks of what they
+    /// showed at /analyst-checks, each closed at /{roundNumber}/close, its
+    /// rounds of testing at /testing-rounds, and its events and comments together at /timeline below
     /// it.
     /// </summary>
     public const string Projects = "api/projects";
@@ -46,7 +47,7 @@ public static class ApiRoutes
     /// For dabbler and other programs, which send a project's API token. The
     /// project the token is for is at /project. Its items are at
     /// /items/{number}, each with its spec pack at /spec-pack, with /runs to post
-    /// the results of a run to, and with /clarification-requests to raise a
+    /// the results of a run to, /runs/evidence to post what shows them, and with /clarification-requests to raise a
     /// question that the pack does not settle. The requirements inferred from an
     /// application that already exists are posted to /baseline.
     /// </summary>

@@ -811,6 +811,9 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int?>("DecidedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DevelopmentRunId")
+                        .HasColumnType("int");
+
                     b.Property<string>("DraftDefinitionJson")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -868,6 +871,8 @@ namespace Dabbler.Tracker.Api.Migrations
 
                     b.HasIndex("BaseRevisionId");
 
+                    b.HasIndex("DevelopmentRunId");
+
                     b.HasIndex("OrganizationId");
 
                     b.HasIndex("ProposedRevisionId");
@@ -887,6 +892,56 @@ namespace Dabbler.Tracker.Api.Migrations
                                     .HasPeriodEnd("SysEnd")
                                     .HasColumnName("SysEnd");
                             }));
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.RunEvidence", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttachmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid?>("CriterionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DevelopmentRunId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttachmentId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("DevelopmentRunId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("RunEvidence");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>
@@ -1261,6 +1316,11 @@ namespace Dabbler.Tracker.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.DevelopmentRun", null)
+                        .WithMany()
+                        .HasForeignKey("DevelopmentRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Dabbler.Tracker.Domain.WorkItems.WorkItemRevision", "ProposedRevision")
                         .WithMany()
                         .HasForeignKey("ProposedRevisionId")
@@ -1273,6 +1333,23 @@ namespace Dabbler.Tracker.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("ProposedRevision");
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.RunEvidence", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Attachments.Attachment", "Attachment")
+                        .WithMany()
+                        .HasForeignKey("AttachmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dabbler.Tracker.Domain.WorkItems.DevelopmentRun", null)
+                        .WithMany()
+                        .HasForeignKey("DevelopmentRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Attachment");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.WorkItem", b =>

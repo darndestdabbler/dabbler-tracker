@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using Dabbler.Tracker.Shared.Attachments;
 
 namespace Dabbler.Tracker.Shared.WorkItems;
 
@@ -32,6 +33,25 @@ public record DevelopmentRunDto(
     IReadOnlyList<string> CommitShas,
     string ChangeSummary,
     DateTime ImportedAtUtc);
+
+/// <summary>
+/// A screenshot or a recording of what a run built, sent as form fields beside
+/// its file. Key is dabbler's own name for it, which a run takes once, and Order
+/// its place among the run's evidence, from 1. Caption says what it shows, and is
+/// read to people who cannot see it. CriterionId is the acceptance criterion of
+/// the spec pack that it shows, if it shows one.
+/// </summary>
+public record PostRunEvidenceRequest(
+    [Required, StringLength(100)] string RunId,
+    [Required, StringLength(100)] string Key,
+    [Required, Range(1, int.MaxValue)] int? Order,
+    [Required, StringLength(200)] string Title,
+    [Required, StringLength(1000)] string Caption,
+    Guid? CriterionId = null);
+
+/// <summary>Recorded evidence. Attachment is its file, among those of the run's item.</summary>
+public record RunEvidenceDto(
+    string Key, int Order, string Title, string Caption, Guid? CriterionId, AttachmentDto Attachment);
 
 /// <summary>Whether dabbler's checks and review passed. Domain has the same outcomes, by the same names.</summary>
 [JsonConverter(typeof(DevelopmentRunOutcomeJsonConverter))]

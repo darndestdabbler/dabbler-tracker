@@ -35,6 +35,11 @@ public class Attachment
     /// <summary>The MIME type, as the bytes show it.</summary>
     public string ContentType { get; private init; } = "";
 
+    public bool IsImage => ContentType.StartsWith("image/");
+
+    /// <summary>Whether the file is a screen recording.</summary>
+    public bool IsVideo => ContentType.StartsWith("video/");
+
     public int ByteSize { get; private init; }
 
     /// <summary>The hash of the bytes, in lower-case hex; empty until they are stored.</summary>

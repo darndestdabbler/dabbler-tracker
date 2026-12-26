@@ -1,27 +1,35 @@
 using System.ComponentModel.DataAnnotations;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Api.SpecPacks;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using WorkItemStage = Dabbler.Tracker.Domain.WorkItems.WorkItemStage;
 
 namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// What dabbler does with an item of its API token's project: it pulls the
-/// spec pack, posts what came of developing it, and raises the questions that
+/// spec pack, posts what came of developing it and what shows it, and raises the questions that
 /// the pack does not settle.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Dabbler + "/items/{number:int}")]
 public class DabblerController(
-    TrackerDbContext db, SpecPackExporter exporter, RoundDrafter drafter, Notifier notifier) : ControllerBase
+    TrackerDbContext db,
+    SpecPackExporter exporter,
+    RoundDrafter drafter,
+    Notifier notifier,
+    IAttachmentStore store,
+    IOptions<AttachmentOptions> attachmentOptions) : ControllerBase
 {
     [HttpGet("spec-pack")]
     public async Task<ActionResult<SpecPackDto>> PullSpecPack(
@@ -96,6 +104,83 @@ public class DabblerController(
         }
 
         return DevelopmentRunsController.ToDto(run, item);
+    }
+
+    /// <summary>
+    /// Records a screenshot or a recording of what a run built, once for its
+    /// key, with the file as an attachment of the item. As with a run, posting
+    /// it again is answered with what was recorded.
+    /// </summary>
+    [HttpPost("runs/evidence")]
+    public async Task<ActionResult<RunEvidenceDto>> PostEvidence(
+        int number, [FromForm] PostRunEvidenceRequest request, IFormFile file, CancellationToken ct)
+    {
+        if (await FindItemAsync(number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        if (await FindRunAsync(item, request.RunId, ct) is not { } run)
+        {
+            return Problem(
+                $"{item.Key} has no run {request.RunId}. Post its results first.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (await FindEvidenceAsync(run, request.Key, ct) is { } recorded)
+        {
+            return ToDto(recorded);
+        }
+
+        if (DevelopmentRun.ReasonToRefuse(item) is { } reason)
+        {
+            return Conflict(reason);
+        }
+
+        if (run.WorkItemRevisionId != item.RevisionToDevelop.Id)
+        {
+            return Outdated("The evidence is of", item);
+        }
+
+        await using var content = file.OpenReadStream();
+        if (attachmentOptions.Value.ReasonTooLarge(content) is { } tooLarge)
+        {
+            return Problem(tooLarge, statusCode: StatusCodes.Status413PayloadTooLarge);
+        }
+
+        var attachment = Attachment.ForWorkItem(
+            item, file.FileName, content, User.TokenIssuedByUserId(), DateTime.UtcNow, out var error);
+        var evidence = attachment is null
+            ? null
+            : RunEvidence.Record(
+                run,
+                item.RevisionToDevelop,
+                new RunEvidenceDetails(request.Key, request.Order!.Value, request.Title, request.Caption, request.CriterionId),
+                attachment,
+                out error);
+        if (evidence is null)
+        {
+            ModelState.AddModelError("", error!);
+            return ValidationProblem();
+        }
+
+        db.Add(evidence);
+        try
+        {
+            await store.SaveWithRowAsync(attachment!, content, db, ct);
+        }
+        catch (DbUpdateException)
+        {
+            // The same evidence was posted between the check above and this save.
+            if (await FindEvidenceAsync(run, evidence.Key, ct) is { } first)
+            {
+                return ToDto(first);
+            }
+
+            throw;
+        }
+
+        return ToDto(evidence);
     }
 
     /// <summary>
@@ -202,6 +287,21 @@ public class DabblerController(
         return db.DevelopmentRuns.AsNoTracking()
             .SingleOrDefaultAsync(r => r.WorkItemId == item.Id && r.RunId == name, ct);
     }
+
+    private Task<RunEvidence?> FindEvidenceAsync(DevelopmentRun run, string key, CancellationToken ct)
+    {
+        var name = key.Trim();
+        return db.RunEvidence.AsNoTracking().Include(e => e.Attachment)
+            .SingleOrDefaultAsync(e => e.DevelopmentRunId == run.Id && e.Key == name, ct);
+    }
+
+    private static RunEvidenceDto ToDto(RunEvidence evidence) => new(
+        evidence.Key,
+        evidence.Order,
+        evidence.Title,
+        evidence.Caption,
+        evidence.CriterionId,
+        AttachmentsController.ToDto(evidence.Attachment));
 
     private ObjectResult Outdated(string what, WorkItem item) => Conflict(
         $"{what} an outdated revision. Revision {item.RevisionToDevelop.RevisionNumber} "

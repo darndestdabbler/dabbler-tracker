@@ -53,6 +53,8 @@ public class TrackerDbContext(
 
     public DbSet<DevelopmentRun> DevelopmentRuns => Set<DevelopmentRun>();
 
+    public DbSet<RunEvidence> RunEvidence => Set<RunEvidence>();
+
     public DbSet<Deployment> Deployments => Set<Deployment>();
 
     public DbSet<Attachment> Attachments => Set<Attachment>();
@@ -271,6 +273,8 @@ public class TrackerDbContext(
                 .OnDelete(DeleteBehavior.Restrict);
             round.HasOne(r => r.ProposedRevision).WithMany().HasForeignKey(r => r.ProposedRevisionId)
                 .OnDelete(DeleteBehavior.Restrict);
+            round.HasOne<DevelopmentRun>().WithMany().HasForeignKey(r => r.DevelopmentRunId)
+                .OnDelete(DeleteBehavior.Restrict);
             round.HasMany(r => r.Assignments).WithOne().HasForeignKey(a => a.RefinementRoundId);
             round.HasIndex(r => new { r.WorkItemId, r.Kind, r.RoundNumber }).IsUnique();
             round.HasIndex(r => r.OrganizationId);
@@ -293,6 +297,22 @@ public class TrackerDbContext(
             run.HasIndex(r => r.OrganizationId);
             run.HasQueryFilter(r =>
                 SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: evidence never changes.
+        modelBuilder.Entity<RunEvidence>(evidence =>
+        {
+            evidence.Property(e => e.Key).HasMaxLength(Domain.WorkItems.RunEvidence.MaxKeyLength);
+            evidence.Property(e => e.Title).HasMaxLength(Domain.WorkItems.RunEvidence.MaxTitleLength);
+            evidence.Property(e => e.Caption).HasMaxLength(Domain.WorkItems.RunEvidence.MaxCaptionLength);
+            evidence.HasOne(e => e.Attachment).WithMany().HasForeignKey(e => e.AttachmentId);
+            // SQL Server allows only one cascading path between two tables.
+            evidence.HasOne<DevelopmentRun>().WithMany().HasForeignKey(e => e.DevelopmentRunId)
+                .OnDelete(DeleteBehavior.Restrict);
+            evidence.HasIndex(e => new { e.DevelopmentRunId, e.Key }).IsUnique();
+            evidence.HasIndex(e => e.OrganizationId);
+            evidence.HasQueryFilter(e =>
+                SeesAllOrganizations || e.OrganizationId == ActiveOrganizationId);
         });
 
         // No history: a deployment never changes.

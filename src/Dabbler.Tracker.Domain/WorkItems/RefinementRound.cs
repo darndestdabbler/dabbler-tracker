@@ -84,6 +84,9 @@ public class RefinementRound
     /// </summary>
     public int? DeploymentId => _assignments.FirstOrDefault()?.DeploymentId;
 
+    /// <summary>The run that an analyst's check is about; null for a round of another kind.</summary>
+    public int? DevelopmentRunId { get; private init; }
+
     /// <summary>Whether a Clarify round with this number is opened only with a reason.</summary>
     public static bool NeedsReason(int roundNumber) => roundNumber > ClarifyRoundsWithoutReason;
 
@@ -182,6 +185,35 @@ public class RefinementRound
             RequestedAtUtc = atUtc
         };
         round.Ask(version, build.Deployment.Id, userId, atUtc);
+        return round;
+    }
+
+    /// <summary>
+    /// Opens an analyst's check, which asks one person whether the evidence of
+    /// this run looks right. It is about no deployment, so it is no test of one.
+    /// </summary>
+    public static RefinementRound RequestCheck(
+        WorkItem item,
+        DevelopmentRun run,
+        int roundNumber,
+        int recipientUserId,
+        FormVersion version,
+        int userId,
+        DateTime atUtc)
+    {
+        var round = new RefinementRound
+        {
+            OrganizationId = item.OrganizationId,
+            WorkItemId = item.Id,
+            Kind = RefinementKind.Check,
+            RoundNumber = roundNumber,
+            BaseRevisionId = run.WorkItemRevisionId,
+            DevelopmentRunId = run.Id,
+            RecipientUserIds = [recipientUserId],
+            RequestedByUserId = userId,
+            RequestedAtUtc = atUtc
+        };
+        round.Ask(version, deploymentId: null, userId, atUtc);
         return round;
     }
 
@@ -366,6 +398,27 @@ public class RefinementRound
         return null;
     }
 
+    /// <summary>
+    /// Closes an analyst's check of the run: everything looks right, or the item
+    /// is sent back. An earlier run has nothing to decide any more. Returns why
+    /// not, or null when it did.
+    /// </summary>
+    public string? CloseCheck(DevelopmentRun run, bool looksRight, int userId, DateTime atUtc)
+    {
+        if (Outcome is not null)
+        {
+            return AlreadyDecided;
+        }
+
+        if (DevelopmentRunId != run.Id)
+        {
+            return $"This check is about an earlier run. Have run {run.RunId} checked instead.";
+        }
+
+        Close(looksRight ? RefinementOutcome.Accepted : RefinementOutcome.SentBack, userId, atUtc);
+        return null;
+    }
+
     private void Close(RefinementOutcome outcome, int userId, DateTime atUtc)
     {
         Outcome = outcome;
@@ -383,7 +436,10 @@ public enum RefinementKind
     Clarify,
 
     /// <summary>Asks whether what was built works.</summary>
-    Verify
+    Verify,
+
+    /// <summary>Asks a PM or BA whether what a run shows looks right, before anyone tests it. No gate looks at it.</summary>
+    Check
 }
 
 public enum RefinementOutcome
@@ -393,6 +449,6 @@ public enum RefinementOutcome
     NoChangeNeeded,
     Abandoned,
 
-    /// <summary>Testing found something that the item is to be changed for.</summary>
+    /// <summary>Testing or an analyst's check found something that the item is to be changed for.</summary>
     SentBack
 }

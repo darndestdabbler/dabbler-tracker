@@ -34,14 +34,15 @@ public sealed class Notifier(
         "Review the form that asks it");
 
     /// <summary>
-    /// Tells the project's PMs, BAs and developers that testing sent the item
-    /// back, but for the person who signed the round off.
+    /// Tells the project's PMs, BAs and developers what the item did not pass,
+    /// testing or an analyst's check, and that it was sent back, but for the
+    /// person who sent it.
     /// </summary>
-    public Task SentBackAsync(WorkItem item, string findings, int signedOffByUserId) => MailAsync(
+    public Task SentBackAsync(WorkItem item, string notPassed, string findings, int sentBackByUserId) => MailAsync(
         item,
         [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer],
-        signedOffByUserId,
-        $"{item.Key} did not pass testing",
+        sentBackByUserId,
+        $"{item.Key} did not pass {notPassed}",
         $"It went back to {item.Stage}. This is what was found:",
         findings,
         path: "",

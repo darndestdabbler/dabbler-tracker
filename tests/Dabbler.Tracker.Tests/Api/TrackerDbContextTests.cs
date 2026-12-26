@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -358,6 +359,52 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
                 "s24", "acme/website", [24, 25], DevelopmentRunOutcome.Passed, "Verified", "main", ["78dd8ee"], "Built"),
             10,
             DateTime.UtcNow,
+            out _)!;
+    }
+
+    [Fact]
+    public async Task RunEvidence_IsSeenInItsOrganizationOnly_AndEachKeyOnceForARun()
+    {
+        using var db = fixture.CreateContext(TrackerDbFixture.OrganizationA);
+        var item = WorkItem.Create(
+            fixture.ProjectA, WorkItemType.Issue, 41, 41, null, new WorkItemContent("Shown", "", "", [(null, "Works")]),
+            10, DateTime.UtcNow, out _)!;
+        item.ApproveCurrentRevision(10, DateTime.UtcNow);
+        item.Transition(WorkItemStage.Develop, null, "It is clear", 10, DateTime.UtcNow);
+        using var transaction = await db.Database.BeginTransactionAsync();
+        db.Add(item);
+        await db.SaveChangesAsync();
+        var run = DevelopmentRun.Import(
+            item,
+            item.CorrelationIdOf(item.CurrentRevision),
+            new DevelopmentRunResults(
+                "s45", "acme/website", [45], DevelopmentRunOutcome.Passed, "Verified", "main", ["78dd8ee"], "Built"),
+            10,
+            DateTime.UtcNow,
+            out _)!;
+        db.Add(run);
+        await db.SaveChangesAsync();
+
+        db.Add(Show());
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var evidence = await db.RunEvidence.Include(e => e.Attachment).SingleAsync();
+        Assert.Equal((run.Id, "list", 2), (evidence.DevelopmentRunId, evidence.Key, evidence.Order));
+        Assert.Equal((item.Id, "list.gif"), (evidence.Attachment.WorkItemId, evidence.Attachment.FileName));
+        using (var other = fixture.CreateContext(TrackerDbFixture.OrganizationB))
+        {
+            Assert.Empty(await other.RunEvidence.ToListAsync());
+        }
+
+        db.Add(Show());
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+
+        RunEvidence Show() => RunEvidence.Record(
+            run,
+            item.CurrentRevision,
+            new RunEvidenceDetails("list", 2, "The list", "Every row"),
+            Attachment.ForWorkItem(item, "list.gif", new MemoryStream("GIF89a"u8.ToArray()), 10, DateTime.UtcNow, out _)!,
             out _)!;
     }
 

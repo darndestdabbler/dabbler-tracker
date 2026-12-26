@@ -201,6 +201,51 @@ public sealed class PipelineTests
     }
 
     [Fact]
+    public void VerifyToDeploy_IsNotAllowedByAnAnalystsCheck()
+    {
+        var item = ItemIn(Verify, WorkItemType.Requirement);
+        var run = Run(Now);
+        var check = RefinementRound.RequestCheck(item, run, 1, 11, Version(), 10, Now);
+        Assert.Null(check.CloseCheck(run, looksRight: true, 11, Now));
+        Assert.Equal(RefinementOutcome.Accepted, check.Outcome);
+
+        Assert.Equal(
+            "Nobody was asked to test build 1.4.2, the latest test deployment.",
+            Pipeline.ReasonToRefuse(item, Deploy, null, null, Enough with { TestingRounds = [check] }));
+    }
+
+    [Fact]
+    public void TheRunToCheck_IsTheLatestThatPassed_OfAnItemInVerify()
+    {
+        var item = ItemIn(Verify, WorkItemType.Issue);
+        var latest = Run(Now.AddHours(1));
+        var evidence = Enough with
+        {
+            Runs = [latest, Run(Now), Run(Now.AddHours(2), DevelopmentRunOutcome.Failed)]
+        };
+
+        Assert.Same(latest, Pipeline.FindRunToCheck(item, evidence, out var error));
+        Assert.Null(error);
+
+        // A run without commits is checked, but it is no build to test.
+        var withoutCommits = Run(Now.AddHours(3), commits: []);
+        var later = evidence with { Runs = [.. evidence.Runs, withoutCommits] };
+        Assert.Same(withoutCommits, Pipeline.FindRunToCheck(item, later, out _));
+        Assert.Same(latest, Pipeline.FindBuildToTest(item, later, out _)!.Run);
+
+        Assert.Null(Pipeline.FindRunToCheck(ItemIn(Develop, WorkItemType.Issue), evidence, out error));
+        Assert.Equal("An analyst's check is made only of an item that is in Verify.", error);
+        Assert.Null(Pipeline.FindRunToCheck(item, GateEvidence.None, out error));
+        Assert.Equal(
+            "No development run of the approved revision has passed since the item last went to Develop.",
+            error);
+        item.Edit(new WorkItemContent("Export", "", "", []), 10, Now);
+        item.ApproveCurrentRevision(10, Now);
+        Assert.Null(Pipeline.FindRunToCheck(item, evidence, out error));
+        Assert.Equal("The approved revision has no acceptance criteria to check.", error);
+    }
+
+    [Fact]
     public void DeployToDone_NeedsAProductionDeployment()
     {
         var item = ItemIn(Deploy, WorkItemType.Issue);
@@ -293,16 +338,20 @@ public sealed class PipelineTests
         var item = Item(WorkItemType.Issue, "Exports");
         var build = new BuildToTest(
             item.CurrentRevision, Run(Now), Deployed(DeploymentEnvironment.Test, Now, deploymentId));
-        var form = new FormDefinition { OrganizationId = 1, ProjectId = 3, Name = "Test" };
-        using var definition = JsonDocument.Parse("""{"formTitle":"Test","sections":[{"name":"a"}]}""");
-        var version = FormVersion.Publish(form, 1, FormPurpose.Verify, definition.RootElement, 10, Now, out _)!;
-        var round = RefinementRound.RequestTesting(item, build, 1, [11], version, 10, Now);
+        var round = RefinementRound.RequestTesting(item, build, 1, [11], Version(), 10, Now);
         if (isAccepted is { } accepted)
         {
             Assert.Null(round.SignOff(build, accepted, 10, Now));
         }
 
         return round;
+    }
+
+    private static FormVersion Version()
+    {
+        var form = new FormDefinition { OrganizationId = 1, ProjectId = 3, Name = "Test" };
+        using var definition = JsonDocument.Parse("""{"formTitle":"Test","sections":[{"name":"a"}]}""");
+        return FormVersion.Publish(form, 1, FormPurpose.Verify, definition.RootElement, 10, Now, out _)!;
     }
 
     // Nothing here is saved, so every revision has the id 0, and a run made

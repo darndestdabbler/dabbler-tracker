@@ -37,7 +37,9 @@ public sealed class SpecPackExporter(TrackerDbContext db, AttachmentLinks links)
         }
 
         var assignmentIds = answers.Select(a => a.Submitted.Reference.AssignmentId).Distinct().ToList();
+        // What an earlier run built is not part of what is asked for.
         var attachments = await db.Attachments.AsNoTracking()
+            .Where(a => !db.RunEvidence.Any(e => e.AttachmentId == a.Id))
             .Where(a => a.WorkItemId == item.Id
                 || db.FormResponses.Any(r => r.Id == a.FormResponseId && assignmentIds.Contains(r.FormAssignmentId)))
             .OrderBy(a => a.Id)

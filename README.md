@@ -250,6 +250,29 @@ curl -H "Authorization: Bearer $TRACKER_API_TOKEN" -H "Content-Type: application
 
 A token is no person, so the item's timeline shows a posted run under the name of the PM who issued the token.
 
+### Showing what was built
+
+After a run is posted, dabbler can post what shows its result: screenshots, and recordings where a screenshot is not enough. Each is one request, with its file and what is said about it as form fields:
+
+```bash
+curl -H "Authorization: Bearer $TRACKER_API_TOKEN" \
+  -F runId=run-1 -F key=filter-kept -F order=2 -F "title=The filter" \
+  -F "caption=The filter is still set after the export" \
+  -F criterionId=5b1e6c1e-6f0e-4f5e-9a53-0d6b1c8f7a21 -F file=@filter.png \
+  http://localhost:5020/api/dabbler/items/12/runs/evidence
+```
+
+| Field | What it is |
+|-------|------------|
+| `runId` | the run that was posted; an unknown one is refused with 404 |
+| `key` | dabbler's own name for this piece of evidence, once in a run |
+| `order` | its place among the run's evidence, from 1 |
+| `title`, `caption` | what it is called and what it shows; the caption is also what people who cannot see it are given |
+| `criterionId` | the acceptance criterion that it shows, by its id in the spec pack; leave it out when it shows none |
+| `file` | a PNG, JPEG, GIF or WebP image, or an MP4 or WebM recording, no larger than any other attachment may be |
+
+The file becomes an attachment of the item, but later spec packs leave it out, because it is not part of what is asked for. As with runs, posting the same `runId` and `key` again is answered with what was recorded first. New evidence is refused with 409 when its run developed an outdated revision, and when the item is not in Develop, so post it before the item moves to Verify.
+
 ### Raising a question
 
 When a session meets a question about a requirement or an issue that the spec pack does not settle, it raises a clarification request:
@@ -295,6 +318,23 @@ A requirement or an issue needs these for three of its moves:
 | Deploy to Done | a `Production` deployment that carries the item |
 
 Only what came since the item last went to Develop counts, so an item that was sent back needs a new run and a new deployment. A run counts from when it was imported, and a deployment from its `deployedAt`. Tasks need neither.
+
+## The analyst's check
+
+Before users are asked to test, a PM or BA can look at what the latest passed run [showed](#showing-what-was-built). Once the item is in Verify, a PM or BA requests that with `POST api/projects/{projectId}/items/{number}/analyst-checks` and `{"analystUserId": 4}`, which names a PM or BA of the project. No page offers it yet. That person is mailed a link to a form, which Tracker makes without AI:
+
+- It shows the run's evidence as a walkthrough. The run needs at least one screenshot, because a recording shows the first one until it plays.
+- It asks **Looks right**, **Wrong** or **Change request** for each acceptance criterion, and opens the walkthrough at the first step that shows the criterion, if one does. Wrong and Change request also need notes.
+
+`GET` on the same address lists the checks for every member, with what did not look right. Once a check is answered, a PM or BA closes it with `POST` on `/analyst-checks/{roundNumber}/close` and `{"rowVersion": 7}`, where `rowVersion` is the item's:
+
+| What the analyst said | What closing the check does |
+|-----------------------|-----------------------------|
+| Everything looks right | the item stays in Verify |
+| A Wrong | sends the item back to Develop, with the notes as the reason |
+| A Change request | sends the item to Clarify, and opens a round there for the analyst; what is wrong goes back with it |
+
+**A check is not a test of the application.** It is made of images and recordings, so it counts for no move: Verify to Deploy still needs testing of the deployment, signed off as below, whatever a check said. An item can also be tested without a check.
 
 ## Testing what was deployed
 
@@ -391,7 +431,7 @@ The Api mails people what they need to act on, through the SMTP server of `Dabbl
 |---------------|---------------|
 | A dabbler session raised a clarification request | the project's PMs and BAs, or its BAs and developers when it has no PM, with the question and a link to the draft form |
 | Someone was asked to fill in a form | that person, with their own link to it |
-| A sign-off sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who signed off, with what was found |
+| A sign-off, or the closing of an analyst's check, sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who did that, with what was found |
 
 Only people who are still active and on the project are mailed. A mail that cannot be sent is logged, and undoes nothing. A form link can be mailed again; the other two are not repeated, but the item page shows the same.
 

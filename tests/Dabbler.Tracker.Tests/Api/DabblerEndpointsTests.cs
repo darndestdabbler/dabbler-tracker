@@ -1,10 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Shared;
+using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Projects;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Dabbler.Tracker.Tests.Api;
@@ -119,6 +124,66 @@ public sealed class DabblerEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Evidence_IsRecordedOnce_AsAnAttachmentOfTheItem_AlsoAfterTheItemMovedOn()
+    {
+        await PostAsync(HttpStatusCode.OK, Run);
+
+        var first = await ReadEvidenceAsync(await PostEvidenceAsync(HttpStatusCode.OK));
+        var again = await ReadEvidenceAsync(await PostEvidenceAsync(HttpStatusCode.OK, title: "Other"));
+        await EditAsync();
+        var afterAnEdit = await ReadEvidenceAsync(await PostEvidenceAsync(HttpStatusCode.OK));
+        await MoveAsync(WorkItemStage.Done);
+        var afterDevelop = await ReadEvidenceAsync(await PostEvidenceAsync(HttpStatusCode.OK));
+
+        Assert.Equal(("list", 2, "The list", "Every row"), (first.Key, first.Order, first.Title, first.Caption));
+        Assert.All([again, afterAnEdit, afterDevelop], evidence => Assert.Equal(first, evidence));
+        Assert.Equal(first.Attachment, Assert.Single(await ListFilesAsync()));
+        Assert.Equal(("list.gif", "image/gif"), (first.Attachment.FileName, first.Attachment.ContentType));
+        Assert.Single(_api.StoredFiles());
+    }
+
+    [Fact]
+    public async Task Evidence_OfAnOutdatedRevision_Is409()
+    {
+        await PostAsync(HttpStatusCode.OK, Run);
+        await EditAsync();
+
+        var refused = await PostEvidenceAsync(HttpStatusCode.Conflict);
+
+        Assert.StartsWith(
+            "The evidence is of an outdated revision. Revision 2 of TASK-2",
+            (await refused.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+        await AssertNoFilesAsync();
+    }
+
+    [Fact]
+    public async Task NewEvidence_OfAnUnknownRun_Is404_OutsideDevelop_Is409_AndWrongOne_Is400()
+    {
+        await PostEvidenceAsync(HttpStatusCode.NotFound);
+        await PostAsync(HttpStatusCode.OK, Run);
+        await PostEvidenceAsync(HttpStatusCode.BadRequest, title: "");
+        await PostEvidenceAsync(HttpStatusCode.BadRequest, criterionId: Guid.NewGuid().ToString());
+        await PostEvidenceAsync(HttpStatusCode.BadRequest, content: "text");
+        await PostEvidenceAsync(HttpStatusCode.BadRequest, content: TrackerApiFactory.FormWithRules);
+        await MoveAsync(WorkItemStage.Done);
+
+        await PostEvidenceAsync(HttpStatusCode.Conflict);
+
+        await AssertNoFilesAsync();
+    }
+
+    [Fact]
+    public async Task Evidence_ThatIsTooLarge_Is413()
+    {
+        await PostAsync(HttpStatusCode.OK, Run);
+        _api.Services.GetRequiredService<IOptions<AttachmentOptions>>().Value.MaxImageBytes = 5;
+
+        await PostEvidenceAsync(HttpStatusCode.RequestEntityTooLarge);
+
+        await AssertNoFilesAsync();
+    }
+
+    [Fact]
     public async Task AToken_ReachesTheItemsOfItsOwnProjectOnly()
     {
         // One project in another organization, and one in the same.
@@ -132,6 +197,7 @@ public sealed class DabblerEndpointsTests : IAsyncLifetime
 
             Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(DabblerItem + Pack)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(DabblerRuns, Run)).StatusCode);
+            await PostEvidenceAsync(HttpStatusCode.NotFound, client: other);
         }
 
         Assert.Empty(await ListAsync());
@@ -142,6 +208,7 @@ public sealed class DabblerEndpointsTests : IAsyncLifetime
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await _pm.GetAsync(DabblerItem + Pack)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _pm.PostAsJsonAsync(DabblerRuns, Run)).StatusCode);
+        await PostEvidenceAsync(HttpStatusCode.Unauthorized, client: _pm);
     }
 
     private static Task SignInAsync(HttpClient client, HttpClient pm, Project project) =>
@@ -161,6 +228,40 @@ public sealed class DabblerEndpointsTests : IAsyncLifetime
         var response = await _dabbler.PostAsJsonAsync(DabblerRuns, run);
         Assert.Equal(expected, response.StatusCode);
         return response;
+    }
+
+    private async Task<HttpResponseMessage> PostEvidenceAsync(
+        HttpStatusCode expected,
+        string title = "The list",
+        string? criterionId = null,
+        string content = "GIF89a",
+        HttpClient? client = null)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("s32-a"), "runId" },
+            { new StringContent("list"), "key" },
+            { new StringContent("2"), "order" },
+            { new StringContent(title), "title" },
+            { new StringContent("Every row"), "caption" },
+            { new StringContent(criterionId ?? ""), "criterionId" },
+            { new ByteArrayContent(Encoding.UTF8.GetBytes(content)), "file", "list.gif" }
+        };
+        var response = await (client ?? _dabbler).PostAsync(DabblerRuns + "/evidence", form);
+        Assert.Equal(expected, response.StatusCode);
+        return response;
+    }
+
+    private static async Task<RunEvidenceDto> ReadEvidenceAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<RunEvidenceDto>())!;
+
+    private async Task<List<AttachmentDto>> ListFilesAsync() =>
+        (await _pm.GetFromJsonAsync<List<AttachmentDto>>(Item + "/attachments"))!;
+
+    private async Task AssertNoFilesAsync()
+    {
+        Assert.Empty(await ListFilesAsync());
+        Assert.Empty(_api.StoredFiles());
     }
 
     private static async Task<DevelopmentRunDto> ReadRunAsync(HttpResponseMessage response) =>

@@ -85,22 +85,14 @@ public class SignOffController(
             return Conflict(reason);
         }
 
+        var why = TestFindings.Describe($"Testing build {build.Deployment.BuildVersion}.", "Failed", toChange);
         RefinementRound? clarify = null;
         if (toChange.Count > 0)
         {
-            var asksForChange = toChange.Any(f => f.IsChangeRequest);
-            var why = Describe(build, toChange);
-            if (item.Transition(
-                asksForChange ? WorkItemStage.Clarify : WorkItemStage.Develop, null, why, User.UserId(), now)
-                is { } refused)
+            (var refused, clarify) = await db.SendBackAsync(item, toChange, why, User.UserId(), now, ct);
+            if (refused is not null)
             {
                 return Conflict(refused);
-            }
-
-            if (asksForChange)
-            {
-                clarify = await RequestClarificationAsync(item, toChange, why, now, ct);
-                db.Add(clarify);
             }
         }
 
@@ -125,7 +117,7 @@ public class SignOffController(
 
         if (toChange.Count > 0)
         {
-            await notifier.SentBackAsync(item, Describe(build, toChange), User.UserId());
+            await notifier.SentBackAsync(item, "testing", why, User.UserId());
         }
 
         return new SignedOffDto(
@@ -133,25 +125,6 @@ public class SignOffController(
             Enum.Parse<SharedWorkItemStage>(item.Stage.ToString()),
             issues.Select(i => i.Number).ToList(),
             clarify?.RoundNumber);
-    }
-
-    /// <summary>
-    /// A Clarify round for the people who asked for a change. When none of them
-    /// is on the project any more, the person who signs off is asked.
-    /// </summary>
-    private async Task<RefinementRound> RequestClarificationAsync(
-        WorkItem item, List<TestFinding> findings, string why, DateTime now, CancellationToken ct)
-    {
-        var askedBy = findings.Where(f => f.IsChangeRequest).Select(f => f.UserId).ToList();
-        var recipients = await db.ProjectMembers
-            .Where(m => m.ProjectId == item.ProjectId && askedBy.Contains(m.UserId))
-            .OrderBy(m => m.UserId)
-            .Select(m => m.UserId)
-            .ToListAsync(ct);
-        var earlier = await db.RefinementRounds
-            .CountAsync(r => r.WorkItemId == item.Id && r.Kind == RefinementKind.Clarify, ct);
-        return RefinementRound.RequestClarification(
-            item, earlier + 1, recipients.Count > 0 ? recipients : [User.UserId()], why, User.UserId(), now, out _)!;
     }
 
     /// <summary>One new issue for each failed criterion, with what everyone wrote about it.</summary>
@@ -176,7 +149,7 @@ public class SignOffController(
             next.PriorityRank + index,
             parent: null,
             new WorkItemContent(
-                Shorten($"{item.Key} fails: {failed.Key.Text.ReplaceLineEndings(" ")}", MaxTitleLength),
+                TestFindings.Shorten($"{item.Key} fails: {failed.Key.Text.ReplaceLineEndings(" ")}", MaxTitleLength),
                 $"Found when build {build.Deployment.BuildVersion} of {item.Key} was tested.",
                 string.Join("\n\n", failed.Select(f =>
                     $"{names[f.UserId]}, with the screenshot {f.Screenshot}:\n\n{Quote(f.Notes)}")),
@@ -186,17 +159,8 @@ public class SignOffController(
             out _)!).ToList();
     }
 
-    /// <summary>What was found, as the reason for a move or a round.</summary>
-    private static string Describe(BuildToTest build, List<TestFinding> findings) => Shorten(
-        $"Testing build {build.Deployment.BuildVersion}. " + string.Join(' ', findings.Select(f =>
-            $"{(f.IsChangeRequest ? "Change request" : "Failed")}: {f.Criterion.Text} ({f.Notes})")),
-        WorkItemEvent.MaxReasonLength);
-
     private static string Quote(string text) =>
         string.Join('\n', text.ReplaceLineEndings("\n").Split('\n').Select(line => $"> {line}"));
-
-    private static string Shorten(string text, int length) =>
-        text.Length <= length ? text : text[..(length - 1)] + "…";
 
     private ObjectResult Conflict(string reason) => Problem(reason, statusCode: StatusCodes.Status409Conflict);
 

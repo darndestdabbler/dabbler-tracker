@@ -171,17 +171,10 @@ public class AttachmentsController(
             ct);
     }
 
-    private ObjectResult? RefuseIfTooLarge(Stream content)
-    {
-        var (kind, limit) = Attachment.IsRecording(content)
-            ? ("recording", options.Value.MaxRecordingBytes)
-            : ("file", options.Value.MaxImageBytes);
-        return content.Length <= limit
-            ? null
-            : Problem(
-                $"A {kind} can have at most {limit / (1024 * 1024)} MB.",
-                statusCode: StatusCodes.Status413PayloadTooLarge);
-    }
+    private ObjectResult? RefuseIfTooLarge(Stream content) =>
+        options.Value.ReasonTooLarge(content) is { } reason
+            ? Problem(reason, statusCode: StatusCodes.Status413PayloadTooLarge)
+            : null;
 
     private async Task<ActionResult<AttachmentDto>> StoreAsync(
         Attachment? attachment, Stream content, string? error, CancellationToken ct)
@@ -193,18 +186,7 @@ public class AttachmentsController(
         }
 
         db.Add(attachment);
-        try
-        {
-            attachment.MarkStored(await store.SaveAsync(attachment.StoragePath, content, ct));
-            await db.SaveChangesAsync(ct);
-        }
-        catch
-        {
-            // Bytes that no row names would never be deleted.
-            store.Delete(attachment.StoragePath);
-            throw;
-        }
-
+        await store.SaveWithRowAsync(attachment, content, db, ct);
         return ToDto(attachment);
     }
 
@@ -218,6 +200,6 @@ public class AttachmentsController(
                 // A player asks for the part of a recording that it moves to.
                 enableRangeProcessing: true);
 
-    private static AttachmentDto ToDto(Attachment attachment) => new(
+    internal static AttachmentDto ToDto(Attachment attachment) => new(
         attachment.Id, attachment.FileName, attachment.ContentType, attachment.ByteSize, attachment.Sha256);
 }
