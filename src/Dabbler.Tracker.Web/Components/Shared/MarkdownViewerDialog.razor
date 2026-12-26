@@ -1,0 +1,19 @@
+@* All of a text that MarkdownRenderer cut short. *@
+<MudDialog>
+    <DialogContent>
+        <div class="markdown-viewer">
+            <MarkdownRenderer Content="@Content" MaxLength="int.MaxValue" />
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string? Content { get; set; }
+
+    private void Close() => Dialog.Close();
+}

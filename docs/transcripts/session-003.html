@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 003 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 003 transcript</h1>
+<p class="stamp">Rendered 2026-12-22T17:36:49.337Z by dabbler-ai-router 3.45.0 at acf3c46514409498384b2b42206f721f086cd15d.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-22T12:01:19.013-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 3: Skeleton — the solution, its projects and the test suite</h3>
+<ol><li>Register.</li><li>Scaffold the solution with <code>dotnet new dabbler-app -n Dabbler.Tracker</code> on the current <code>Dabbler.*</code> packages from nuget.org, keeping the Web, Api, Shared and test projects it makes where *Structure* in <code>docs/planning/solution-plan.md</code> puts them. Add the class libraries <code>src/Dabbler.Tracker.Domain</code> and <code>src/Dabbler.Tracker.Drafting</code>, and an empty Playwright project <code>tests/Dabbler.Tracker.EndToEnd</code>, all listed in the root solution file.</li><li>Wire the <code>&lt;ProjectReference&gt;</code>s exactly as *Structure*'s dependency direction says: Web to Shared; Api to Shared, Domain and Drafting; Drafting to Domain; <code>Dabbler.Tracker.Tests</code> to every <code>src</code> project. Its check is <code>dotnet build</code> of the solution.</li><li>Declare the test suite in <code>dabbler.yaml</code> under <code>testing.suites</code>: name <code>tracker</code>, command <code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</code>, <code>covers: [&quot;.&quot;]</code>, <code>expensive: true</code>, <code>test_roots: [tests]</code>, <code>test_glob: &quot;*Tests.cs&quot;</code>. The browser tests get their own suite in session 4, when the first one exists.</li></ol>
+<h2>Work Plan</h2>
+<p>Lay down the skeleton of the solution. Scaffold it with <code>dotnet new dabbler-app -n Dabbler.Tracker</code> from Dabbler.Templates 2.0.2, the current release on nuget.org, whose Dabbler.* references are pinned to 2.0.2. Keep the Web, Api and Shared projects under src/ and the test project under tests/, where Structure in docs/planning/solution-plan.md puts them. The template calls its test project Dabbler.Tracker.Web.Tests; it is renamed to Dabbler.Tracker.Tests, the name Structure gives it. Then add the empty class libraries src/Dabbler.Tracker.Domain and src/Dabbler.Tracker.Drafting and an empty Playwright project tests/Dabbler.Tracker.EndToEnd, all listed in the root Dabbler.Tracker.slnx. Wire the project references in Structure's dependency direction (Web to Shared; Api to Shared, Domain and Drafting; Drafting to Domain; Tests to every src project), proven by building the solution. Because Tests references both web hosts, the Api, which serves no static files, turns off static web assets so that its assets and Web's do not clash. Last, declare the <code>tracker</code> test suite in dabbler.yaml. The template's sample page, entity and report stay as scaffolded; later sessions replace them.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/05ea7dee2b08f408817b5c7a32d07d71d498d033"><code>05ea7dee2b08f408817b5c7a32d07d71d498d033</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Scaffold</td><td><p>Run <code>dotnet new dabbler-app -n Dabbler.Tracker</code> (Dabbler.Templates 2.0.2) into a temporary folder outside the tree and copy its output into the repository root. Merge the template's .gitignore entries into the existing .gitignore and keep the .dabbler/ rule. Rename the test project from tests/Dabbler.Tracker.Web.Tests to tests/Dabbler.Tracker.Tests: the folder, the .csproj, the namespace in SampleItemListTests.cs, and its entry in Dabbler.Tracker.slnx. Change nothing else the template wrote.</p></td><td></td><td><code>dotnet build Dabbler.Tracker.slnx</code></td><td>yes</td></tr>
+<tr><td>Add projects</td><td><p>Add the class libraries src/Dabbler.Tracker.Domain and src/Dabbler.Tracker.Drafting (net10.0, nullable and implicit usings on, no source files yet). Add the empty Playwright test project tests/Dabbler.Tracker.EndToEnd (net10.0, IsPackable false, with Microsoft.Playwright, Microsoft.NET.Test.Sdk, xunit and xunit.runner.visualstudio, no tests yet). List all three in Dabbler.Tracker.slnx under the /src/ and /tests/ folders.</p></td><td><span class="mono">src/Dabbler.Tracker.Domain/Dabbler.Tracker.Domain.csproj</span><br><span class="mono">src/Dabbler.Tracker.Drafting/Dabbler.Tracker.Drafting.csproj</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj</span><br><span class="mono">Dabbler.Tracker.slnx</span></td><td><code>dotnet build Dabbler.Tracker.slnx</code></td><td>yes</td></tr>
+<tr><td>References</td><td><p>Wire the &lt;ProjectReference&gt;s in Structure's dependency direction: Web to Shared; Api to Shared (already there), Domain and Drafting; Drafting to Domain; Dabbler.Tracker.Tests to Web (already there), Api, Shared, Domain and Drafting. Domain, Shared and EndToEnd reference nothing in the solution. Set &lt;StaticWebAssetsEnabled&gt;false&lt;/StaticWebAssetsEnabled&gt; in the Api project. The Api serves no static files, and without this setting the Tests build fails because the Api's and Web's hot-reload assets share one target path.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj</span><br><span class="mono">src/Dabbler.Tracker.Api/Dabbler.Tracker.Api.csproj</span><br><span class="mono">src/Dabbler.Tracker.Drafting/Dabbler.Tracker.Drafting.csproj</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj</span></td><td><code>dotnet build Dabbler.Tracker.slnx</code></td><td>yes</td></tr>
+<tr><td>Suite</td><td><p>Declare the test suite in dabbler.yaml under testing.suites: name <code>tracker</code>, command <code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</code>, covers [&quot;.&quot;], expensive true, test_roots [tests], test_glob &quot;*Tests.cs&quot;. Replace the comment that says no suite is declared.</p></td><td><span class="mono">dabbler.yaml</span></td><td><code>git grep -q name: tracker -- dabbler.yaml</code><br><code>dabbler affected --sessions-dir docs/sessions --path tests/Dabbler.Tracker.Tests/SampleItemListTests.cs</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[17:01:19]</span> <span class="muted">run-started</span> session=003 mode=pull</div>
+<div class="line"><span class="at">[17:01:25]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[17:10:26]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[17:10:26]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[17:10:28]</span> <span class="muted">plan-accepted</span> steps=[&quot;scaffold&quot;,&quot;add-projects&quot;,&quot;references&quot;,&quot;suite&quot;]</div>
+<div class="line"><span class="at">[17:10:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[17:10:55]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=scaffold</div>
+<div class="line"><span class="at">[17:14:40]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:14:40]</span> <span class="muted">answer-taken</span> seq=2 step=scaffold status=done notes=Scaffolded from Dabbler.Templates 2.0.2; template .gitignore merged under .dabbler/; test project renamed to Dabbler.Tracker.Tests (folder, csproj, namespace, slnx, and the two README paths that named it)</div>
+<div class="line"><span class="at">[17:15:15]</span> <span class="muted">root-files</span> wrote=[&quot;.gitignore&quot;]</div>
+<div class="line"><span class="at">[17:15:44]</span> <span class="muted">step-file-unchanged</span> step=scaffold file=.gitignore</div>
+<div class="line"><span class="at">[17:15:44]</span> <span class="muted">check-started</span> step=scaffold argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;Dabbler.Tracker.slnx&quot;]</div>
+<div class="line"><span class="at">[17:16:07]</span> <span class="muted">check-ended</span> step=scaffold argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;Dabbler.Tracker.slnx&quot;] outcome=<span class="good">passed</span> seconds=23</div>
+<div class="line"><span class="at">[17:16:21]</span> <span class="muted">report-accepted</span> seq=2 step=scaffold files=[] notes=Scaffolded from Dabbler.Templates 2.0.2; template .gitignore merged under .dabbler/; test project renamed to Dabbler.Tracker.Tests (folder, csproj, namespace, slnx, and the two README paths that named it)</div>
+<div class="line"><span class="at">[17:16:21]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=add-projects</div>
+<div class="line"><span class="at">[17:19:11]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:19:11]</span> <span class="muted">answer-taken</span> seq=3 step=add-projects status=done notes=Added empty Domain and Drafting class libraries and the empty EndToEnd Playwright project (Microsoft.Playwright 1.66.1), all listed in Dabbler.Tracker.slnx</div>
+<div class="line"><span class="at">[17:19:44]</span> <span class="muted">check-started</span> step=add-projects argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;Dabbler.Tracker.slnx&quot;]</div>
+<div class="line"><span class="at">[17:20:10]</span> <span class="muted">check-ended</span> step=add-projects argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;Dabbler.Tracker.slnx&quot;] outcome=<span class="good">passed</span> seconds=26</div>
+<div class="line"><span class="at">[17:20:28]</span> <span class="muted">report-accepted</span> seq=3 step=add-projects files=[&quot;src/Dabbler.Tracker.Domain/Dabbler.Tracker.Domain.csproj&quot;,&quot;src/Dabbler.Tracker.Drafting/Dabbler.Tracker.Drafting.csproj&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;Dabbler.Tracker.slnx&quot;] notes=Added empty Domain and Drafting class libraries and the empty EndToEnd Playwright project (Microsoft.Playwright 1.66.1), all listed in Dabbler.Tracker.slnx</div>
+<div class="line"><span class="at">[17:20:28]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=references</div>
+<div class="line"><span class="at">[17:23:41]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:23:41]</span> <span class="muted">answer-taken</span> seq=4 step=references status=done notes=Project references wired per Structure; StaticWebAssetsEnabled=false on Api so Tests can reference both web hosts</div>
+<div class="line"><span class="at">[17:24:07]</span> <span class="muted">check-started</span> step=references argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;Dabbler.Tracker.slnx&quot;]</div>
+<div class="line"><span class="at">[17:24:28]</span> <span class="muted">check-ended</span> step=references argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;Dabbler.Tracker.slnx&quot;] outcome=<span class="good">passed</span> seconds=22</div>
+<div class="line"><span class="at">[17:24:41]</span> <span class="muted">report-accepted</span> seq=4 step=references files=[&quot;src/Dabbler.Tracker.Web/Dabbler.Tracker.Web.csproj&quot;,&quot;src/Dabbler.Tracker.Api/Dabbler.Tracker.Api.csproj&quot;,&quot;src/Dabbler.Tracker.Drafting/Dabbler.Tracker.Drafting.csproj&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;] notes=Project references wired per Structure; StaticWebAssetsEnabled=false on Api so Tests can reference both web hosts</div>
+<div class="line"><span class="at">[17:24:41]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=suite</div>
+<div class="line"><span class="at">[17:26:21]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:26:21]</span> <span class="muted">answer-taken</span> seq=5 step=suite status=done notes=Declared suite tracker in dabbler.yaml; dabbler affected resolves it, though its targeted command appends a .cs path to dotnet test, which dotnet test does not take as a filter</div>
+<div class="line"><span class="at">[17:26:41]</span> <span class="muted">check-started</span> step=suite argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;name: tracker&quot;,&quot;--&quot;,&quot;dabbler.yaml&quot;]</div>
+<div class="line"><span class="at">[17:26:53]</span> <span class="muted">check-ended</span> step=suite argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;name: tracker&quot;,&quot;--&quot;,&quot;dabbler.yaml&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[17:26:53]</span> <span class="muted">check-started</span> step=suite argv=[&quot;dabbler&quot;,&quot;affected&quot;,&quot;--sessions-dir&quot;,&quot;docs/sessions&quot;,&quot;--path&quot;,&quot;tests/Dabbler.Tracker.Tests/SampleItemListTests.cs&quot;]</div>
+<div class="line"><span class="at">[17:27:10]</span> <span class="muted">check-ended</span> step=suite argv=[&quot;dabbler&quot;,&quot;affected&quot;,&quot;--sessions-dir&quot;,&quot;docs/sessions&quot;,&quot;--path&quot;,&quot;tests/Dabbler.Tracker.Tests/SampleItemListTests.cs&quot;] outcome=<span class="good">passed</span> seconds=17</div>
+<div class="line"><span class="at">[17:27:23]</span> <span class="muted">report-accepted</span> seq=5 step=suite files=[&quot;dabbler.yaml&quot;] notes=Declared suite tracker in dabbler.yaml; dabbler affected resolves it, though its targeted command appends a .cs path to dotnet test, which dotnet test does not take as a filter</div>
+<div class="line"><span class="at">[17:27:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:27:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:27:41]</span> <span class="muted">job-started</span> name=verification pid=39976 log=.dabbler/runs/s3/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:32:37]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:32:37]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[17:32:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[17:32:42]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[17:32:43]</span> <span class="muted">job-started</span> name=run of record: tracker pid=50060 log=.dabbler/runs/s3/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:33:51]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:33:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[17:34:22]</span> <span class="muted">committing</span> subject=Session 3: Skeleton — the solution, its projects and the test suite</div>
+<div class="line"><span class="at">[17:34:36]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[17:35:04]</span> <span class="muted">landed</span> commit=05ea7dee2b08f408817b5c7a32d07d71d498d033</div>
+<div class="line"><span class="at">[17:35:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[17:35:09]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[17:35:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[17:35:14]</span> <span class="muted">job-started</span> name=close pid=29868 log=.dabbler/runs/s3/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:36:49]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:36:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[17:36:49]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-argon</td><td>google</td><td>api</td><td><details><summary>4 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `tests/Dabbler.Tracker.Tests/SampleItemListTests.cs`, `SampleItemsPage_RendersGrid` seeds five `SampleItem` records into `AppDbContext` and registers `SampleItemProvider`, but only asserts `cut.WaitForElement(&quot;[data-testid='sample-items-grid']&quot;)` — the outer `MudDataGrid` shell element renders even if `SampleItemProvider.FetchAsync` returns zero items. A stronger test case: given `AppDbContext` seeded with `SampleItemSeed.GetItems()` and `SampleItemProvider` registered as `IGridDataProvider&lt;SampleItem&gt;`, driving `var cut = Render&lt;SampleItems&gt;();` and asserting via `cut.WaitForAssertion(...)` that `cut.Markup` contains all five seeded item names (`&quot;Alpha Widget&quot;`, `&quot;Beta Gadget&quot;`, `&quot;Delta Doohickey&quot;`, `&quot;Epsilon Gizmo&quot;`, `&quot;Gamma Thingamajig&quot;`) and formatted currency values (`&quot;$12.50&quot;`) would distinguish working grid data binding from an empty grid.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `tests/Dabbler.Tracker.Tests/SampleItemListTests.cs`, the only test constructs an isolated `BunitContext` with EF Core `UseInMemoryDatabase` and `AddDabblerPlatformStubs`, replacing both `src/Dabbler.Tracker.Web/Program.cs` and `src/Dabbler.Tracker.Api/Program.cs` host startup and DI wiring; ensure Session 4's browser suite exercises the real shipped host startup path end-to-end.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** The scaffolded `src/Dabbler.Tracker.Api/Dockerfile` only copies `src/Dabbler.Tracker.Shared/` and `src/Dabbler.Tracker.Api/` (omitting the newly referenced `src/Dabbler.Tracker.Domain/`, `src/Dabbler.Tracker.Drafting/`, and `nuget.config`), and `src/Dabbler.Tracker.Web/Dockerfile` omits `src/Dabbler.Tracker.Shared/`. This does not affect Session 3's `dotnet build` check, but `docker compose -f docker/docker-compose.app.yml up --build` will fail with `MSB3202` until those `COPY` instructions are updated.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** In the scaffolded `src/Dabbler.Tracker.Web/Components/App.razor:14`, the stylesheet link points to `css/app.css` while the file is located at `src/Dabbler.Tracker.Web/wwwroot/app.css` (`app.css`), which leaves `#blazor-error-ui` unstyled (`display: none` not applied) in a real browser until reconciled when the web UI or Session 4 browser tests are wired.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>38s</td><td>1</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

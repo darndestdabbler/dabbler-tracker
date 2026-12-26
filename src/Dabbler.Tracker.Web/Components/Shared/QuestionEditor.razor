@@ -1,0 +1,204 @@
+@* Edits one field of a draft form in place. What it does not know, such as a
+   rule that an outside agent wrote, stays in the field as it was. *@
+@using System.Text.Json.Nodes
+
+<MudPaper Class="pa-4 mb-4" data-testid="@(Number is null ? "note" : "question")">
+    <div class="timeline-head mb-2">
+        <MudText Typo="Typo.h6" HtmlTag="h2">@Name</MudText>
+        <MudSpacer />
+        <MudButton Size="Size.Small" Color="Color.Error" Disabled="Disabled" OnClick="OnRemove"
+                   aria-label="@($"Remove {Name.ToLowerInvariant()}")">Remove</MudButton>
+    </div>
+
+    <MudTextField T="string" Value="@Text("fieldLabel")" ValueChanged="@(value => Field["fieldLabel"] = value)"
+                  Label="@(Number is null ? "Text" : "Question")" Sizing="InputSizing.Auto" Lines="1" Disabled="Disabled"
+                  InputId="@Id("label")" Class="mb-2" />
+    @if (Number is not null)
+    {
+        <MudTextField T="string" Value="@Text("helpText")" ValueChanged="SetHelp" Label="Help" Sizing="InputSizing.Auto" Lines="1"
+                      HelperText="Why it matters, or what to consider" Disabled="Disabled" InputId="@Id("help")"
+                      Class="mb-2" />
+        <MudSelect T="string" Value="@Type" ValueChanged="SetType" Label="How it is answered" Disabled="Disabled"
+                   Class="mb-2">
+            <MudSelectItem Value="@FreeText">In their own words</MudSelectItem>
+            <MudSelectItem Value="@OneChoice">One choice</MudSelectItem>
+            <MudSelectItem Value="@SeveralChoices">Several choices</MudSelectItem>
+            @if (Type is not (FreeText or OneChoice or SeveralChoices))
+            {
+                <MudSelectItem Value="@Type">@Type</MudSelectItem>
+            }
+        </MudSelect>
+        @if (Steps.Count > 0)
+        {
+            <MudSelect T="string" Value="@(WalkthroughStep.NameIn(Field) ?? "")" ValueChanged="SetStep" Disabled="Disabled"
+                       Label="Step of the walkthrough it is about" Class="mb-2">
+                <MudSelectItem Value="@("")">No step</MudSelectItem>
+                @foreach (var step in Steps)
+                {
+                    <MudSelectItem @key="step.Name" Value="@step.Name">@step.Label</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        <MudCheckBox T="bool" Label="An answer is required" Disabled="Disabled"
+                     Value="@(Text("required") == "true")" ValueChanged="@(value => Field["required"] = value)" />
+
+        @if (IsChoice)
+        {
+            <MudTextField T="string" Value="@string.Join('\n', Options.Select(option => option.Label))"
+                          ValueChanged="SetOptions" Label="Choices" HelperText="One on each line" Sizing="InputSizing.Auto"
+                          Lines="3" Disabled="Disabled" InputId="@Id("options")" Class="mb-2" />
+        }
+
+        @if (Type == SeveralChoices)
+        {
+            <fieldset>
+                <legend>Your guess, for them to confirm</legend>
+                @foreach (var option in Options)
+                {
+                    <MudCheckBox @key="option.Value" T="bool" Label="@option.Label" Disabled="Disabled"
+                                 Value="@Guesses.Contains(option.Value)"
+                                 ValueChanged="@(chosen => SetGuesses(chosen ? Guesses.Append(option.Value) : Guesses.Where(guess => guess != option.Value)))" />
+                }
+            </fieldset>
+        }
+        else if (IsChoice)
+        {
+            <MudSelect T="string" Value="@(Guesses.FirstOrDefault() ?? "")" ValueChanged="SetGuess" Disabled="Disabled"
+                       Label="Your guess, for them to confirm" Class="mb-2">
+                <MudSelectItem Value="@("")">No guess</MudSelectItem>
+                @foreach (var option in Options)
+                {
+                    <MudSelectItem @key="option.Value" Value="@option.Value">@option.Label</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        else if (Type is FreeText or "text")
+        {
+            <MudTextField T="string" Value="@(Guesses.FirstOrDefault() ?? "")" ValueChanged="SetGuess"
+                          Label="Your guess, for them to confirm" HelperText="Leave it empty when you have none"
+                          Sizing="InputSizing.Auto" Lines="1" Disabled="Disabled" InputId="@Id("guess")" Class="mb-2" />
+        }
+        else if (Guesses.Count > 0)
+        {
+            <div class="timeline-head" data-testid="other-guess">
+                <span>Your guess, for them to confirm: @string.Join(", ", Guesses)</span>
+                <MudButton Size="Size.Small" Disabled="Disabled" OnClick="@(() => SetGuess(""))">Remove the guess</MudButton>
+            </div>
+        }
+    }
+</MudPaper>
+
+@code {
+    private const string FreeText = "textarea";
+    private const string OneChoice = "radio";
+    private const string SeveralChoices = "checkbox-group";
+
+    /// <summary>The field, as it is in the .form.json.</summary>
+    [Parameter, EditorRequired] public JsonObject Field { get; set; } = [];
+
+    /// <summary>The question's number in the form; null for a field that only shows something.</summary>
+    [Parameter, EditorRequired] public int? Number { get; set; }
+
+    /// <summary>The steps of the form's walkthroughs, one of which the question can be about.</summary>
+    [Parameter] public IReadOnlyList<WalkthroughStep> Steps { get; set; } = [];
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    private string Name => Number is null ? "Note" : $"Question {Number}";
+
+    private string Type => Text("fieldType");
+
+    private bool IsChoice => Type is OneChoice or SeveralChoices or "dropdown";
+
+    private List<(string Value, string Label)> Options =>
+        (Field["options"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(option => (Value: option["value"]?.ToString() ?? "", Label: option["label"]?.ToString()))
+            .Select(option => (option.Value, option.Label ?? option.Value))
+            .ToList();
+
+    /// <summary>The pre-filled answer: several for a group of checkboxes, otherwise one or none.</summary>
+    private List<string> Guesses => (Field["value"] ?? Field["defaultValue"]) switch
+    {
+        null => [],
+        JsonArray several => several.Select(guess => guess?.ToString() ?? "").ToList(),
+        var one => one.ToString() is "" or "false" ? [] : [one.ToString()]
+    };
+
+    private string Id(string part) => $"{Text("fieldId")}-{part}";
+
+    private string Text(string name) => Field[name]?.ToString() ?? "";
+
+    private void SetHelp(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            Field.Remove("helpText");
+        }
+        else
+        {
+            Field["helpText"] = value;
+        }
+    }
+
+    private void SetStep(string name)
+    {
+        if (Steps.FirstOrDefault(step => step.Name == name) is { } step)
+        {
+            Field["aboutStep"] = new JsonObject { ["fieldId"] = step.FieldId, ["stepId"] = step.StepId };
+        }
+        else
+        {
+            Field.Remove("aboutStep");
+        }
+    }
+
+    private void SetType(string type)
+    {
+        SetGuess("");
+        Field["fieldType"] = type;
+        if (!IsChoice)
+        {
+            Field.Remove("options");
+        }
+    }
+
+    /// <summary>An option whose label stays keeps its value. A guess that is no longer an option goes.</summary>
+    private void SetOptions(string lines)
+    {
+        var before = Options;
+        var guesses = Guesses;
+        Field["options"] = new JsonArray(lines
+            .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Distinct()
+            .Select(label => (JsonNode)new JsonObject
+            {
+                ["value"] = before.Where(option => option.Label == label).Select(option => option.Value)
+                    .FirstOrDefault(label),
+                ["label"] = label
+            })
+            .ToArray());
+        SetGuesses(guesses.Where(guess => Options.Any(option => option.Value == guess)));
+    }
+
+    private void SetGuess(string guess) => SetGuesses(string.IsNullOrWhiteSpace(guess) ? [] : [guess]);
+
+    /// <summary>Every guess is flagged, so that the person who is asked has to confirm it.</summary>
+    private void SetGuesses(IEnumerable<string> guesses)
+    {
+        var chosen = guesses.ToList();
+        foreach (var name in new[] { "value", "defaultValue", "requiresHumanReview" })
+        {
+            Field.Remove(name);
+        }
+
+        if (chosen.Count > 0)
+        {
+            Field["value"] = Type == SeveralChoices
+                ? new JsonArray(chosen.Select(guess => (JsonNode)guess).ToArray())
+                : chosen[0];
+            Field["requiresHumanReview"] = true;
+        }
+    }
+}
