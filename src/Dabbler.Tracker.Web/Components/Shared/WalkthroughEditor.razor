@@ -1,0 +1,225 @@
+@* Edits a walkthrough of a draft form in place: the images and recordings that
+   it shows one after the other, and what is said about each. What it does not
+   know stays in the field as it was. *@
+@using System.Text.Json.Nodes
+
+<MudPaper Class="pa-4 mb-4" data-testid="walkthrough">
+    <div class="timeline-head mb-2">
+        <MudText Typo="Typo.h6" HtmlTag="h2">Walkthrough</MudText>
+        <MudSpacer />
+        <MudButton Size="Size.Small" Color="Color.Error" Disabled="Disabled" OnClick="OnRemove"
+                   aria-label="Remove walkthrough">Remove</MudButton>
+    </div>
+
+    <MudTextField T="string" Value="@Text(Field, "fieldLabel")" ValueChanged="SetNameAsync"
+                  Label="Name of the walkthrough" Required="true" RequiredError="Say what it shows" Disabled="Disabled"
+                  InputId="@Id("label")" Class="mb-4" />
+
+    <ol class="walkthrough-steps">
+        @foreach (var (index, step) in Steps.Index())
+        {
+            var name = $"step {index + 1}";
+            var id = Id(Text(step, "stepId"));
+            <li @key="step" data-testid="step">
+                <div class="timeline-head mb-2">
+                    <MudText Typo="Typo.subtitle1" HtmlTag="h3">Step @(index + 1)</MudText>
+                    <span class="item-title" data-testid="file">@FileName(step["image"] ?? step["video"])</span>
+                    <MudSpacer />
+                    <MudButton Size="Size.Small" Disabled="@(Disabled || index == 0)" OnClick="@(() => MoveAsync(step, index - 1))"
+                               aria-label="@($"Move {name} up")">Up</MudButton>
+                    <MudButton Size="Size.Small" Disabled="@(Disabled || index == Steps.Count - 1)"
+                               OnClick="@(() => MoveAsync(step, index + 1))" aria-label="@($"Move {name} down")">Down</MudButton>
+                    <MudButton Size="Size.Small" Color="Color.Error" Disabled="Disabled" OnClick="@(() => RemoveStepAsync(step))"
+                               aria-label="@($"Remove {name}")">Remove</MudButton>
+                </div>
+
+                @if (FindFile(step["image"] ?? step["video"]) is { } file)
+                {
+                    var url = AttachmentDownload.Url(ProjectId, Number, file.Id);
+                    @if (IsImage(file))
+                    {
+                        <img src="@url" alt="@Text(step["image"], "alt")" />
+                    }
+                    else
+                    {
+                        <video src="@url" controls preload="metadata" aria-label="@file.FileName"></video>
+                    }
+                }
+
+                <MudTextField T="string" Value="@Text(step, "title")" ValueChanged="@(value => SetTitleAsync(step, value))"
+                              Label="Title" Required="true" RequiredError="Each step needs a title" Disabled="Disabled"
+                              InputId="@($"{id}-title")" Class="mb-2" />
+                <MudTextField T="string" Value="@Text(step, "caption")" ValueChanged="@(value => SetCaption(step, value))"
+                              Label="Caption" HelperText="Shown under it" Sizing="InputSizing.Auto" Lines="1"
+                              Disabled="Disabled" InputId="@($"{id}-caption")" Class="mb-2" />
+
+                @if (step["image"] is JsonObject image)
+                {
+                    <MudTextField T="string" Value="@Text(image, "alt")" ValueChanged="@(value => image["alt"] = value)"
+                                  Label="What the image shows" HelperText="For people who cannot see it" Required="true"
+                                  RequiredError="Say what the image shows" Sizing="InputSizing.Auto" Lines="1"
+                                  Disabled="Disabled" InputId="@($"{id}-alt")" Class="mb-2" />
+                }
+                else if (step["video"] is JsonObject video)
+                {
+                    <MudTextField T="string" Value="@Text(video, "description")"
+                                  ValueChanged="@(value => video["description"] = value)" Label="What happens in the recording"
+                                  HelperText="For people who cannot see or play it" Required="true"
+                                  RequiredError="Say what happens in the recording" Sizing="InputSizing.Auto" Lines="1"
+                                  Disabled="Disabled" InputId="@($"{id}-description")" Class="mb-2" />
+                    <MudSelect T="string" Value="@Text(video["poster"], "src")" ValueChanged="@(value => SetPoster(video, "src", value))"
+                               Label="Image shown before it plays" Required="true" Disabled="Disabled" Class="mb-2"
+                               HelperText="@(Files.Any(IsImage) ? null : "There is none yet. Attach an image to the item or to a comment on it.")"
+                               ToStringFunc="@(source => FileName(source ?? ""))">
+                        @foreach (var picture in Files.Where(IsImage))
+                        {
+                            <MudSelectItem @key="picture.Id" Value="@Source(picture)">@picture.FileName</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudTextField T="string" Value="@Text(video["poster"], "alt")"
+                                  ValueChanged="@(value => SetPoster(video, "alt", value))" Label="What that image shows"
+                                  Required="true" RequiredError="Say what the image shows" Sizing="InputSizing.Auto" Lines="1"
+                                  Disabled="Disabled" InputId="@($"{id}-poster-alt")" Class="mb-2" />
+                }
+            </li>
+        }
+    </ol>
+
+    <div class="timeline-head">
+        <MudSelect T="AttachmentDto" @bind-Value="_chosen" Label="Image or recording" Disabled="Disabled"
+                   ToStringFunc="@(file => file?.FileName ?? "")">
+            @foreach (var file in Files)
+            {
+                <MudSelectItem @key="file.Id" Value="file">@file.FileName</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Disabled="@(Disabled || _chosen is null)" OnClick="AddStepAsync">Add a step</MudButton>
+    </div>
+</MudPaper>
+
+@code {
+    private const string Prefix = "attachment:";
+
+    /// <summary>The walkthrough field, as it is in the .form.json.</summary>
+    [Parameter, EditorRequired] public JsonObject Field { get; set; } = [];
+
+    /// <summary>The images and recordings of the item and of its comments.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<AttachmentDto> Files { get; set; } = [];
+
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    /// <summary>The item's number.</summary>
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    /// <summary>After a change to which steps there are, their order or what they are called.</summary>
+    [Parameter] public EventCallback OnStepsChanged { get; set; }
+
+    private AttachmentDto? _chosen;
+
+    private List<JsonObject> Steps => (Field["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+
+    private string Id(string part) => $"{Text(Field, "fieldId")}-{part}";
+
+    private static string Text(JsonNode? json, string name) => (json as JsonObject)?[name]?.ToString() ?? "";
+
+    private static bool IsImage(AttachmentDto file) => file.ContentType.StartsWith("image/");
+
+    private static string Source(AttachmentDto file) => Prefix + file.Id;
+
+    private AttachmentDto? FindFile(JsonNode? medium) =>
+        Files.FirstOrDefault(file => Source(file) == Text(medium, "src"));
+
+    private string FileName(JsonNode? medium) => FileName(Text(medium, "src"));
+
+    /// <summary>The file's name; the source itself when it is no file of this item.</summary>
+    private string FileName(string source) =>
+        Files.FirstOrDefault(file => Source(file) == source)?.FileName ?? source;
+
+    private Task SetNameAsync(string value)
+    {
+        Field["fieldLabel"] = value;
+        return OnStepsChanged.InvokeAsync();
+    }
+
+    private Task SetTitleAsync(JsonObject step, string value)
+    {
+        step["title"] = value;
+        return OnStepsChanged.InvokeAsync();
+    }
+
+    private Task AddStepAsync()
+    {
+        var file = _chosen!;
+        var ids = Steps.Select(step => Text(step, "stepId")).ToHashSet();
+        var number = 1;
+        while (ids.Contains($"step-{number}"))
+        {
+            number++;
+        }
+
+        var step = new JsonObject { ["stepId"] = $"step-{number}", ["title"] = "" };
+        if (IsImage(file))
+        {
+            step["image"] = new JsonObject { ["src"] = Source(file), ["alt"] = "" };
+        }
+        else
+        {
+            step["video"] = new JsonObject
+            {
+                ["src"] = Source(file),
+                ["contentType"] = file.ContentType,
+                ["description"] = "",
+                ["poster"] = new JsonObject { ["src"] = "", ["alt"] = "" }
+            };
+        }
+
+        if (Field["steps"] is not JsonArray)
+        {
+            Field["steps"] = new JsonArray();
+        }
+
+        Field["steps"]!.AsArray().Add((JsonNode)step);
+        _chosen = null;
+        return OnStepsChanged.InvokeAsync();
+    }
+
+    private Task MoveAsync(JsonObject step, int index)
+    {
+        var steps = Field["steps"]!.AsArray();
+        steps.Remove(step);
+        steps.Insert(index, step);
+        return OnStepsChanged.InvokeAsync();
+    }
+
+    private Task RemoveStepAsync(JsonObject step)
+    {
+        Field["steps"]!.AsArray().Remove(step);
+        return OnStepsChanged.InvokeAsync();
+    }
+
+    private static void SetCaption(JsonObject step, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            step.Remove("caption");
+        }
+        else
+        {
+            step["caption"] = value;
+        }
+    }
+
+    private static void SetPoster(JsonObject video, string name, string value)
+    {
+        if (video["poster"] is not JsonObject)
+        {
+            video["poster"] = new JsonObject { ["src"] = "", ["alt"] = "" };
+        }
+
+        video["poster"]![name] = value;
+    }
+}

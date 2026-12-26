@@ -1,0 +1,114 @@
+@* Where a member of a project submits an issue or a requirement, with its files. *@
+@page "/projects/{ProjectId:int}/items/new"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>New issue or requirement — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}/board")">All work items</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4">New issue or requirement</MudText>
+@if (_project is not null)
+{
+    <MudText Typo="Typo.subtitle1" Class="mb-4" data-testid="project">@_project.Name</MudText>
+}
+
+@if (_created is not null && _error is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4" data-testid="created">
+        @_created.Key was created, but not every file is attached yet. Remove the file that was refused, or try again.
+        <MudLink Href="@ItemPageUrl">Open @_created.Key</MudLink>
+    </MudAlert>
+}
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+@if (_project is not null)
+{
+    <MudPaper Class="pa-4 intake">
+        <form @onsubmit="SubmitAsync" data-testid="intake">
+            <MudRadioGroup @bind-Value="_type" Disabled="@(_busy || _created is not null)" aria-label="What is it?">
+                <MudRadio Value="WorkItemType.Issue" Color="Color.Primary">Issue: something is wrong</MudRadio>
+                <MudRadio Value="WorkItemType.Requirement" Color="Color.Primary">Requirement: something is needed</MudRadio>
+            </MudRadioGroup>
+            <MudTextField @bind-Value="_title" Label="Title" MaxLength="200" Immediate="true" InputId="title"
+                          Required="true" Disabled="@(_busy || _created is not null)" Class="mb-2" />
+            <MudTextField @bind-Value="_summary" Label="Summary" HelperText="One or two sentences" InputId="summary"
+                          Disabled="@(_busy || _created is not null)" Class="mb-2" />
+            <MudTextField @bind-Value="_description" Label="Description" Lines="8" InputId="description"
+                          HelperText="Markdown works here. For an issue: what you did, what you expected, and what happened."
+                          Disabled="@(_busy || _created is not null)" Class="mb-4" />
+
+            <MudText Typo="Typo.h6" HtmlTag="h2">Files</MudText>
+            <FilePicker @ref="_picker" @bind-Files="_files" Busy="_busy" @bind-Error="_error" AllowRecordings="true" />
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
+                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">
+                @(_created is null ? "Submit" : _files.Count > 0 ? "Attach the remaining files" : "Continue")
+            </MudButton>
+        </form>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    private ProjectDto? _project;
+    private string? _error;
+    private bool _busy;
+
+    private WorkItemType _type = WorkItemType.Issue;
+    private string _title = "";
+    private string _summary = "";
+    private string _description = "";
+
+    private FilePicker? _picker;
+    private List<FilePicker.ChosenFile> _files = [];
+
+    // Set once the item is there, so that only its files are sent again.
+    private WorkItemDto? _created;
+
+    private string ItemsUrl => $"{ApiRoutes.Projects}/{ProjectId}/items";
+
+    private string ItemPageUrl => $"/projects/{ProjectId}/items/{_created!.Number}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _created ??= await Api.SendAsync<WorkItemDto>(HttpMethod.Post, ItemsUrl, new CreateWorkItemRequest(
+                _type, null, _title, _summary, _description, []));
+            while (_files.Count > 0)
+            {
+                await _picker!.SendNextAsync($"{ItemsUrl}/{_created.Number}/attachments");
+            }
+
+            Navigation.NavigateTo(ItemPageUrl);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
