@@ -58,6 +58,9 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 44 | Mockups in a Clarify form | no | 2026-12-25 |
 | 45 | Run evidence and the analyst's check | no | 2026-12-25 |
 | 46 | Release 0.4.0 (release: 0.4.0) | yes | 2026-12-26 |
+| 47 | The walk-through kit: its script and its patches | no | 2026-12-29 |
+| 48 | The walk-through's session plan and its form | — | not declared |
+| 49 | Release 0.4.1 (release: 0.4.1) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -366,3 +369,9 @@ Let dabbler post what a run shows, and let a BA check it before users are asked 
 **Releasable: yes.**
 
 Release 0.4.0: the framework packs and publishes what is on the trunk.
+
+### Session 47 — The walk-through kit: its script and its patches
+
+**Releasable: no.**
+
+Add samples/csv-walkthrough/, the kit that a person copies into a dabbler project of their own: scripts/walkthrough.ps1, whose commands do one at a time what docs/walkthrough.md has a person paste today, and three patches of the sample with their tests. Every command names its item by a word, finds it by its title, and changes nothing when it is run again. scripts/walkthrough-reset.ps1 copies the sample and the kit into a folder that already holds a dabbler project, replaces the starter session plan and overwrites nothing else; docs/walkthrough.md gets only the reordering which that needs, because session 48 rewrites it. Tests in Dabbler.Tracker.EndToEnd run the scripts against the running stack and apply the patches to a fresh copy of the sample. Tracker's own code does not change.

@@ -196,13 +196,24 @@ Invoke-RestMethod http://localhost:5020/api/dabbler/project -Headers @{ Authoriz
 
 ## 2. Read the application, and import it (10 minutes)
 
-1. Make a fresh copy of the sample, as a git repository of its own:
+1. Set up a dabbler project for the application. The close of a session pushes,
+   so it needs a remote: a bare repository beside it will do.
+
+   ```powershell
+   $null = New-Item -ItemType Directory $app
+   git init --quiet --bare "$walk\csv-parser.git"
+   dabbler bootstrap --project-dir $app --remote "$walk\csv-parser.git"
+   ```
+
+2. Copy the sample into it. dabbler starts a new project with two sessions of
+   planning. Here Tracker says what to do, so this replaces them with an empty
+   session plan:
 
    ```powershell
    ./scripts/walkthrough-reset.ps1 $app
    ```
 
-2. Have an agent read it, and post what it does. The agent asks before it reads
+3. Have an agent read it, and post what it does. The agent asks before it reads
    the instruction, which is outside its folder, and before it posts.
 
    ```powershell
@@ -217,21 +228,6 @@ Invoke-RestMethod http://localhost:5020/api/dabbler/project -Headers @{ Authoriz
    Invoke-RestMethod http://localhost:5020/api/dabbler/baseline -Method Post `
      -Headers @{ Authorization = "Bearer $env:DABBLER_TRACKER_TOKEN" } `
      -ContentType 'application/json; charset=utf-8' -InFile samples/csv-parser-baseline.json
-   ```
-
-3. Set the application up for dabbler. The close of a session pushes, so it
-   needs a remote: a bare repository beside it will do.
-
-   ```powershell
-   git init --quiet --bare "$walk\csv-parser.git"
-   dabbler bootstrap --project-dir $app --remote "$walk\csv-parser.git"
-   ```
-
-4. dabbler starts a new project with two sessions of planning. Here Tracker says
-   what to do, so replace the session plan with an empty one:
-
-   ```powershell
-   Set-Content "$app\docs\sessions\session-plan.md" "# Session plan`n`n## Sessions"
    ```
 
 **You have:** a project with inferred requirements, all at Done and not verified

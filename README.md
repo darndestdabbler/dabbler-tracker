@@ -11,6 +11,7 @@ Generated from the **dabbler-app** template — a multi-project starter with a B
 - `tests/Dabbler.Tracker.Tests/` — xUnit and bUnit tests
 - `tests/Dabbler.Tracker.EndToEnd/` — Playwright tests over the running app
 - `samples/csv-parser/` — an application with nothing written down, for the walk-through; it is not in the solution
+- `samples/csv-walkthrough/` — the walk-through's kit, which is copied into a dabbler project with that application: a script for its steps in Tracker, and patches of the application
 
 To see all of it work, follow the [walk-through](docs/walkthrough.md): it brings that application in, and takes two bugs and a requirement to Done in two hours.
 
@@ -563,5 +564,7 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 `RendererBridgeTests` and `ValidationParityTests` need only step 3: they run the pinned renderer with files from disk, with no app or Mailpit running. To run one alone, add `--filter` and its name.
 
 `MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
+
+`WalkthroughScriptTests` runs the walk-through's scripts, `scripts/walkthrough-reset.ps1` and the kit in `samples/csv-walkthrough/`, against the same Api. It needs no browser, but `pwsh` and `git`, and leaves two projects behind on each run. `scripts/check-walkthrough-patches.ps1` checks the kit's patches without the stack: it applies them to a copy of the sample, and runs the sample's tests after each.
 
 `TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

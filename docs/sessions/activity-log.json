@@ -411,6 +411,13 @@
       "dateTime": "2026-12-26T03:52:07.080000-05:00",
       "task": "Release 0.4.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 47,
+      "dateTime": "2026-12-29T11:45:48.229000-05:00",
+      "task": "Add samples/csv-walkthrough/, the kit that a person copies into a dabbler project of their own: scripts/walkthrough.ps1, whose commands do one at a time what docs/walkthrough.md has a person paste today, and three patches of the sample with their tests. Every command names its item by a word, finds it by its title, and changes nothing when it is run again. scripts/walkthrough-reset.ps1 copies the sample and the kit into a folder that already holds a dabbler project, replaces the starter session plan and overwrites nothing else; docs/walkthrough.md gets only the reordering which that needs, because session 48 rewrites it. Tests in Dabbler.Tracker.EndToEnd run the scripts against the running stack and apply the patches to a fresh copy of the sample. Tracker's own code does not change.",
+      "releasable": false
     }
   ]
 }

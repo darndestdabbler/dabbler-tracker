@@ -13,6 +13,8 @@ posture: greenfield  # no tracked source or build file when bootstrap ran: the f
 # e2e: the Playwright tests in tests/Dabbler.Tracker.EndToEnd, which need
 # Mailpit, the Api and Web running and Playwright's browser installed
 # (README, "Browser tests").
+# walkthrough-patches: the patches of samples/csv-walkthrough, applied to a copy
+# of the sample, whose tests run after each. It needs only git and the SDK.
 testing:
   suites:
     - name: tracker
@@ -24,7 +26,10 @@ testing:
     - name: e2e
       command: dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m
       expensive: true
-      covers: [src, tests/Dabbler.Tracker.EndToEnd]
+      covers: [src, samples, scripts, tests/Dabbler.Tracker.EndToEnd]
+    - name: walkthrough-patches
+      command: pwsh -NoProfile -File scripts/check-walkthrough-patches.ps1
+      covers: [samples/csv-parser, samples/csv-walkthrough, scripts]
 
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through these -- both argv, never
