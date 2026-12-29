@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 044 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 044 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T21:43:23.239Z by dabbler-ai-router 3.48.0 at a4f0e8fa8636a24016ee4830cb88dd371264cf80.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T16:30:46.455-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 44: Mockups in a Clarify form</h3>
+<ol><li>Register.</li><li>On the page where a PM or BA reviews a draft form, add a walkthrough built from the attachments of the item and of its comments: pick the images and recordings, put them in order, and give each step its title, its caption and its <code>alt</code> or description. <code>QuestionEditor</code> lets a question be tied to a step. bUnit tests in <code>ReviewDraftPageTests.cs</code>.</li><li>Give <code>IFormDrafter</code> the steps of a walkthrough the item already has, as their titles and captions and never their bytes, so that it may draft questions about a step with <code>aboutStep</code> set. They are untrusted data, as answers are. The synthesizer names the step beside the answer behind a proposed change. Tests in <code>ClaudeFormDrafterTests.cs</code> and <code>ClaudeRevisionSynthesizerTests.cs</code>, with the fake HTTP handler.</li></ol>
+<h2>Work Plan</h2>
+<p>Put mockups in a Clarify form. On the page where a PM or BA reviews a draft form, add a walkthrough built from the images and recordings of the item and of its comments: pick them, order them, and give each step its title, caption and alt or description (a recording also gets the poster image that the form format requires). QuestionEditor lets a question be tied to a step. IFormDrafter gets the walkthrough the item already has, from the round's own draft or else from the form of its latest earlier Clarify round, sends the model the titles and captions only, as untrusted data, and keeps the walkthrough in the new draft so that a drafted question may name a step in aboutStep. The review page can have the form drafted again, so that a walkthrough added there is used in the same round. The synthesizer is told the step that each answer is about, and the proposed revision names that step beside the answer behind a change.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/40566dd74e029c25d0dda199403ff9d045ec47ce"><code>40566dd74e029c25d0dda199403ff9d045ec47ce</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Walkthrough editor</td><td><p>On ReviewDraftPage, load the attachments of the item and of its comments, and let the person add a walkthrough to the draft and edit it in a new WalkthroughEditor component: add a step from an image or a recording, move it up or down, remove it, and give it a title, a caption, and an alt for an image, or a description and a poster image with its alt for a recording. The steps name their files as attachment:&lt;id&gt;. bUnit tests in ReviewDraftPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/WalkthroughEditor.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Question step</td><td><p>QuestionEditor offers the steps of the form's walkthroughs and sets or clears the question's aboutStep. Removing a step or a walkthrough clears the aboutStep of the questions that named it. bUnit tests in ReviewDraftPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/QuestionEditor.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/WalkthroughEditor.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/WalkthroughStep.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Drafter steps</td><td><p>FormDraftRequest carries the walkthroughs the item already has, which RoundDrafter reads from the round's draft or else from the form of the latest earlier Clarify round that has one. ClaudeFormDrafter sends the steps' titles and captions, numbered, inside the untrusted data and never a file of theirs, lets a question name a step, and puts the walkthroughs in the new form with aboutStep set. ReviewDraftPage gets a button, with a confirmation, that saves the draft and has it drafted again. Tests in ClaudeFormDrafterTests.cs with the fake HTTP handler, DraftingControllerTests.cs and ReviewDraftPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Forms/AnswerReader.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/RoundDrafter.cs</span><br><span class="mono">src/Dabbler.Tracker.Drafting/ClaudeFormDrafter.cs</span><br><span class="mono">src/Dabbler.Tracker.Drafting/IFormDrafter.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Drafting/ClaudeFormDrafterTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Synthesizer step</td><td><p>AnswerReader reads the title of the step that a question is about, RoundAnswer carries it, and ClaudeRevisionSynthesizer sends it beside the answer as untrusted data. The proposal's answers carry it too, and the proposed revision page names the step beside the answer behind a change. Tests in ClaudeRevisionSynthesizerTests.cs, AnswerReaderTests.cs, ApproveRevisionTests.cs and ProposedRevisionPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/ProposedRevisionsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/AnswerReader.cs</span><br><span class="mono">src/Dabbler.Tracker.Drafting/ClaudeRevisionSynthesizer.cs</span><br><span class="mono">src/Dabbler.Tracker.Drafting/IRevisionSynthesizer.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/ProposalContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/ProposedParts.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AnswerReaderTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Drafting/ClaudeRevisionSynthesizerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ProposedRevisionPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Readme and look</td><td><p>Say in the README's section on AI form drafting how a walkthrough is added and what the AI is given of it. Start what is down of the end-to-end stack, open the review page in a browser with an image and a recording, and correct what looks or works wrong.</p></td><td><span class="mono">README.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[21:30:46]</span> <span class="muted">run-started</span> session=044 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[21:30:47]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[21:32:26]</span> <span class="muted">run-resumed</span> session=044 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[21:32:26]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[21:32:26]</span> <span class="muted">plan-accepted</span> steps=[&quot;walkthrough-editor&quot;,&quot;question-step&quot;,&quot;drafter-steps&quot;,&quot;synthesizer-step&quot;,&quot;readme-and-look&quot;]</div>
+<div class="line"><span class="at">[21:32:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[21:32:27]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=walkthrough-editor</div>
+<div class="line"><span class="at">[21:34:11]</span> <span class="muted">run-resumed</span> session=044 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:34:11]</span> <span class="muted">answer-taken</span> seq=2 step=walkthrough-editor status=done notes=WalkthroughEditor on the review page builds a walkthrough from the item's and its comments' images and recordings</div>
+<div class="line"><span class="at">[21:34:12]</span> <span class="muted">report-accepted</span> seq=2 step=walkthrough-editor files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/WalkthroughEditor.razor&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs&quot;] notes=WalkthroughEditor on the review page builds a walkthrough from the item's and its comments' images and recordings</div>
+<div class="line"><span class="at">[21:34:12]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=question-step</div>
+<div class="line"><span class="at">[21:35:30]</span> <span class="muted">run-resumed</span> session=044 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:35:30]</span> <span class="muted">answer-taken</span> seq=3 step=question-step status=done notes=QuestionEditor ties a question to a walkthrough step; removing the step or the walkthrough clears it</div>
+<div class="line"><span class="at">[21:35:31]</span> <span class="muted">report-accepted</span> seq=3 step=question-step files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/QuestionEditor.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/WalkthroughEditor.razor&quot;,&quot;src/Dabbler.Tracker.Web/Data/WalkthroughStep.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs&quot;] notes=QuestionEditor ties a question to a walkthrough step; removing the step or the walkthrough clears it</div>
+<div class="line"><span class="at">[21:35:31]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=drafter-steps</div>
+<div class="line"><span class="at">[21:37:09]</span> <span class="muted">run-resumed</span> session=044 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:37:09]</span> <span class="muted">answer-taken</span> seq=4 step=drafter-steps status=done notes=The drafter gets the titles and captions of the item's walkthrough, keeps it in the new form and may ask about its steps; the review page can draft again</div>
+<div class="line"><span class="at">[21:37:10]</span> <span class="muted">report-accepted</span> seq=4 step=drafter-steps files=[&quot;src/Dabbler.Tracker.Api/Forms/AnswerReader.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/RoundDrafter.cs&quot;,&quot;src/Dabbler.Tracker.Drafting/ClaudeFormDrafter.cs&quot;,&quot;src/Dabbler.Tracker.Drafting/IFormDrafter.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Drafting/ClaudeFormDrafterTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs&quot;] notes=The drafter gets the titles and captions of the item's walkthrough, keeps it in the new form and may ask about its steps; the review page can draft again</div>
+<div class="line"><span class="at">[21:37:10]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=synthesizer-step</div>
+<div class="line"><span class="at">[21:38:19]</span> <span class="muted">run-resumed</span> session=044 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:38:19]</span> <span class="muted">answer-taken</span> seq=5 step=synthesizer-step status=done notes=The step a question was about goes to the synthesizer beside the answer, and the proposed revision names it</div>
+<div class="line"><span class="at">[21:38:20]</span> <span class="muted">report-accepted</span> seq=5 step=synthesizer-step files=[&quot;src/Dabbler.Tracker.Api/Controllers/ProposedRevisionsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/AnswerReader.cs&quot;,&quot;src/Dabbler.Tracker.Drafting/ClaudeRevisionSynthesizer.cs&quot;,&quot;src/Dabbler.Tracker.Drafting/IRevisionSynthesizer.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/ProposalContracts.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/ProposedParts.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AnswerReaderTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Drafting/ClaudeRevisionSynthesizerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ProposedRevisionPageTests.cs&quot;] notes=The step a question was about goes to the synthesizer beside the answer, and the proposed revision names it</div>
+<div class="line"><span class="at">[21:38:20]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=readme-and-look</div>
+<div class="line"><span class="at">[21:40:21]</span> <span class="muted">run-resumed</span> session=044 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:40:21]</span> <span class="muted">answer-taken</span> seq=6 step=readme-and-look status=done notes=README says how a walkthrough is added and what the AI is given; the stack runs this code, and the page was tried in Chromium with a PNG and a WebM, wide and narrow: nothing needed correcting. Drafting again was not tried against the real Claude API</div>
+<div class="line"><span class="at">[21:40:22]</span> <span class="muted">report-accepted</span> seq=6 step=readme-and-look files=[&quot;README.md&quot;] notes=README says how a walkthrough is added and what the AI is given; the stack runs this code, and the page was tried in Chromium with a PNG and a WebM, wide and narrow: nothing needed correcting. Drafting again was not tried against the real Claude API</div>
+<div class="line"><span class="at">[21:40:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[21:40:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[21:40:24]</span> <span class="muted">job-started</span> name=verification pid=65704 log=.dabbler/runs/s44/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[21:41:19]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s44/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[21:41:19]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[21:41:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[21:41:20]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[21:41:21]</span> <span class="muted">job-started</span> name=run of record: tracker pid=58600 log=.dabbler/runs/s44/driver/jobs/run-of-record-tracker.log usual=0:36</div>
+<div class="line"><span class="at">[21:41:55]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s44/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[21:41:55]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[21:41:56]</span> <span class="muted">job-started</span> name=run of record: e2e pid=57712 log=.dabbler/runs/s44/driver/jobs/run-of-record-e2e.log usual=0:53</div>
+<div class="line"><span class="at">[21:42:50]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s44/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[21:42:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[21:42:53]</span> <span class="muted">committing</span> subject=Session 44: Mockups in a Clarify form</div>
+<div class="line"><span class="at">[21:42:55]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[21:42:59]</span> <span class="muted">landed</span> commit=40566dd74e029c25d0dda199403ff9d045ec47ce</div>
+<div class="line"><span class="at">[21:42:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[21:43:00]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[21:43:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[21:43:01]</span> <span class="muted">job-started</span> name=close pid=34568 log=.dabbler/runs/s44/driver/jobs/close.log</div>
+<div class="line"><span class="at">[21:43:23]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s44/driver/jobs/close.log</div>
+<div class="line"><span class="at">[21:43:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[21:43:23]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>32s</td><td>1132</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>51s</td><td>80</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

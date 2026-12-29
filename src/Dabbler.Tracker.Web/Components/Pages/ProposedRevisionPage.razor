@@ -1,0 +1,245 @@
+@* Where a PM or BA sees what a round's answers would change in the item, and decides on it. *@
+@page "/projects/{ProjectId:int}/items/{Number:int}/rounds/{RoundNumber:int}/proposal"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+
+<PageTitle>Proposed revision — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}/items/{Number}")" data-testid="item">
+    @(_item is null ? "The work item" : $"{_item.Key} {_item.Title}")
+</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4">Proposed revision, round @RoundNumber</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+@if (_item is not null && _round is not null)
+{
+    <div class="review">
+        @if (_round.Outcome is not null)
+        {
+            <MudAlert Severity="Severity.Success" Class="my-4" role="status" data-testid="decided">
+                @_round.DecidedByName decided this round: @Label(_round.Outcome.Value).
+            </MudAlert>
+        }
+
+        <MudText Class="my-2 item-title" data-testid="about">@About</MudText>
+
+        @if (_proposal is null && IsOpen)
+        {
+            <MudText Class="mb-2">
+                @(Answered.Count == 0
+                    ? "Nobody has answered yet, so there is nothing to propose from."
+                    : "Nothing is proposed yet.")
+            </MudText>
+        }
+        else if (_proposal is not null)
+        {
+            @if (_proposal.IsOutdated)
+            {
+                <MudAlert Severity="Severity.Warning" Class="my-4" data-testid="outdated">
+                    This was proposed for revision @_proposal.RevisionNumber, and the item changed since. The answers are
+                    kept: propose it again on revision @_item.CurrentRevision.RevisionNumber.
+                </MudAlert>
+            }
+            @if (_proposal.Note is not null)
+            {
+                <MudAlert Severity="Severity.Info" Class="my-4 item-title" data-testid="note">@_proposal.Note</MudAlert>
+            }
+
+            @if (_edit is not null)
+            {
+                <MudPaper Class="pa-4 my-4" data-testid="editor">
+                    <RevisionEditor Edits="_edit" Disabled="_busy" />
+                </MudPaper>
+            }
+            else if (!HasChanges)
+            {
+                <MudText Class="my-4" data-testid="no-changes">The answers ask for no change to the item.</MudText>
+            }
+            else
+            {
+                <MudPaper Class="pa-4 my-4">
+                    <MudText Typo="Typo.h6" HtmlTag="h2">Specification</MudText>
+                    <ProposedParts Parts="_proposal.Specification" TestId="specification" />
+                    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-4">Acceptance criteria</MudText>
+                    <ProposedParts Parts="_proposal.AcceptanceCriteria" TestId="criteria" />
+                </MudPaper>
+            }
+        }
+
+        @if (IsOpen)
+        {
+            <div class="timeline-head my-4">
+                @if (_proposal is { IsOutdated: false } && (HasChanges || _edit is not null))
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="ApproveAsync">Approve</MudButton>
+                }
+                @if (_proposal is { IsOutdated: false })
+                {
+                    <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="ToggleEdit">
+                        @(_edit is null ? "Edit" : "Discard edits")
+                    </MudButton>
+                }
+                @if (_edit is null)
+                {
+                    @if (Answered.Count > 0)
+                    {
+                        <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="ProposeAsync">
+                            @(_proposal is null ? "Propose with AI" : "Propose again")
+                        </MudButton>
+                    }
+                    <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="ApproveWithoutChangeAsync">No change needed</MudButton>
+                }
+            </div>
+            @if (_proposing)
+            {
+                <MudProgressLinear Indeterminate="true" Class="my-4" aria-label="Proposing the revision" />
+                <MudText role="status">Claude is working out what the answers change. This can take a few minutes.</MudText>
+            }
+        }
+    </div>
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the proposal" />
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [Parameter] public int Number { get; set; }
+
+    [Parameter] public int RoundNumber { get; set; }
+
+    private WorkItemDto? _item;
+    private RefinementRoundDto? _round;
+    private RevisionProposalDto? _proposal;
+
+    // What the person makes of the proposal; null while they do not edit it.
+    private RevisionEdits? _edit;
+
+    private string? _error;
+    private bool _busy;
+    private bool _proposing;
+
+    private string ItemUrl => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
+
+    private string RoundUrl => $"{ItemUrl}/rounds/{RoundNumber}";
+
+    private bool IsOpen => _round!.Outcome is null;
+
+    private bool HasChanges =>
+        _proposal!.Specification.Concat(_proposal.AcceptanceCriteria).Any(part => part.Answers.Count > 0);
+
+    private List<string> Answered =>
+        _round!.Recipients.Where(r => r.AnsweredAtUtc is not null).Select(r => r.Name).ToList();
+
+    private List<string> NotAnswered =>
+        _round!.Recipients.Where(r => r.AnsweredAtUtc is null).Select(r => r.Name).ToList();
+
+    private string About => string.Join(' ', new[]
+    {
+        Answered.Count == 0 ? null : $"Answered by {string.Join(", ", Answered)}.",
+        NotAnswered.Count == 0 ? null : $"Not answered by {string.Join(", ", NotAnswered)}.",
+        $"The questions were about revision {_round!.BaseRevisionNumber} of the item."
+    }.OfType<string>());
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync()
+    {
+        // The item comes first: a change made after it was read is then refused.
+        var item = await Api.GetAsync<WorkItemDto>(ItemUrl);
+        var rounds = await Api.GetAsync<RefinementRoundsDto>($"{ItemUrl}/rounds");
+        _proposal = (await Api.GetAsync<RoundProposalDto>($"{RoundUrl}/proposal")).Proposal;
+        _round = rounds.Rounds.Single(round => round.RoundNumber == RoundNumber);
+        _item = item;
+        _edit = null;
+    }
+
+    private async Task ProposeAsync()
+    {
+        _proposing = true;
+        await RunAsync(async () =>
+        {
+            await Api.SendAsync(HttpMethod.Post, $"{RoundUrl}/proposal");
+            await LoadAsync();
+        });
+        _proposing = false;
+    }
+
+    private void ToggleEdit() => _edit = _edit is null ? AsProposed() : null;
+
+    private RevisionEdits AsProposed() => new()
+    {
+        Specification = _proposal!.SpecificationMarkdown,
+        Criteria = _proposal.AcceptanceCriteria.Where(part => part.After is not null)
+            .Select(part => new RevisionEdits.Criterion { Id = part.CriterionId, Text = part.After! })
+            .ToList()
+    };
+
+    /// <summary>Sends what the page shows, whatever was proposed since.</summary>
+    private Task ApproveAsync()
+    {
+        var content = _edit ?? AsProposed();
+        return DecideAsync(
+            "Approve this revision?",
+            $"It becomes revision {_item!.CurrentRevision.RevisionNumber + 1} of the item, and closes the round.",
+            "Approve revision",
+            "approve",
+            new ApproveRevisionRequest(
+                _item.RowVersion,
+                content.Specification,
+                content.CriteriaToSave()));
+    }
+
+    private Task ApproveWithoutChangeAsync() => DecideAsync(
+        "Is no change needed?",
+        $"This approves revision {_item!.CurrentRevision.RevisionNumber} as it is, and closes the round.",
+        "No change needed",
+        "no-change-needed",
+        new NoChangeNeededRequest(_item.RowVersion));
+
+    private async Task DecideAsync(string title, string message, string yes, string action, object request)
+    {
+        if (await Dialogs.ShowMessageBoxAsync(title, message, yesText: yes, cancelText: "Cancel") == true)
+        {
+            await RunAsync(async () =>
+            {
+                await Api.SendAsync(HttpMethod.Post, $"{RoundUrl}/{action}", request);
+                await LoadAsync();
+            });
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Label(RefinementOutcome outcome) => outcome switch
+    {
+        RefinementOutcome.Accepted => "the proposal was approved",
+        RefinementOutcome.AcceptedWithEdits => "the proposal was approved with edits",
+        RefinementOutcome.NoChangeNeeded => "no change is needed",
+        _ => "it was abandoned"
+    };
+}

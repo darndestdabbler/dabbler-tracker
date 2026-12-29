@@ -1,0 +1,2553 @@
+{
+  "formTitle": "Walk-through of Dabbler Tracker",
+  "formDescription": "From an application with no documents to finished changes, in four dabbler sessions. Keep this form open beside them.",
+  "formVersion": "1.0",
+  "status": "blank",
+  "navigation": {
+    "navigationTitle": "Steps",
+    "groups": [
+      {
+        "groupId": "go-to-session-1",
+        "groupLabel": "Session 1",
+        "target": {
+          "sectionId": "session-1",
+          "fieldId": "step-1-1"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-1-1",
+            "groupLabel": "1.1 Start the session",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-1"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-2",
+            "groupLabel": "1.2 Make the project",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-2"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-3",
+            "groupLabel": "1.3 Import the baseline",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-3"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-4",
+            "groupLabel": "1.4 Verify the baseline",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-4"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-5",
+            "groupLabel": "1.5 Report the quoted field",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-5"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-6",
+            "groupLabel": "1.6 Write what must hold",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-6"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-7",
+            "groupLabel": "1.7 Take the issue up",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-7"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-8",
+            "groupLabel": "1.8 Approve the issue as it is",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-8"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-9",
+            "groupLabel": "1.9 Hand the issue to development",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-9"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-10",
+            "groupLabel": "1.10 Save the spec pack",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-10"
+            }
+          },
+          {
+            "groupId": "go-to-step-1-11",
+            "groupLabel": "1.11 Read the quoted comma",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1-11"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "go-to-session-2",
+        "groupLabel": "Session 2",
+        "target": {
+          "sectionId": "session-2",
+          "fieldId": "step-2-1"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-2-1",
+            "groupLabel": "2.1 Start the session",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-1"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-2",
+            "groupLabel": "2.2 Send the run",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-2"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-3",
+            "groupLabel": "2.3 Put build 1.0 in Test",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-3"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-4",
+            "groupLabel": "2.4 Hand the issue to testing",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-4"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-5",
+            "groupLabel": "2.5 Ask for a test",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-5"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-6",
+            "groupLabel": "2.6 Test build 1.0, which fails",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-6"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-7",
+            "groupLabel": "2.7 Sign the round off",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-7"
+            }
+          },
+          {
+            "groupId": "go-to-step-2-8",
+            "groupLabel": "2.8 Read doubled quotes",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-2-8"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "go-to-session-3",
+        "groupLabel": "Session 3",
+        "target": {
+          "sectionId": "session-3",
+          "fieldId": "step-3-1"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-3-1",
+            "groupLabel": "3.1 Start the session",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-1"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-2",
+            "groupLabel": "3.2 Send the run",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-2"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-3",
+            "groupLabel": "3.3 Put build 1.1 in Test",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-3"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-4",
+            "groupLabel": "3.4 Hand the issue to testing again",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-4"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-5",
+            "groupLabel": "3.5 Ask for a second test",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-5"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-6",
+            "groupLabel": "3.6 Test build 1.1, which passes",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-6"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-7",
+            "groupLabel": "3.7 Sign the second round off",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-7"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-8",
+            "groupLabel": "3.8 Hand the issue to deployment",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-8"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-9",
+            "groupLabel": "3.9 Put build 1.1 in Production",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-9"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-10",
+            "groupLabel": "3.10 Finish the issue",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-10"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-11",
+            "groupLabel": "3.11 Submit the JSON requirement",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-11"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-12",
+            "groupLabel": "3.12 Take the requirement up",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-12"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-13",
+            "groupLabel": "3.13 Draft the questions, and send them",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-13"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-14",
+            "groupLabel": "3.14 Answer the questions",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-14"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-15",
+            "groupLabel": "3.15 Approve the revision",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-15"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-16",
+            "groupLabel": "3.16 Hand the requirement to development",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-16"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-17",
+            "groupLabel": "3.17 Report the blank line",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-17"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-18",
+            "groupLabel": "3.18 Write what must hold",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-18"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-19",
+            "groupLabel": "3.19 Approve the issue without a round",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-19"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-20",
+            "groupLabel": "3.20 Hand the issue to development",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-20"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-21",
+            "groupLabel": "3.21 Save the requirement's spec pack",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-21"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-22",
+            "groupLabel": "3.22 Save the issue's spec pack",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-22"
+            }
+          },
+          {
+            "groupId": "go-to-step-3-23",
+            "groupLabel": "3.23 Write JSON, and accept the blank line",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-3-23"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "go-to-session-4",
+        "groupLabel": "Session 4",
+        "target": {
+          "sectionId": "session-4",
+          "fieldId": "step-4-1"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-4-1",
+            "groupLabel": "4.1 Start the session",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-1"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-2",
+            "groupLabel": "4.2 Send the requirement's run",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-2"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-3",
+            "groupLabel": "4.3 Send the issue's run",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-3"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-4",
+            "groupLabel": "4.4 Put build 1.2 in Test",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-4"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-5",
+            "groupLabel": "4.5 Hand the requirement to testing",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-5"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-6",
+            "groupLabel": "4.6 Hand the issue to testing",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-6"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-7",
+            "groupLabel": "4.7 Ask for a test of the requirement",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-7"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-8",
+            "groupLabel": "4.8 Ask for a test of the issue",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-8"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-9",
+            "groupLabel": "4.9 Test build 1.2, for both items",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-9"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-10",
+            "groupLabel": "4.10 Sign the requirement's round off",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-10"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-11",
+            "groupLabel": "4.11 Sign the issue's round off",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-11"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-12",
+            "groupLabel": "4.12 Hand the requirement to deployment",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-12"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-13",
+            "groupLabel": "4.13 Hand the issue to deployment",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-13"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-14",
+            "groupLabel": "4.14 Put build 1.2 in Production",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-14"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-15",
+            "groupLabel": "4.15 Finish the requirement",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-15"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-16",
+            "groupLabel": "4.16 Finish the issue",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-16"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-17",
+            "groupLabel": "4.17 Bring the baseline up to date",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-17"
+            }
+          },
+          {
+            "groupId": "go-to-step-4-18",
+            "groupLabel": "4.18 Write the README",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-4-18"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "sectionId": "session-1",
+      "sectionTitle": "Session 1: The baseline, and the quoted comma",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "how-it-works",
+          "fieldLabel": "How this works",
+          "fieldType": "html-block",
+          "questionHtml": "<h3>How this works</h3><p>Four dabbler sessions take you through Tracker. The engine runs the commands, and says the number of each step. You do what is done on Tracker's pages: the engine asks before each such step, and waits for you. This form says what happens at every step, and what you should then see.</p><p>For each step choose <strong>Pass</strong> when you saw that, <strong>Fail</strong> when you did not, and say what you saw instead, or <strong>Skipped</strong>. A command that failed can be run again: tell the engine what went wrong.</p><p><span class=\"important\">Keep this file outside the repository, and save it there.</span> A file that changes in the repository while the framework works makes it refuse the engine's report. Choose <strong>Save</strong> after each step that is yours, so that you can close the form and carry on later.</p><p>Requirements are named here by their titles, because their numbers can differ.</p>"
+        },
+        {
+          "fieldId": "step-1-1",
+          "fieldLabel": "1.1 Start the session",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.1 Start the session</h3><p class=\"muted\">You do this, and the engine registers.</p><p>In VS Code, open the Work Explorer and choose <strong>Start Session</strong> on this repository.</p><p><strong>You should see</strong> a terminal in which the engine registers session 1, plans it and names the first step. It asks you before each step that is yours.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-1-notes",
+          "fieldLabel": "Notes on 1.1",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-1",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-2",
+          "fieldLabel": "1.2 Make the project",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.2 Make the project</h3><p class=\"muted\">The engine runs this.</p><p>Makes the project <strong>CSV parser</strong> in Tracker, and keeps its number in <code>walkthrough-project.txt</code>.</p><p><strong>You should see</strong> the address of the project. Open it, and sign in as <code>admin@local.test</code> if you are asked to: choose <strong>Send sign-in link</strong>, and take the code from the mail in Mailpit, at <code>http://localhost:8025</code>.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-2-notes",
+          "fieldLabel": "Notes on 1.2",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-2",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-3",
+          "fieldLabel": "1.3 Import the baseline",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.3 Import the baseline</h3><p class=\"muted\">The engine runs this.</p><p>Imports nine requirements that an agent read from the code of the sample.</p><p><strong>You should see</strong> the address of the <strong>Baseline</strong> page. It has nine requirements under <strong>Not yet verified</strong>, each with the files that it was read from.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-3-notes",
+          "fieldLabel": "Notes on 1.3",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-3",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-4",
+          "fieldLabel": "1.4 Verify the baseline",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.4 Verify the baseline</h3><p class=\"muted\">You do this.</p><ol><li>On the project's page, choose <strong>Baseline</strong>.</li><li>Find <strong>A row with an invalid date of birth is skipped</strong>. The code does that and a test expects it, but someone whose row is dropped without a word never finds out. Choose <strong>Not intended</strong>, and then <strong>Close and make an issue</strong>.</li><li>Read each of the other eight, and choose <strong>Confirm</strong>. Where a text is wrong, choose <strong>Correct</strong>, change it, and choose <strong>Save and verify</strong>.</li><li>Choose <strong>Back to the project</strong>, and then <strong>Work items</strong>. The new issue is in Backlog, and stays there: the walk-through does not fix it.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> eight requirements under <strong>Verified</strong>, and none under <strong>Not yet verified</strong>.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-4-notes",
+          "fieldLabel": "Notes on 1.4",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-4",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-5",
+          "fieldLabel": "1.5 Report the quoted field",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.5 Report the quoted field</h3><p class=\"muted\">You do this.</p><ol><li>See it fail. In a terminal in the root of this repository, run:<pre>dotnet run --project CsvParser.Console -- try/quoted.csv</pre>It says <code>expected 4 fields but found 5</code>.</li><li>In Tracker, choose <strong>New issue or requirement</strong>, and then <strong>Issue: something is wrong</strong>.</li><li>Type this <strong>Title</strong> exactly, because the commands find the issue by it:<pre>A quoted field that holds a comma is split</pre></li><li>In <strong>Description</strong>, write what you just saw, and choose <strong>Submit</strong>.</li><li>On the page of the new item, under <strong>Links</strong>, set <strong>This item</strong> to <strong>Is against</strong>. In <strong>Item number</strong>, type the number of the requirement <strong>Each row after the header is one person, in four fields</strong>. It is in front of that title on the <strong>Baseline</strong> page: 12 for REQ-12. Choose <strong>Add link</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> the link on the issue's page. The requirement stays verified: it is right, and the program departs from it.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-5-notes",
+          "fieldLabel": "Notes on 1.5",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-5",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-6",
+          "fieldLabel": "1.6 Write what must hold",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.6 Write what must hold</h3><p class=\"muted\">The engine runs this.</p><p>Writes two acceptance criteria for the issue: a quoted field can hold a comma, and two double quotes inside a quoted field are read as one.</p><p><strong>You should see</strong> both under <strong>Acceptance criteria</strong>, once you reload the issue's page.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-6-notes",
+          "fieldLabel": "Notes on 1.6",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-6",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-7",
+          "fieldLabel": "1.7 Take the issue up",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.7 Take the issue up</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue from Backlog to Clarify.</p><p><strong>You should see</strong> that it is in Clarify.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-7-notes",
+          "fieldLabel": "Notes on 1.7",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-7",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-8",
+          "fieldLabel": "1.8 Approve the issue as it is",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.8 Approve the issue as it is</h3><p class=\"muted\">You do this.</p><p>The bug is clear, so nobody needs to be asked. In Clarify an approval is given in a round, and this one sends no form.</p><ol><li>Reload the item's page. Under <strong>People to ask</strong>, tick yourself, and choose <strong>Request clarification</strong>.</li><li>Choose <strong>Review and send the form</strong>, but do not draft one. In the address of that page, change the last word, <code>draft</code>, to <code>proposal</code>, and press Enter.</li><li>Choose <strong>No change needed</strong>, and <strong>No change needed</strong> again in the question that follows.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that you decided this round: no change is needed.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-8-notes",
+          "fieldLabel": "Notes on 1.8",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-8",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-9",
+          "fieldLabel": "1.9 Hand the issue to development",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.9 Hand the issue to development</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Develop.</p><p><strong>You should see</strong> that it is in Develop.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-9-notes",
+          "fieldLabel": "Notes on 1.9",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-9",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-10",
+          "fieldLabel": "1.10 Save the spec pack",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.10 Save the spec pack</h3><p class=\"muted\">The engine runs this.</p><p>Saves what is to be developed in <code>docs/spec-packs/quoted.md</code>.</p><p><strong>You should see</strong> that file, with the issue's text and its two criteria.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-10-notes",
+          "fieldLabel": "Notes on 1.10",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-10",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-1-11",
+          "fieldLabel": "1.11 Read the quoted comma",
+          "fieldType": "radio",
+          "questionHtml": "<h3>1.11 Read the quoted comma</h3><p class=\"muted\">The engine runs this.</p><p>Applies <code>patches/quoted-comma.patch</code>, with its tests. It leaves the second criterion out on purpose, so that a test round can find that.</p><p>After this the framework runs the tests, has the change reviewed by another provider's model, commits, pushes and closes the session. That takes several minutes.</p><p><strong>You should see</strong> the engine say that the session is done. If the review finds something, the engine answers it, and the session goes on.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-1-11-notes",
+          "fieldLabel": "Notes on 1.11",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-1-11",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        }
+      ]
+    },
+    {
+      "sectionId": "session-2",
+      "sectionTitle": "Session 2: The failed test round, and the doubled quotes",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-2-1",
+          "fieldLabel": "2.1 Start the session",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.1 Start the session</h3><p class=\"muted\">You do this, and the engine registers.</p><ol><li>The session before has to be closed: the engine said that it is done, and the Work Explorer shows it as finished. Close that engine's terminal.</li><li>In VS Code, open the Work Explorer and choose <strong>Start Session</strong> on this repository.</li></ol><p><strong>You should see</strong> a terminal in which the engine registers session 2, plans it and names the first step. Its first steps send what session 1 made.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-1-notes",
+          "fieldLabel": "Notes on 2.1",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-1",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-2",
+          "fieldLabel": "2.2 Send the run",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.2 Send the run</h3><p class=\"muted\">The engine runs this.</p><p>Tells Tracker what session 1 made of the issue.</p><p><strong>You should see</strong> that the run of session 1 was sent. The issue's <strong>Timeline</strong> has it.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-2-notes",
+          "fieldLabel": "Notes on 2.2",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-2",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-3",
+          "fieldLabel": "2.3 Put build 1.0 in Test",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.3 Put build 1.0 in Test</h3><p class=\"muted\">The engine runs this.</p><p>Builds the program into <code>bin/Test/1.0</code>, and records that in Tracker.</p><p><strong>You should see</strong> that build 1.0 is in Test.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-3-notes",
+          "fieldLabel": "Notes on 2.3",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-3",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-4",
+          "fieldLabel": "2.4 Hand the issue to testing",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.4 Hand the issue to testing</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Verify.</p><p><strong>You should see</strong> that it is in Verify.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-4-notes",
+          "fieldLabel": "Notes on 2.4",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-4",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-5",
+          "fieldLabel": "2.5 Ask for a test",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.5 Ask for a test</h3><p class=\"muted\">The engine runs this.</p><p>Asks you to test build 1.0.</p><p><strong>You should see</strong> the address of a form, and a mail with a link to it in Mailpit.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-5-notes",
+          "fieldLabel": "Notes on 2.5",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-5",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-6",
+          "fieldLabel": "2.6 Test build 1.0, which fails",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.6 Test build 1.0, which fails</h3><p class=\"muted\">You do this.</p><ol><li>In a terminal in the root of this repository, run:<pre>dotnet bin/Test/1.0/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.0/CsvParser.Console.dll try/doubled.csv</pre>The first prints <code>1: Ada Lovelace, Countess (1815-12-10)</code>, which is right. The second should print <code>1: Ada \"Countess\" Byron Lovelace (1815-12-10)</code>, and does not.</li><li>Take a screenshot of that.</li><li>Open the form at the address that the engine gave you, or from the mail in Mailpit. The address of the build in it is made up, because a command-line program has none.</li><li>Choose <strong>Pass</strong> for the first criterion and <strong>Fail</strong> for the second. In <strong>Notes</strong>, write what you saw.</li><li>Attach the screenshot under <strong>Files for your answers</strong>, above the form, and write its file name in <strong>Screenshot</strong>.</li><li>Choose <strong>Submit</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that you submitted the form.</p><p>If the second line is right after all, session 1 did more than its plan. Fail it on purpose, and say so in the notes: this session is about the way back.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-6-notes",
+          "fieldLabel": "Notes on 2.6",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-6",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-7",
+          "fieldLabel": "2.7 Sign the round off",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.7 Sign the round off</h3><p class=\"muted\">The engine runs this.</p><p>Closes the test round, and sends the issue back.</p><p><strong>You should see</strong> that the round failed, and that the issue is in Develop. Its <strong>Timeline</strong> has what you found.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-7-notes",
+          "fieldLabel": "Notes on 2.7",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-7",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-2-8",
+          "fieldLabel": "2.8 Read doubled quotes",
+          "fieldType": "radio",
+          "questionHtml": "<h3>2.8 Read doubled quotes</h3><p class=\"muted\">The engine runs this.</p><p>Applies <code>patches/doubled-quotes.patch</code>, with its tests.</p><p><strong>You should see</strong> the framework test, review and close the session, as in step 1.11, and the engine say that it is done.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-2-8-notes",
+          "fieldLabel": "Notes on 2.8",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-2-8",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        }
+      ]
+    },
+    {
+      "sectionId": "session-3",
+      "sectionTitle": "Session 3: The JSON requirement, and the blank line",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-3-1",
+          "fieldLabel": "3.1 Start the session",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.1 Start the session</h3><p class=\"muted\">You do this, and the engine registers.</p><ol><li>The session before has to be closed: the engine said that it is done, and the Work Explorer shows it as finished. Close that engine's terminal.</li><li>In VS Code, open the Work Explorer and choose <strong>Start Session</strong> on this repository.</li></ol><p><strong>You should see</strong> a terminal in which the engine registers session 3, plans it and names the first step. Its first steps send what session 2 made.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-1-notes",
+          "fieldLabel": "Notes on 3.1",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-1",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-2",
+          "fieldLabel": "3.2 Send the run",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.2 Send the run</h3><p class=\"muted\">The engine runs this.</p><p>Tells Tracker what session 2 made of the issue.</p><p><strong>You should see</strong> that the run of session 2 was sent.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-2-notes",
+          "fieldLabel": "Notes on 3.2",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-2",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-3",
+          "fieldLabel": "3.3 Put build 1.1 in Test",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.3 Put build 1.1 in Test</h3><p class=\"muted\">The engine runs this.</p><p>Builds the program into <code>bin/Test/1.1</code>, and records that in Tracker.</p><p><strong>You should see</strong> that build 1.1 is in Test.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-3-notes",
+          "fieldLabel": "Notes on 3.3",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-3",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-4",
+          "fieldLabel": "3.4 Hand the issue to testing again",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.4 Hand the issue to testing again</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Verify. Without the new run and the new build, Tracker would refuse that.</p><p><strong>You should see</strong> that it is in Verify.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-4-notes",
+          "fieldLabel": "Notes on 3.4",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-4",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-5",
+          "fieldLabel": "3.5 Ask for a second test",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.5 Ask for a second test</h3><p class=\"muted\">The engine runs this.</p><p>Asks you to test build 1.1.</p><p><strong>You should see</strong> the address of a new form.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-5-notes",
+          "fieldLabel": "Notes on 3.5",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-5",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-6",
+          "fieldLabel": "3.6 Test build 1.1, which passes",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.6 Test build 1.1, which passes</h3><p class=\"muted\">You do this.</p><ol><li>In a terminal in the root of this repository, run:<pre>dotnet bin/Test/1.1/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.1/CsvParser.Console.dll try/doubled.csv</pre>They print <code>1: Ada Lovelace, Countess (1815-12-10)</code> and <code>1: Ada \"Countess\" Byron Lovelace (1815-12-10)</code>.</li><li>Open the form at the address that the engine gave you, or from the mail in Mailpit.</li><li>Choose <strong>Pass</strong> for both criteria, and choose <strong>Submit</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that you submitted the form.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-6-notes",
+          "fieldLabel": "Notes on 3.6",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-6",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-7",
+          "fieldLabel": "3.7 Sign the second round off",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.7 Sign the second round off</h3><p class=\"muted\">The engine runs this.</p><p>Closes the test round.</p><p><strong>You should see</strong> that the round passed.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-7-notes",
+          "fieldLabel": "Notes on 3.7",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-7",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-8",
+          "fieldLabel": "3.8 Hand the issue to deployment",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.8 Hand the issue to deployment</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Deploy.</p><p><strong>You should see</strong> that it is in Deploy.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-8-notes",
+          "fieldLabel": "Notes on 3.8",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-8",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-9",
+          "fieldLabel": "3.9 Put build 1.1 in Production",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.9 Put build 1.1 in Production</h3><p class=\"muted\">The engine runs this.</p><p>Copies the build that you tested to <code>bin/Production/1.1</code>, and records that in Tracker.</p><p><strong>You should see</strong> that build 1.1 is in Production.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-9-notes",
+          "fieldLabel": "Notes on 3.9",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-9",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-10",
+          "fieldLabel": "3.10 Finish the issue",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.10 Finish the issue</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Done.</p><p><strong>You should see</strong> that it is in Done, with the failed round and the passed one in its <strong>Timeline</strong>.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-10-notes",
+          "fieldLabel": "Notes on 3.10",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-10",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-11",
+          "fieldLabel": "3.11 Submit the JSON requirement",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.11 Submit the JSON requirement</h3><p class=\"muted\">You do this.</p><ol><li>In Tracker, choose <strong>New issue or requirement</strong>, and then <strong>Requirement: something is needed</strong>.</li><li>Type this <strong>Title</strong> exactly:<pre>Write the people as JSON</pre></li><li>As the <strong>Description</strong>, use:<pre>Another program reads our output. With --format json it should get JSON.</pre></li><li>Choose <strong>Submit</strong>.</li><li>On the page of the new item, under <strong>Links</strong>, set <strong>This item</strong> to <strong>Changes</strong>. In <strong>Item number</strong>, type the number of the requirement <strong>The program takes the path to one CSV file</strong>. It is in front of that title on the <strong>Baseline</strong> page: 12 for REQ-12. Choose <strong>Add link</strong>. That one says that the program takes one argument, which will no longer be true.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> the link on the requirement's page.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-11-notes",
+          "fieldLabel": "Notes on 3.11",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-11",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-12",
+          "fieldLabel": "3.12 Take the requirement up",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.12 Take the requirement up</h3><p class=\"muted\">The engine runs this.</p><p>Moves the requirement to Clarify.</p><p><strong>You should see</strong> that it is in Clarify.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-12-notes",
+          "fieldLabel": "Notes on 3.12",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-12",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-13",
+          "fieldLabel": "3.13 Draft the questions, and send them",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.13 Draft the questions, and send them</h3><p class=\"muted\">You do this.</p><p>The description leaves much open: the names of the members, how a date is written, what an error looks like.</p><ol><li>Reload the item's page. Under <strong>People to ask</strong>, tick yourself, and choose <strong>Request clarification</strong>.</li><li>Choose <strong>Review and send the form</strong>, and then <strong>Draft with AI</strong>. This can take a few minutes.</li><li>Read the questions. Change or remove what you do not want to ask, and look at the <strong>Preview</strong>.</li><li>Choose <strong>Send</strong>, and then <strong>Send form</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that the form was sent, and that the link was mailed.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-13-notes",
+          "fieldLabel": "Notes on 3.13",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-13",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-14",
+          "fieldLabel": "3.14 Answer the questions",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.14 Answer the questions</h3><p class=\"muted\">You do this.</p><p>Now you are the person who is asked.</p><ol><li>Open the mail in Mailpit, and copy its link into a private window.</li><li>Choose <strong>Send me the code</strong>, take the code from the next mail, and choose <strong>Open the form</strong>.</li><li>Answer from the list below. The patch of step 3.23 does exactly this, so <span class=\"important\">give no answer that asks for something else</span>. Where a question is about anything else, answer that it is not needed.</li><li>Where an answer is marked as AI-suggested, choose <strong>Accept</strong> if it agrees with the list, and change it if it does not.</li><li>Choose <strong>Submit</strong>, and then answer the engine.</li></ol><h4>What to answer</h4><ul><li>With <code>--format json</code> after the path, the people are written to standard output as one JSON array, on one line.</li><li>Each person has the members <code>id</code>, <code>firstName</code>, <code>lastName</code> and <code>dateOfBirth</code>, in that order. <code>id</code> is a number. The date is text, as in <code>1815-12-10</code>.</li><li>A file with the header alone gives <code>[]</code>.</li><li>Without <code>--format json</code>, the output stays as it is.</li><li>An error is reported as it is today: as text on standard error, with nothing on standard output and exit code 1.</li><li>Any other format, or <code>--format</code> without one, is refused with a message about the arguments, and exit code 1.</li><li>Rows are read and skipped as they are today.</li><li>Letters outside ASCII may be written as JSON escapes.</li><li>Nothing else is needed: no indentation, no file to write to, no other place for the option.</li></ul><p><strong>You should see</strong> that you submitted the form.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-14-notes",
+          "fieldLabel": "Notes on 3.14",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-14",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-15",
+          "fieldLabel": "3.15 Approve the revision",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.15 Approve the revision</h3><p class=\"muted\">You do this.</p><ol><li>Back in the first window, reload the requirement's page, and choose <strong>Propose a revision and decide</strong>.</li><li>Choose <strong>Propose with AI</strong>. This can take a few minutes.</li><li>Each change has the answers that it comes from. Compare the specification and the acceptance criteria with the list in step 3.14. Where they ask for more, or for something else, choose <strong>Edit</strong> and correct them.</li><li>Choose <strong>Approve</strong>, and then <strong>Approve revision</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that you decided this round: the proposal was approved. The requirement has acceptance criteria that a person can try.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-15-notes",
+          "fieldLabel": "Notes on 3.15",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-15",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-16",
+          "fieldLabel": "3.16 Hand the requirement to development",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.16 Hand the requirement to development</h3><p class=\"muted\">The engine runs this.</p><p>Moves the requirement to Develop.</p><p><strong>You should see</strong> that it is in Develop.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-16-notes",
+          "fieldLabel": "Notes on 3.16",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-16",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-17",
+          "fieldLabel": "3.17 Report the blank line",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.17 Report the blank line</h3><p class=\"muted\">You do this.</p><ol><li>See it fail:<pre>dotnet bin/Production/1.1/CsvParser.Console.dll try/blank.csv</pre>It says <code>expected 4 fields but found 1</code>.</li><li>In Tracker, choose <strong>New issue or requirement</strong>, and then <strong>Issue: something is wrong</strong>.</li><li>Type this <strong>Title</strong> exactly:<pre>A blank line at the end makes the whole file fail</pre></li><li>In <strong>Description</strong>, write what you just saw, and choose <strong>Submit</strong>.</li><li>On the page of the new item, under <strong>Links</strong>, set <strong>This item</strong> to <strong>Is against</strong>. In <strong>Item number</strong>, type the number of the requirement <strong>Each row after the header is one person, in four fields</strong>. It is in front of that title on the <strong>Baseline</strong> page: 12 for REQ-12. Choose <strong>Add link</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> the link on the issue's page.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-17-notes",
+          "fieldLabel": "Notes on 3.17",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-17",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-18",
+          "fieldLabel": "3.18 Write what must hold",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.18 Write what must hold</h3><p class=\"muted\">The engine runs this.</p><p>Writes the acceptance criterion of the issue: a blank line at the end is read as if it were not there.</p><p><strong>You should see</strong> it under <strong>Acceptance criteria</strong>, once you reload the issue's page.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-18-notes",
+          "fieldLabel": "Notes on 3.18",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-18",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-19",
+          "fieldLabel": "3.19 Approve the issue without a round",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.19 Approve the issue without a round</h3><p class=\"muted\">You do this.</p><p>A clear issue in Backlog can skip Clarify.</p><ol><li>Reload the issue's page.</li><li>Under <strong>Approval</strong>, choose <strong>Approve</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that the revision is approved, so that the issue can go straight to Develop, with a reason.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-19-notes",
+          "fieldLabel": "Notes on 3.19",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-19",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-20",
+          "fieldLabel": "3.20 Hand the issue to development",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.20 Hand the issue to development</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue from Backlog straight to Develop, with a reason.</p><p><strong>You should see</strong> that it is in Develop. Its <strong>Timeline</strong> has the reason.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-20-notes",
+          "fieldLabel": "Notes on 3.20",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-20",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-21",
+          "fieldLabel": "3.21 Save the requirement's spec pack",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.21 Save the requirement's spec pack</h3><p class=\"muted\">The engine runs this.</p><p>Saves <code>docs/spec-packs/json.md</code>.</p><p><strong>You should see</strong> that file, with the revision that you approved and the answers behind it.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-21-notes",
+          "fieldLabel": "Notes on 3.21",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-21",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-22",
+          "fieldLabel": "3.22 Save the issue's spec pack",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.22 Save the issue's spec pack</h3><p class=\"muted\">The engine runs this.</p><p>Saves <code>docs/spec-packs/blank.md</code>.</p><p><strong>You should see</strong> that file, with the criterion.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-22-notes",
+          "fieldLabel": "Notes on 3.22",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-22",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-3-23",
+          "fieldLabel": "3.23 Write JSON, and accept the blank line",
+          "fieldType": "radio",
+          "questionHtml": "<h3>3.23 Write JSON, and accept the blank line</h3><p class=\"muted\">The engine runs this.</p><p>Applies <code>patches/json-and-blank-line.patch</code>, with its tests. If you approved something that the patch does not do, the engine says so and changes the code to meet it.</p><p><strong>You should see</strong> the framework test, review and close the session, and the engine say that it is done.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-3-23-notes",
+          "fieldLabel": "Notes on 3.23",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-3-23",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        }
+      ]
+    },
+    {
+      "sectionId": "session-4",
+      "sectionTitle": "Session 4: The finish",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-4-1",
+          "fieldLabel": "4.1 Start the session",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.1 Start the session</h3><p class=\"muted\">You do this, and the engine registers.</p><ol><li>The session before has to be closed: the engine said that it is done, and the Work Explorer shows it as finished. Close that engine's terminal.</li><li>In VS Code, open the Work Explorer and choose <strong>Start Session</strong> on this repository.</li></ol><p><strong>You should see</strong> a terminal in which the engine registers session 4, plans it and names the first step. Its first steps send what session 3 made.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-1-notes",
+          "fieldLabel": "Notes on 4.1",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-1",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-2",
+          "fieldLabel": "4.2 Send the requirement's run",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.2 Send the requirement's run</h3><p class=\"muted\">The engine runs this.</p><p>Tells Tracker what session 3 made of the requirement.</p><p><strong>You should see</strong> that the run of session 3 was sent for the requirement.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-2-notes",
+          "fieldLabel": "Notes on 4.2",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-2",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-3",
+          "fieldLabel": "4.3 Send the issue's run",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.3 Send the issue's run</h3><p class=\"muted\">The engine runs this.</p><p>Tells Tracker what session 3 made of the issue.</p><p><strong>You should see</strong> that the run of session 3 was sent for the issue.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-3-notes",
+          "fieldLabel": "Notes on 4.3",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-3",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-4",
+          "fieldLabel": "4.4 Put build 1.2 in Test",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.4 Put build 1.2 in Test</h3><p class=\"muted\">The engine runs this.</p><p>Builds the program into <code>bin/Test/1.2</code>. One build carries both items.</p><p><strong>You should see</strong> that build 1.2 is in Test, with both.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-4-notes",
+          "fieldLabel": "Notes on 4.4",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-4",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-5",
+          "fieldLabel": "4.5 Hand the requirement to testing",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.5 Hand the requirement to testing</h3><p class=\"muted\">The engine runs this.</p><p>Moves the requirement to Verify.</p><p><strong>You should see</strong> that it is in Verify.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-5-notes",
+          "fieldLabel": "Notes on 4.5",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-5",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-6",
+          "fieldLabel": "4.6 Hand the issue to testing",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.6 Hand the issue to testing</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Verify.</p><p><strong>You should see</strong> that it is in Verify.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-6-notes",
+          "fieldLabel": "Notes on 4.6",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-6",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-7",
+          "fieldLabel": "4.7 Ask for a test of the requirement",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.7 Ask for a test of the requirement</h3><p class=\"muted\">The engine runs this.</p><p>Asks you to test the requirement in build 1.2.</p><p><strong>You should see</strong> the address of its form.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-7-notes",
+          "fieldLabel": "Notes on 4.7",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-7",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-8",
+          "fieldLabel": "4.8 Ask for a test of the issue",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.8 Ask for a test of the issue</h3><p class=\"muted\">The engine runs this.</p><p>Asks you to test the issue in build 1.2.</p><p><strong>You should see</strong> the address of its form, which is another one.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-8-notes",
+          "fieldLabel": "Notes on 4.8",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-8",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-9",
+          "fieldLabel": "4.9 Test build 1.2, for both items",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.9 Test build 1.2, for both items</h3><p class=\"muted\">You do this.</p><ol><li>In a terminal in the root of this repository, run:<pre>dotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/header-only.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/missing.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format xml\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.2/CsvParser.Console.dll try/blank.csv</pre>In that order, they print:<ul><li><code>[{\"id\":1,\"firstName\":\"Ada\",\"lastName\":\"Lovelace, Countess\",\"dateOfBirth\":\"1815-12-10\"}]</code></li><li><code>[]</code></li><li>that <code>try/missing.csv</code> could not be read, because there is no such file</li><li>that the arguments are wrong</li><li><code>1: Ada Lovelace, Countess (1815-12-10)</code></li><li><code>1: Ada Lovelace (1815-12-10)</code></li></ul></li><li>Fill in both forms, at the addresses that the engine gave you or from the mails in Mailpit. Choose <strong>Submit</strong> in each.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> that you submitted both forms.</p><p>If something fails, say so in the form and to the engine. That item then needs another session, as the quoted field did.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-9-notes",
+          "fieldLabel": "Notes on 4.9",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-9",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-10",
+          "fieldLabel": "4.10 Sign the requirement's round off",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.10 Sign the requirement's round off</h3><p class=\"muted\">The engine runs this.</p><p>Closes the test round of the requirement.</p><p><strong>You should see</strong> that the round passed.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-10-notes",
+          "fieldLabel": "Notes on 4.10",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-10",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-11",
+          "fieldLabel": "4.11 Sign the issue's round off",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.11 Sign the issue's round off</h3><p class=\"muted\">The engine runs this.</p><p>Closes the test round of the issue.</p><p><strong>You should see</strong> that the round passed.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-11-notes",
+          "fieldLabel": "Notes on 4.11",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-11",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-12",
+          "fieldLabel": "4.12 Hand the requirement to deployment",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.12 Hand the requirement to deployment</h3><p class=\"muted\">The engine runs this.</p><p>Moves the requirement to Deploy.</p><p><strong>You should see</strong> that it is in Deploy.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-12-notes",
+          "fieldLabel": "Notes on 4.12",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-12",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-13",
+          "fieldLabel": "4.13 Hand the issue to deployment",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.13 Hand the issue to deployment</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Deploy.</p><p><strong>You should see</strong> that it is in Deploy.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-13-notes",
+          "fieldLabel": "Notes on 4.13",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-13",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-14",
+          "fieldLabel": "4.14 Put build 1.2 in Production",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.14 Put build 1.2 in Production</h3><p class=\"muted\">The engine runs this.</p><p>Copies the build that you tested to <code>bin/Production/1.2</code>, and records that in Tracker.</p><p><strong>You should see</strong> that build 1.2 is in Production, with both items.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-14-notes",
+          "fieldLabel": "Notes on 4.14",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-14",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-15",
+          "fieldLabel": "4.15 Finish the requirement",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.15 Finish the requirement</h3><p class=\"muted\">The engine runs this.</p><p>Moves the requirement to Done.</p><p><strong>You should see</strong> that it is in Done.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-15-notes",
+          "fieldLabel": "Notes on 4.15",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-15",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-16",
+          "fieldLabel": "4.16 Finish the issue",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.16 Finish the issue</h3><p class=\"muted\">The engine runs this.</p><p>Moves the issue to Done.</p><p><strong>You should see</strong> that it is in Done.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-16-notes",
+          "fieldLabel": "Notes on 4.16",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-16",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-17",
+          "fieldLabel": "4.17 Bring the baseline up to date",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.17 Bring the baseline up to date</h3><p class=\"muted\">You do this.</p><ol><li>On the project's page, choose <strong>Baseline</strong>. Under <strong>To revise</strong> is <strong>The program takes the path to one CSV file</strong>, because the requirement that changes it is done.</li><li>Choose <strong>Correct</strong>. Change the <strong>Summary</strong> to:<pre>It is run from the command line, with the file to read as its first argument.</pre>At the end of the <strong>Specification</strong>, add:<pre>With --format json after the path, the people are written as one JSON array instead of as text.</pre></li><li>Choose <strong>Save and verify</strong>.</li><li>Answer the engine, so that it goes on.</li></ol><p><strong>You should see</strong> every requirement under <strong>Verified</strong>.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-17-notes",
+          "fieldLabel": "Notes on 4.17",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-17",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "step-4-18",
+          "fieldLabel": "4.18 Write the README",
+          "fieldType": "radio",
+          "questionHtml": "<h3>4.18 Write the README</h3><p class=\"muted\">The engine runs this.</p><p>Writes <code>README.md</code> from the requirements that you verified.</p><p><strong>You should see</strong> that file, with what the program does in the words of the baseline. The invalid date is not in it, because you said that it is not intended. The framework then reviews and closes the session, and the engine says that it is done.</p>",
+          "options": [
+            {
+              "value": "Pass",
+              "label": "Pass"
+            },
+            {
+              "value": "Fail",
+              "label": "Fail"
+            },
+            {
+              "value": "Skipped",
+              "label": "Skipped"
+            }
+          ]
+        },
+        {
+          "fieldId": "step-4-18-notes",
+          "fieldLabel": "Notes on 4.18",
+          "fieldType": "textarea",
+          "required": true,
+          "rows": 3,
+          "helpText": "What did you do, what happened, and what did you expect?",
+          "visibleWhen": {
+            "fieldId": "step-4-18",
+            "operator": "equals",
+            "value": "Fail"
+          }
+        },
+        {
+          "fieldId": "afterwards",
+          "fieldLabel": "Afterwards",
+          "fieldType": "html-block",
+          "questionHtml": "<h3>Afterwards</h3><p>Choose <strong>Mark Feedback as Complete</strong>, and send the saved file back as <code>docs/walkthrough.md</code> of Dabbler Tracker says.</p><p>On the project's <strong>API tokens</strong> page, revoke the token <strong>Walk-through script</strong>. Then choose <strong>Archive</strong> on the project's page. The repository of the walk-through can be deleted.</p>"
+        }
+      ]
+    }
+  ]
+}
