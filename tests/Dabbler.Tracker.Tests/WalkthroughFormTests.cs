@@ -9,7 +9,7 @@ namespace Dabbler.Tracker.Tests;
 /// <summary>
 /// The form of the walk-through's kit, walkthrough.form.json, against the
 /// schema of the pinned renderer and against the kit's session plan, whose
-/// steps it describes under the same numbers.
+/// steps for the person it describes under the same numbers.
 /// </summary>
 public sealed partial class WalkthroughFormTests
 {
@@ -28,54 +28,28 @@ public sealed partial class WalkthroughFormTests
     }
 
     [Fact]
-    public void Form_HasOneFieldForEachStepOfThePlan_InTheSameOrder()
+    public void Form_HasOneFieldForEachStepOfThePlan_AndNoOther()
     {
-        var steps = PlanSteps();
-        Assert.NotEmpty(steps);
+        var fields = _form["sections"]!.AsArray().SelectMany((section, index) => section!["fields"]!.AsArray()
+            .Select(field => (Session: index + 1, Id: (string)field!["fieldId"]!, Label: (string)field["fieldLabel"]!)));
 
-        var fields = _form["sections"]!.AsArray().SelectMany((section, index) => Results(section!)
-            .Select(field => (Session: index + 1, Number: Number(field), Id: (string)field["fieldId"]!)));
-
-        Assert.Equal(steps.Select(step => (step.Session, step.Number, FieldId(step.Number))), fields);
+        Assert.Equal(PlanSteps().Select(step => (step.Session, FieldId(step.Number), Label(step))), fields, IgnoringCase);
     }
 
     [Fact]
-    public void Form_NamesEachStepThatTheEngineAsksAbout_AsThePlanDoes()
-    {
-        var labels = Results().ToDictionary(Number, field => ((string)field["fieldLabel"]!).Split(' ', 2)[1]);
-        var asked = PlanSteps().Where(step => step.Text.StartsWith("Ask: ")).ToList();
-
-        Assert.NotEmpty(asked);
-        Assert.All(asked, step => Assert.Equal(step.Text["Ask: ".Length..].TrimEnd('.'), labels[step.Number], ignoreCase: true));
-    }
-
-    [Fact]
-    public void Form_AsksForNotes_OnFailOnly()
-    {
-        var fields = Fields().ToDictionary(field => (string)field["fieldId"]!);
-
-        Assert.All(Results(), result =>
-        {
-            Assert.Equal(["Pass", "Fail", "Skipped"], result["options"]!.AsArray().Select(option => (string)option!["value"]!));
-            var id = (string)result["fieldId"]!;
-            var notes = fields[$"{id}-notes"];
-            Assert.True((bool)notes["required"]!);
-            Assert.Equal(
-                (id, "equals", "Fail"),
-                ((string)notes["visibleWhen"]!["fieldId"]!, (string)notes["visibleWhen"]!["operator"]!, (string)notes["visibleWhen"]!["value"]!));
-        });
-    }
+    public void Plan_NumbersThePersonsSteps_From1To10() =>
+        Assert.Equal(Enumerable.Range(1, 10), PlanSteps().Select(step => step.Number));
 
     [Theory]
-    [InlineData("1.5", "rows/four-fields")]
-    [InlineData("3.11", "input/one-file")]
-    [InlineData("3.17", "rows/four-fields")]
-    public void Form_NamesTheRequirementToLinkTo_ByItsTitleInTheBaseline(string step, string inferenceKey)
+    [InlineData(2, "rows/four-fields")]
+    [InlineData(6, "input/one-file")]
+    [InlineData(6, "rows/four-fields")]
+    public void Form_NamesTheRequirementToLinkTo_ByItsTitleInTheBaseline(int step, string inferenceKey)
     {
         var requirement = JsonNode.Parse(Read("csv-parser-baseline.json"))!["requirements"]!.AsArray()
             .Single(requirement => (string)requirement!["inferenceKey"]! == inferenceKey)!;
 
-        var instructions = (string)Results().Single(field => Number(field) == step)["questionHtml"]!;
+        var instructions = (string)Fields().Single(field => (string)field["fieldId"]! == FieldId(step))["questionHtml"]!;
 
         Assert.Contains($"type the number of the requirement <strong>{requirement["title"]}</strong>", instructions);
     }
@@ -93,10 +67,10 @@ public sealed partial class WalkthroughFormTests
         Assert.Equal(PlanSteps().Select(step => FieldId(step.Number)), targets);
     }
 
-    /// <summary>The numbered steps of the plan, with the session whose heading each is under.</summary>
-    private static List<(int Session, string Number, string Text)> PlanSteps()
+    /// <summary>The person's steps in the plan, with the session whose heading each is under.</summary>
+    private static List<(int Session, int Number, string Title)> PlanSteps()
     {
-        var steps = new List<(int, string, string)>();
+        var steps = new List<(int, int, string)>();
         var session = 0;
         foreach (var line in Read("walkthrough-session-plan.md").Split('\n', StringSplitOptions.TrimEntries))
         {
@@ -104,37 +78,35 @@ public sealed partial class WalkthroughFormTests
             {
                 session = int.Parse(heading.Groups[1].Value);
             }
-            else if (session > 0 && ListItem().IsMatch(line))
+            else if (session > 0 && ListItem().Match(line) is { Success: true } item && item.Groups[1].Value.Contains("Ask:"))
             {
-                // An item without its number would have no field, so it may not go unseen.
-                var step = NumberedStep().Match(line);
+                // One that the engine asks about without a number would have no field, so it may not go unseen.
+                var step = PersonsStep().Match(item.Groups[1].Value);
                 Assert.True(step.Success, line);
-                steps.Add((session, step.Groups[1].Value, step.Groups[2].Value));
+                steps.Add((session, int.Parse(step.Groups[1].Value), step.Groups[2].Value));
             }
         }
 
         return steps;
     }
 
+    private static bool IgnoringCase((int Session, string Id, string Label) one, (int Session, string Id, string Label) other) =>
+        (one.Session, one.Id) == (other.Session, other.Id) && one.Label.Equals(other.Label, StringComparison.OrdinalIgnoreCase);
+
     private IEnumerable<JsonNode> Fields() => _form["sections"]!.AsArray().SelectMany(section => section!["fields"]!.AsArray())!;
 
-    private IEnumerable<JsonNode> Results() => _form["sections"]!.AsArray().SelectMany(section => Results(section!));
+    private static string Label((int Session, int Number, string Title) step) => $"{step.Number}. {step.Title}";
 
-    private static IEnumerable<JsonNode> Results(JsonNode section) =>
-        section["fields"]!.AsArray().Where(field => (string)field!["fieldType"]! == "radio")!;
-
-    private static string Number(JsonNode field) => ((string)field["fieldLabel"]!).Split(' ')[0];
-
-    private static string FieldId(string number) => $"step-{number.Replace('.', '-')}";
+    private static string FieldId(int number) => $"step-{number}";
 
     private static string Read(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name));
 
     [GeneratedRegex(@"^### Session (\d+):")]
     private static partial Regex SessionHeading();
 
-    [GeneratedRegex(@"^\d+\. ")]
+    [GeneratedRegex(@"^\d+\. (.+)$")]
     private static partial Regex ListItem();
 
-    [GeneratedRegex(@"^\d+\. \*\*(\d+\.\d+)\*\* (.+)$")]
-    private static partial Regex NumberedStep();
+    [GeneratedRegex(@"^\*\*Step (\d+)\*\* Ask: (.+)\.$")]
+    private static partial Regex PersonsStep();
 }

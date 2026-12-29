@@ -11,7 +11,8 @@ namespace Dabbler.Tracker.EndToEnd;
 
 /// <summary>
 /// The scripts of the walk-through, in a repository made for each test:
-/// scripts/walkthrough-reset.ps1 fills it, and the kit's walkthrough.ps1 works
+/// scripts/start-walkthrough.ps1 makes it, the kit's start-tracker.ps1 is run
+/// with stand-ins for podman and dotnet, and its walkthrough.ps1 works
 /// against the running Api, which TRACKER_API_URL and TRACKER_INTERNAL_API_KEY
 /// name for both. It needs pwsh and git, and runs no dabbler session. The test
 /// rounds mail the admin, so it shares the mailbox's collection.
@@ -21,19 +22,22 @@ public sealed partial class WalkthroughScriptTests : IDisposable
 {
     private const string Quoted = "A quoted field that holds a comma is split";
     private const string PlanFile = "docs/sessions/session-plan.md";
-    private const string StarterPlan = "# Session plan\n\n### Session 1: Author or import the solution plan\n";
 
     private static readonly string TrackerRoot = FindTrackerRoot();
 
-    private readonly string _folder = Directory.CreateTempSubdirectory("walkthrough-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("walkthrough-").FullName;
     private readonly HttpClient _api = new()
     {
         BaseAddress = new Uri(Environment.GetEnvironmentVariable("TRACKER_API_URL") ?? "http://localhost:5020"),
         Timeout = TimeSpan.FromSeconds(30)
     };
 
+    /// <summary>The walk-through's project.</summary>
+    private readonly string _folder;
+
     public WalkthroughScriptTests()
     {
+        _folder = Path.Combine(_root, "project");
         _api.DefaultRequestHeaders.Add(
             "X-Internal-Api-Key",
             Environment.GetEnvironmentVariable("TRACKER_INTERNAL_API_KEY") ?? "dev-internal-key-dabbler.tracker");
@@ -44,78 +48,121 @@ public sealed partial class WalkthroughScriptTests : IDisposable
     {
         _api.Dispose();
         // Git makes its objects read-only.
-        foreach (var file in new DirectoryInfo(_folder).EnumerateFiles("*", SearchOption.AllDirectories))
+        foreach (var file in new DirectoryInfo(_root).EnumerateFiles("*", SearchOption.AllDirectories))
         {
             file.Attributes = FileAttributes.Normal;
         }
 
-        Directory.Delete(_folder, recursive: true);
+        Directory.Delete(_root, recursive: true);
     }
 
     [Fact]
-    public async Task Reset_ReplacesTheStarterPlan_AndOverwritesNothingElse()
+    public async Task Start_MakesAProjectWithTheSampleAndTheKit_AndPushesIt()
     {
-        await StartProjectAsync();
-        Write("CsvParser.slnx", "mine");
-        Write("notes.txt", "not committed");
-
-        await ResetAsync();
+        var output = await StartAsync();
 
         Assert.Equal(
             File.ReadAllLines(Path.Combine(TrackerRoot, "samples", "csv-walkthrough", PlanFile)),
             File.ReadAllLines(InFolder(PlanFile)));
+        Assert.Contains("schema_version: 1", Read("dabbler.yaml"));
         Assert.Contains("dotnet test CsvParser.slnx", Read("dabbler.yaml"));
-        Assert.Equal("mine", Read("CsvParser.slnx"));
-        Assert.Equal([".dabbler/", "bin/", "obj/"], Read(".gitignore").Split('\n', StringSplitOptions.TrimEntries)
-            .Where(line => line is ".dabbler/" or "bin/" or "obj/"));
+        Assert.Superset(new HashSet<string> { ".dabbler/", "bin/", "obj/" }, Lines(Read(".gitignore")).ToHashSet());
         Assert.True(File.Exists(InFolder("CsvParser.Parser/PersonCsvParser.cs")));
         Assert.True(File.Exists(InFolder("scripts/csv-parser-baseline.json")));
-        // It commits what it copied, and nothing of the person's.
-        Assert.Equal(["?? CsvParser.slnx", "?? notes.txt"], Lines(await RunAsync("git", "status", "--short")));
+        Assert.Equal(TrackerRoot, Read("walkthrough-tracker.txt").Trim());
 
-        var commit = await RunAsync("git", "rev-parse", "HEAD");
-        await ResetAsync();
-        Assert.Equal(commit, await RunAsync("git", "rev-parse", "HEAD"));
+        Assert.Empty(await RunAsync("git", "status", "--short"));
+        Assert.Equal(
+            await RunAsync("git", "rev-parse", "HEAD"),
+            await RunAsync("git", "--git-dir", _folder + ".git", "rev-parse", "HEAD"));
+
+        Assert.Equal(Read("walkthrough.form.json"), File.ReadAllText(_folder + ".form.json"));
+        Assert.Contains(_folder + ".form.json", output);
+        Assert.DoesNotContain("could not start", output);
     }
 
     [Fact]
-    public async Task Reset_OnceASessionWasStarted_KeepsThePlan()
+    public async Task Start_WhenTheNameIsTaken_TakesTheNextAndLeavesTheFirst()
     {
-        await StartProjectAsync();
-        Write("docs/sessions/sessions.json", "{}");
+        Write("mine.txt", "mine");
 
-        var (exitCode, output) = await TryRunAsync("pwsh", ResetArguments);
+        await StartAsync();
 
-        Assert.NotEqual(0, exitCode);
-        Assert.Contains("A session was started", output);
-        Assert.Equal(StarterPlan, Read(PlanFile));
-        Assert.False(Directory.Exists(InFolder("CsvParser.Parser")));
+        Assert.Equal(["mine.txt"], Directory.EnumerateFileSystemEntries(_folder).Select(Path.GetFileName));
+        Assert.True(File.Exists(Path.Combine(_folder + "-2", PlanFile)));
+        Assert.True(File.Exists(_folder + "-2.form.json"));
     }
 
     [Fact]
-    public async Task Reset_WithAPlanOfItsOwn_KeepsThePlan()
+    public async Task Start_WhenASessionCouldNotStart_SaysSoAndWhatPutsItRight()
     {
-        const string ownPlan = "# Session plan\n\n### Session 1: Build the shop\n";
-        await StartProjectAsync();
-        Write(PlanFile, ownPlan);
+        var output = await StartAsync("Write-Output 'bootstrap: the next `session start` would refuse -- No reviewer. Run dabbler configure.'");
 
-        var (exitCode, output) = await TryRunAsync("pwsh", ResetArguments);
+        Assert.Contains("A session could not start yet", output);
+        Assert.Contains("No reviewer. Run dabbler configure.", output);
+    }
+
+    [Fact]
+    public async Task Start_WhenDabblerFails_SaysWhatDabblerSaid()
+    {
+        await StandInAsync("dabbler", "Write-Output 'bootstrap: no luck'; exit 1");
+
+        var (exitCode, output) = await TryRunAsync("pwsh", StartArguments);
 
         Assert.NotEqual(0, exitCode);
-        Assert.Contains("of its own", output);
-        Assert.Equal(ownPlan, Read(PlanFile));
-        Assert.False(Directory.Exists(InFolder("CsvParser.Parser")));
+        Assert.Contains("bootstrap: no luck", output);
+        Assert.False(File.Exists(_folder + ".form.json"));
+    }
+
+    [Fact]
+    public async Task StartTracker_WithoutAPassword_MakesOneAndStartsTheStackBeforeTheMigration()
+    {
+        await StandInForTrackerAsync(hasDatabase: false);
+
+        var output = await StartTrackerAsync();
+
+        var password = File.ReadAllText(TrackerSettings).Trim().Split('=', 2)[1];
+        Assert.True(password.Length > 20);
+        Assert.DoesNotContain(password, output);
+        Assert.Matches("DABBLER_ANTHROPIC_API_KEY is (not )?set", output);
+        Assert.Collection(
+            Lines(File.ReadAllText(CallsFile)).Where(call => call.Contains(" up ") || call.Contains(" ef ")),
+            call => Assert.StartsWith("podman compose -f docker/docker-compose.infra.yml up", call),
+            call => Assert.StartsWith("podman compose -f docker/docker-compose.app.yml up", call),
+            call =>
+            {
+                Assert.StartsWith("dotnet ef database update", call);
+                Assert.Contains(password, call);
+            });
+
+        // Run again, it keeps the password, though the database is there now.
+        await StandInForTrackerAsync(hasDatabase: true);
+        await StartTrackerAsync();
+        Assert.Equal($"MSSQL_SA_PASSWORD={password}", File.ReadAllText(TrackerSettings).Trim());
+    }
+
+    [Fact]
+    public async Task StartTracker_WithADatabaseWhosePasswordIsGone_StartsNothingAndWritesNone()
+    {
+        await StandInForTrackerAsync(hasDatabase: true);
+
+        var (exitCode, output) = await TryRunAsync("pwsh", StartTrackerArguments);
+
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("Only you can put this right", output);
+        Assert.False(File.Exists(TrackerSettings));
+        Assert.DoesNotContain(" up ", File.ReadAllText(CallsFile));
     }
 
     [Fact]
     public async Task EachCommand_RunAgain_ChangesNothing()
     {
-        await StartProjectAsync();
-        await ResetAsync();
+        await StartAsync();
         // So that the walk-through's own project is not number 1, even in a new database.
         await OkAsync(_api.PostAsJsonAsync("api/projects", new ProjectNameRequest("Before the walk-through")));
 
-        await TwiceAsync("project");
+        var pages = await TwiceAsync("project");
+        Assert.Contains($"/projects/{ProjectNumber}/items/new", pages);
         Assert.NotEqual(1, ProjectNumber);
         await TwiceAsync("import");
         var baseline = await ItemsAsync();
@@ -140,9 +187,13 @@ public sealed partial class WalkthroughScriptTests : IDisposable
         var item = $"api/projects/{ProjectNumber}/items/{number}";
         await TwiceAsync("criteria", "quoted");
         Assert.Equal(2, (await GetAsync<WorkItemDto>(item)).CurrentRevision.AcceptanceCriteria.Count);
+        await TwiceAsync("move", "quoted", "Clarify");
+        var round = await TwiceAsync("round", "quoted");
+        Assert.Contains($"/projects/{ProjectNumber}/items/{number}/rounds/1/draft", round);
+        Assert.Contains($"/projects/{ProjectNumber}/items/{number}/rounds/1/proposal", round);
         await OkAsync(_api.PostAsJsonAsync(
-            item + "/approve", new ApproveWorkItemRequest((await GetAsync<WorkItemDto>(item)).RowVersion)));
-        await TwiceAsync("move", "quoted", "Develop", "It is clear");
+            item + "/rounds/1/no-change-needed", new NoChangeNeededRequest((await GetAsync<WorkItemDto>(item)).RowVersion)));
+        await TwiceAsync("move", "quoted", "Develop");
         await TwiceAsync("spec-pack", "quoted");
         Assert.Contains(Quoted, Read("docs/spec-packs/quoted.md"));
 
@@ -163,7 +214,8 @@ public sealed partial class WalkthroughScriptTests : IDisposable
 
         // A command of an earlier step does not take the item back.
         var done = await StateAsync();
-        await WalkthroughAsync("move", "quoted", "Develop", "It is clear");
+        await WalkthroughAsync("move", "quoted", "Develop");
+        await WalkthroughAsync("round", "quoted");
         await WalkthroughAsync("spec-pack", "quoted");
         await WalkthroughAsync("run", "quoted", "1", "Session 1");
         Assert.Equal(done, await StateAsync());
@@ -220,6 +272,7 @@ public sealed partial class WalkthroughScriptTests : IDisposable
             var item = $"{project}/items/{summary.Number}";
             state.Add(await _api.GetStringAsync(item));
             state.Add(await _api.GetStringAsync(item + "/development-runs"));
+            state.Add(await _api.GetStringAsync(item + "/rounds"));
             // Without the findings, whose links differ each time.
             state.AddRange((await GetAsync<List<TestingRoundDto>>(item + "/testing-rounds"))
                 .Select(round => $"{round.RoundNumber} {round.BuildVersion} {round.Outcome} {round.DecidedAtUtc:O}"));
@@ -284,23 +337,72 @@ public sealed partial class WalkthroughScriptTests : IDisposable
         return response;
     }
 
-    /// <summary>A repository as dabbler bootstrap leaves it, as far as the scripts look.</summary>
-    private async Task StartProjectAsync()
+    /// <summary>
+    /// Starts the walk-through, with a stand-in for dabbler that leaves a
+    /// repository as dabbler bootstrap does, as far as the scripts look.
+    /// </summary>
+    private async Task<string> StartAsync(string alsoDo = "")
     {
-        await RunAsync("git", "init", "--quiet");
-        await RunAsync("git", "config", "user.name", "Walk-through test");
-        await RunAsync("git", "config", "user.email", "walkthrough@local.test");
-        Write(PlanFile, StarterPlan);
-        Write(".gitignore", ".dabbler/\n");
-        Write("dabbler.yaml", "schema_version: 1\n");
-        await RunAsync("git", "add", "--all");
-        await RunAsync("git", "commit", "--quiet", "--message", "Set up Dabbler");
+        await StandInAsync("dabbler", $$"""
+            $project, $remote = $args[2], $args[4]
+            git -C $project init --quiet
+            git -C $project config user.name 'Walk-through test'
+            git -C $project config user.email walkthrough@local.test
+            git -C $project remote add origin $remote
+            $null = New-Item -ItemType Directory "$project/docs/sessions"
+            Set-Content "$project/{{PlanFile}}" '### Session 1: Author or import the solution plan'
+            Set-Content "$project/.gitignore" .dabbler/
+            Set-Content "$project/dabbler.yaml" 'schema_version: 1'
+            git -C $project add --all
+            git -C $project commit --quiet --message 'Set up Dabbler'
+            git -C $project push --quiet --set-upstream origin HEAD
+            {{alsoDo}}
+            """);
+        return await RunAsync("pwsh", StartArguments);
     }
 
-    private string[] ResetArguments =>
-        ["-NoProfile", "-File", Path.Combine(TrackerRoot, "scripts", "walkthrough-reset.ps1"), _folder];
+    private string[] StartArguments =>
+        ["-NoProfile", "-File", Path.Combine(TrackerRoot, "scripts", "start-walkthrough.ps1"), "-Folder", _folder, "-NoOpen"];
 
-    private Task ResetAsync() => RunAsync("pwsh", ResetArguments);
+    /// <summary>
+    /// The kit's start-tracker.ps1 beside an empty repository of Tracker, and
+    /// stand-ins for podman and dotnet that only write down how they were called.
+    /// </summary>
+    private async Task StandInForTrackerAsync(bool hasDatabase)
+    {
+        Write("scripts/start-tracker.ps1", File.ReadAllText(
+            Path.Combine(TrackerRoot, "samples", "csv-walkthrough", "scripts", "start-tracker.ps1")));
+        Write("walkthrough-tracker.txt", _root);
+        Directory.CreateDirectory(Path.GetDirectoryName(TrackerSettings)!);
+        await File.WriteAllTextAsync(Path.Combine(_root, "docker", "docker-compose.app.yml"), "");
+        await StandInAsync("podman", $$"""
+            Add-Content '{{CallsFile}}' "podman $args"
+            exit ("$args" -like 'volume exists*' ? {{(hasDatabase ? 0 : 1)}} : 0)
+            """);
+        await StandInAsync("dotnet", $$"""
+            Add-Content '{{CallsFile}}' "dotnet $args"
+            if ("$args" -eq '--list-sdks') { '10.0.100 [here]' }
+            if ("$args" -eq '--list-runtimes') { 'Microsoft.AspNetCore.App 10.0.0 [here]' }
+            exit 0
+            """);
+    }
+
+    private Task<string> StartTrackerAsync() => RunAsync("pwsh", StartTrackerArguments);
+
+    private string[] StartTrackerArguments => ["-NoProfile", "-File", InFolder("scripts/start-tracker.ps1")];
+
+    private string TrackerSettings => Path.Combine(_root, "docker", ".env");
+
+    private string CallsFile => Path.Combine(_root, "calls.txt");
+
+    /// <summary>Puts a script on the PATH, before the program of that name.</summary>
+    private Task StandInAsync(string program, string script)
+    {
+        Directory.CreateDirectory(StandIns);
+        return File.WriteAllTextAsync(Path.Combine(StandIns, program + ".ps1"), script);
+    }
+
+    private string StandIns => Path.Combine(_root, "stand-ins");
 
     private Task<string> WalkthroughAsync(params string[] command) =>
         RunAsync("pwsh", ScriptArguments(command));
@@ -315,15 +417,17 @@ public sealed partial class WalkthroughScriptTests : IDisposable
         return output;
     }
 
-    /// <summary>Runs a program in the folder, for a minute at most.</summary>
+    /// <summary>Runs a program in the project, for a minute at most.</summary>
     private async Task<(int ExitCode, string Output)> TryRunAsync(string program, params string[] arguments)
     {
-        using var process = Process.Start(new ProcessStartInfo(program, arguments)
+        var start = new ProcessStartInfo(program, arguments)
         {
-            WorkingDirectory = _folder,
+            WorkingDirectory = Directory.Exists(_folder) ? _folder : _root,
             RedirectStandardOutput = true,
             RedirectStandardError = true
-        })!;
+        };
+        start.Environment["PATH"] = StandIns + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
+        using var process = Process.Start(start)!;
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
         try
         {

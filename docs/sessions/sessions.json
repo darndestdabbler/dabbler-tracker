@@ -1081,14 +1081,14 @@
         "contextSizeUsed": "engine default"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "b37f245ae1a5e3cf0ad9979ee1c8290b14e89a54",
-      "frameworkVersion": "4.2.1",
       "verification": {
         "rounds": 2,
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
       },
+      "frameworkVersion": "4.2.1",
+      "startCommit": "b37f245ae1a5e3cf0ad9979ee1c8290b14e89a54",
       "outcome": {
         "finished": true,
         "passed": true,
@@ -1099,6 +1099,30 @@
     },
     {
       "number": 49,
+      "title": "The walk-through starts with one command",
+      "status": "in-progress",
+      "startedAt": "2026-12-29T12:52:50.196000-05:00",
+      "completedAt": null,
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "startCommit": "832ee29d0359c028129f95d8aeec2d783768965b",
+      "frameworkVersion": "4.2.1",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      }
+    },
+    {
+      "number": 50,
       "title": "Release 0.4.1 (release: 0.4.1)",
       "status": "not-started",
       "startedAt": null,
@@ -1108,7 +1132,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "b25071665e88fc2bb80c1f21fa4661e4bb54d9f4",
+    "lookedAt": "832ee29d0359c028129f95d8aeec2d783768965b",
     "commits": []
   }
 }

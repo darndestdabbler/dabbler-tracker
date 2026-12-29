@@ -60,7 +60,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 46 | Release 0.4.0 (release: 0.4.0) | yes | 2026-12-26 |
 | 47 | The walk-through kit: its script and its patches | no | 2026-12-29 |
 | 48 | The walk-through's session plan and its form | no | 2026-12-29 |
-| 49 | Release 0.4.1 (release: 0.4.1) | — | not declared |
+| 49 | The walk-through starts with one command | no | 2026-12-29 |
+| 50 | Release 0.4.1 (release: 0.4.1) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -381,3 +382,9 @@ Add samples/csv-walkthrough/, the kit that a person copies into a dabbler projec
 **Releasable: no.**
 
 Write the walk-through's session plan and its form, and make docs/walkthrough.md the short way in to them. The kit's docs/sessions/session-plan.md gets four sessions whose numbered steps each run a command of walkthrough.ps1, ask the person whether to go on, or apply a patch. The kit's walkthrough.form.json documents every one of those steps under the same number and in the same order, for the standalone renderer, and takes Pass, Fail or Skipped with notes that are required on Fail. WalkthroughFormTests.cs checks the form against the schema of the pinned renderer, which scripts/refresh-renderer.ps1 copies with the renderer, and holds the plan and the form together. docs/walkthrough.md and the README are brought up to date. Tracker's own code does not change.
+
+### Session 49 — The walk-through starts with one command
+
+**Releasable: no.**
+
+Make the walk-through start with one command and ask the person for ten steps only. scripts/start-walkthrough.ps1 replaces walkthrough-reset.ps1: without arguments it makes a new folder outside this repository with a bare repository beside it, sets up the dabbler project there, copies the sample and the kit in, copies the form out, says so when dabbler reports that a session could not start and what puts it right, and opens the project in VS Code and the form's page in the browser. The kit gets a script that session 1 runs before the baseline: it checks what is installed and which keys are set, by name only, writes docker/.env with a generated password where there is none, starts the stack and applies the Api's migration. The kit's session plan and form are cut to the person's ten steps, numbered 1 to 10 through the four sessions, with one short field each; the engine runs everything between them without asking, gives the address of each page, and reports its own failures. walkthrough.ps1 gives those addresses, and opens the round that an approval in Clarify needs. docs/walkthrough.md becomes one short page, sending the form back moves to the end of the form, and the README and the tests are brought up to date. The four sessions, the patches and Tracker's own code do not change.

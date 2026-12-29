@@ -6,10 +6,11 @@ Does one step of the walk-through in Tracker.
 Every command can be run again, and then changes nothing. An item is named by a
 word, quoted, json or blank, and found by its title.
 
-  walkthrough.ps1 project                          Makes the project.
+  walkthrough.ps1 project                          Makes the project, and gives the addresses of its pages.
   walkthrough.ps1 import                           Imports the baseline.
   walkthrough.ps1 criteria quoted                  Writes what must hold, if nothing is written yet.
   walkthrough.ps1 move quoted Develop ['reason']   Moves the item forward to a stage.
+  walkthrough.ps1 round quoted                     Opens a round to ask you, and gives the addresses of its pages.
   walkthrough.ps1 spec-pack quoted                 Saves docs/spec-packs/quoted.md.
   walkthrough.ps1 run quoted 1 'What changed'      Sends what session 1 made of the item.
   walkthrough.ps1 publish Test 1.0 quoted          Builds HEAD into bin/Test/1.0, and records it.
@@ -28,7 +29,7 @@ it, and revokes the one before.
 #>
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('project', 'import', 'criteria', 'move', 'spec-pack', 'run', 'publish', 'test', 'signoff', 'readme')]
+    [ValidateSet('project', 'import', 'criteria', 'move', 'round', 'spec-pack', 'run', 'publish', 'test', 'signoff', 'readme')]
     [string]$Command,
 
     [Parameter(Position = 1, ValueFromRemainingArguments)]
@@ -118,12 +119,23 @@ function New-Project {
         $number = Get-ProjectNumber
         try { $project = Send-Api Get "projects/$number" }
         catch { throw "walkthrough-project.txt names project $number, which could not be opened. $_" }
-        return "The project is there already: $($project.name), $web/projects/$number"
+        "The project $($project.name) is there already."
+        return Get-ProjectPages
     }
     $project = Send-Api Post 'projects' @{ name = 'CSV parser' }
     Set-Content -LiteralPath $projectFile $project.id
-    "Made the project $($project.name): $web/projects/$($project.id)"
+    "Made the project $($project.name)."
+    Get-ProjectPages
 }
+
+function Get-ProjectPages {
+    $page = "$web/projects/$(Get-ProjectNumber)"
+    "The project: $page"
+    "Its baseline: $page/baseline"
+    "A new issue or requirement: $page/items/new"
+}
+
+function Get-ItemPage($Item) { "$web/projects/$(Get-ProjectNumber)/items/$($Item.number)" }
 
 function Import-Baseline {
     $there = @(Send-Tracker Get 'items?origin=Inferred&includeDeferred=true')
@@ -136,7 +148,7 @@ function Import-Baseline {
 function Set-Criteria($Word) {
     $item = Find-Item $Word
     if ($item.currentRevision.acceptanceCriteria.Count -gt 0) {
-        return "$($item.key) has acceptance criteria already."
+        return "$($item.key) has acceptance criteria already: $(Get-ItemPage $item)"
     }
     $criteria = $items[$Word].Criteria
     if (-not $criteria) { throw "The criteria of $($item.key) come from the answers to its form." }
@@ -147,7 +159,7 @@ function Set-Criteria($Word) {
         specificationMarkdown = $item.currentRevision.specificationMarkdown
         acceptanceCriteria    = @($criteria | ForEach-Object { @{ text = $_ } })
     }
-    "Wrote the acceptance criteria of $($item.key)."
+    "Wrote the acceptance criteria of $($item.key): $(Get-ItemPage $item)"
 }
 
 # Only forward: a test round that fails is what sends an item back.
@@ -164,6 +176,21 @@ function Move-WorkItem($Word, $Stage, $Reason) {
         reason     = $Reason
     }
     "$($moved.key) is in $($moved.stage)."
+}
+
+function Open-Round($Word) {
+    $item = Find-Item $Word
+    $path = "items/$($item.number)/rounds"
+    $rounds = @((Send-Tracker Get $path).rounds)
+    if ($rounds.Count -eq 0) {
+        $null = Send-Tracker Post $path @{ recipientUserIds = @(1) }
+        $rounds = @((Send-Tracker Get $path).rounds)
+    }
+    $number = $rounds[-1].roundNumber
+    $page = "$(Get-ItemPage $item)/rounds/$number"
+    "Round $number of $($item.key) is $($rounds[-1].outcome ? 'decided' : 'open')."
+    "To write its questions: $page/draft"
+    "To decide on it: $page/proposal"
 }
 
 function Save-SpecPack($Word) {
@@ -317,6 +344,7 @@ switch ($Command) {
     'import' { Import-Baseline }
     'criteria' { Set-Criteria @Arguments }
     'move' { Move-WorkItem @Arguments }
+    'round' { Open-Round @Arguments }
     'spec-pack' { Save-SpecPack @Arguments }
     'run' { Send-Run @Arguments }
     'publish' { Publish-Build @Arguments }
