@@ -1100,9 +1100,9 @@
     {
       "number": 49,
       "title": "The walk-through starts with one command",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-29T12:52:50.196000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-29T13:17:20.847000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -1119,6 +1119,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "52fbc53ece8c7ac0cdc74abe0f860d403719d015",
+        "pushed": true
       }
     },
     {
@@ -1132,7 +1139,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "832ee29d0359c028129f95d8aeec2d783768965b",
+    "lookedAt": "52fbc53ece8c7ac0cdc74abe0f860d403719d015",
     "commits": []
   }
 }
