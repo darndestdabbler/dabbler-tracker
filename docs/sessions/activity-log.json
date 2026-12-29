@@ -418,6 +418,13 @@
       "dateTime": "2026-12-29T11:45:48.229000-05:00",
       "task": "Add samples/csv-walkthrough/, the kit that a person copies into a dabbler project of their own: scripts/walkthrough.ps1, whose commands do one at a time what docs/walkthrough.md has a person paste today, and three patches of the sample with their tests. Every command names its item by a word, finds it by its title, and changes nothing when it is run again. scripts/walkthrough-reset.ps1 copies the sample and the kit into a folder that already holds a dabbler project, replaces the starter session plan and overwrites nothing else; docs/walkthrough.md gets only the reordering which that needs, because session 48 rewrites it. Tests in Dabbler.Tracker.EndToEnd run the scripts against the running stack and apply the patches to a fresh copy of the sample. Tracker's own code does not change.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 48,
+      "dateTime": "2026-12-29T12:13:59.281000-05:00",
+      "task": "Write the walk-through's session plan and its form, and make docs/walkthrough.md the short way in to them. The kit's docs/sessions/session-plan.md gets four sessions whose numbered steps each run a command of walkthrough.ps1, ask the person whether to go on, or apply a patch. The kit's walkthrough.form.json documents every one of those steps under the same number and in the same order, for the standalone renderer, and takes Pass, Fail or Skipped with notes that are required on Fail. WalkthroughFormTests.cs checks the form against the schema of the pinned renderer, which scripts/refresh-renderer.ps1 copies with the renderer, and holds the plan and the form together. docs/walkthrough.md and the README are brought up to date. Tracker's own code does not change.",
+      "releasable": false
     }
   ]
 }

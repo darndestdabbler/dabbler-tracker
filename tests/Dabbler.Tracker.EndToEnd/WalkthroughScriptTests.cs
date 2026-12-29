@@ -61,7 +61,10 @@ public sealed partial class WalkthroughScriptTests : IDisposable
 
         await ResetAsync();
 
-        Assert.DoesNotContain("Session 1", Read(PlanFile));
+        Assert.Equal(
+            File.ReadAllLines(Path.Combine(TrackerRoot, "samples", "csv-walkthrough", PlanFile)),
+            File.ReadAllLines(InFolder(PlanFile)));
+        Assert.Contains("dotnet test CsvParser.slnx", Read("dabbler.yaml"));
         Assert.Equal("mine", Read("CsvParser.slnx"));
         Assert.Equal([".dabbler/", "bin/", "obj/"], Read(".gitignore").Split('\n', StringSplitOptions.TrimEntries)
             .Where(line => line is ".dabbler/" or "bin/" or "obj/"));
@@ -115,7 +118,22 @@ public sealed partial class WalkthroughScriptTests : IDisposable
         await TwiceAsync("project");
         Assert.NotEqual(1, ProjectNumber);
         await TwiceAsync("import");
-        Assert.NotEmpty(await ItemsAsync());
+        var baseline = await ItemsAsync();
+        Assert.NotEmpty(baseline);
+
+        // Only what a person verified goes into the README.
+        var (exitCode, refusal) = await TryRunAsync("pwsh", ScriptArguments("readme"));
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("Verify these", refusal);
+        foreach (var requirement in baseline)
+        {
+            var path = $"api/projects/{ProjectNumber}/items/{requirement.Number}";
+            await OkAsync(_api.PostAsJsonAsync(
+                path + "/confirm", new VerifyRequirementRequest((await GetAsync<WorkItemDto>(path)).RowVersion)));
+        }
+
+        await TwiceAsync("readme");
+        Assert.All(baseline, requirement => Assert.Contains($"### {requirement.Title}", Read("README.md")));
 
         await SubmitAsync("Something else");
         var number = await SubmitAsync(Quoted);
@@ -274,6 +292,7 @@ public sealed partial class WalkthroughScriptTests : IDisposable
         await RunAsync("git", "config", "user.email", "walkthrough@local.test");
         Write(PlanFile, StarterPlan);
         Write(".gitignore", ".dabbler/\n");
+        Write("dabbler.yaml", "schema_version: 1\n");
         await RunAsync("git", "add", "--all");
         await RunAsync("git", "commit", "--quiet", "--message", "Set up Dabbler");
     }
@@ -284,7 +303,10 @@ public sealed partial class WalkthroughScriptTests : IDisposable
     private Task ResetAsync() => RunAsync("pwsh", ResetArguments);
 
     private Task<string> WalkthroughAsync(params string[] command) =>
-        RunAsync("pwsh", ["-NoProfile", "-File", InFolder("scripts/walkthrough.ps1"), .. command]);
+        RunAsync("pwsh", ScriptArguments(command));
+
+    private string[] ScriptArguments(params string[] command) =>
+        ["-NoProfile", "-File", InFolder("scripts/walkthrough.ps1"), .. command];
 
     private async Task<string> RunAsync(string program, params string[] arguments)
     {

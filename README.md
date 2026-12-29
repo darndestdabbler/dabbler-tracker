@@ -11,9 +11,9 @@ Generated from the **dabbler-app** template — a multi-project starter with a B
 - `tests/Dabbler.Tracker.Tests/` — xUnit and bUnit tests
 - `tests/Dabbler.Tracker.EndToEnd/` — Playwright tests over the running app
 - `samples/csv-parser/` — an application with nothing written down, for the walk-through; it is not in the solution
-- `samples/csv-walkthrough/` — the walk-through's kit, which is copied into a dabbler project with that application: a script for its steps in Tracker, and patches of the application
+- `samples/csv-walkthrough/` — the walk-through's kit, which is copied into a dabbler project with that application: a session plan, a form that describes its steps and takes feedback, a script for the steps in Tracker, and patches of the application
 
-To see all of it work, follow the [walk-through](docs/walkthrough.md): it brings that application in, and takes two bugs and a requirement to Done in two hours.
+To see all of it work, follow the [walk-through](docs/walkthrough.md): it brings that application in, and takes two bugs and a requirement to Done. dabbler runs it in four sessions, and a form beside them says what to do and what to expect.
 
 ## Before you run
 
@@ -529,6 +529,8 @@ The form renderer is a copy of `renderer/index.html` from a tagged [html-json-fo
 ```bash
 pwsh scripts/refresh-renderer.ps1
 ```
+
+The script also copies that release's form schema to `tests/Dabbler.Tracker.Tests/form-schema.json`. `WalkthroughFormTests` checks the walk-through's form against it, and holds that form and the walk-through's session plan together.
 
 The Api embeds the same file. On every submit it runs the renderer's own validation code, the text between the `BEGIN validation core` and `END validation core` lines, with [Jint](https://github.com/sebastienros/jint), and refuses answers that break the rules of the stored form version. A release without those lines fails the Api's tests.
 

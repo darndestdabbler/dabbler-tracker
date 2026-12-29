@@ -8,8 +8,8 @@ the baseline batch into -Target, the root of a git repository that dabbler was
 set up in, and commits what it copied. The kit's session plan replaces
 dabbler's starter one, and the script refuses a project with another plan, or
 with a session that was started. No other file is overwritten:
-one that is there already stays as it is, and .gitignore gets the lines it
-lacks. It deletes nothing, and running it again changes nothing.
+one that is there already stays as it is, .gitignore gets the lines it lacks,
+and dabbler.yaml gets the sample's tests when it declares none. It deletes nothing, and running it again changes nothing.
 #>
 param(
     [Parameter(Mandatory)][string]$Target
@@ -73,6 +73,22 @@ if ($lacking.Count -gt 0) {
     # The blank line keeps them apart from a last line without an ending.
     Add-Content -LiteralPath $ignore (@('') + $lacking)
     $copied.Add('.gitignore')
+}
+
+# dabbler was set up before the sample was there, so it found no tests to declare.
+$settings = Join-Path $Target 'dabbler.yaml'
+if ((Test-Path -LiteralPath $settings) -and -not (Select-String -LiteralPath $settings -Pattern '^testing:' -Quiet)) {
+    Add-Content -LiteralPath $settings @'
+
+testing:
+  suites:
+    - name: csv-parser
+      command: dotnet test CsvParser.slnx --blame-hang-timeout 1m
+      covers: ["."]
+      test_roots: [CsvParser.Tests]
+      test_glob: "*Tests.cs"
+'@
+    $copied.Add('dabbler.yaml')
 }
 
 if ($copied.Count -eq 0) {

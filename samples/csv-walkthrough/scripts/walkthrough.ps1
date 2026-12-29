@@ -16,6 +16,7 @@ word, quoted, json or blank, and found by its title.
   walkthrough.ps1 publish Production 1.0 quoted    Copies that build to bin/Production/1.0, and records it.
   walkthrough.ps1 test quoted                      Asks you to test the latest build.
   walkthrough.ps1 signoff quoted [Develop]         Signs the latest test round off. Develop takes a failure back.
+  walkthrough.ps1 readme                           Writes README.md from the verified baseline.
 
 publish takes more than one item, with spaces between them.
 
@@ -27,7 +28,7 @@ it, and revokes the one before.
 #>
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('project', 'import', 'criteria', 'move', 'spec-pack', 'run', 'publish', 'test', 'signoff')]
+    [ValidateSet('project', 'import', 'criteria', 'move', 'spec-pack', 'run', 'publish', 'test', 'signoff', 'readme')]
     [string]$Command,
 
     [Parameter(Position = 1, ValueFromRemainingArguments)]
@@ -289,6 +290,28 @@ function Complete-Testing($Word, $FailuresGoTo) {
     "Round $($round.roundNumber) of $($item.key): $($signedOff.outcome). It is in $($signedOff.stage)."
 }
 
+function Write-Readme {
+    $baseline = @(Send-Tracker Get 'items/baseline')
+    if ($baseline.Count -eq 0) { throw 'The project has no baseline.' }
+    $open = @($baseline | Where-Object verification -ne 'Verified')
+    if ($open.Count -gt 0) { throw "Verify these on the Baseline page first: $($open.key -join ', ')." }
+
+    $parts = @('# CSV parser', 'It reads people from a CSV file and prints them:',
+        "``````powershell`ndotnet run --project CsvParser.Console -- people.csv`n``````", '## What it does')
+    foreach ($requirement in $baseline) {
+        $parts += "### $($requirement.title)"
+        $parts += $requirement.currentRevision.summary, $requirement.currentRevision.specificationMarkdown |
+            Where-Object { $_ }
+    }
+    $text = ($parts -join "`n`n") -replace "`r`n", "`n"
+    $file = Join-Path $root 'README.md'
+    if ((Test-Path -LiteralPath $file) -and ((Get-Content -LiteralPath $file) -join "`n") -ceq $text) {
+        return 'README.md is there already.'
+    }
+    Set-Content -LiteralPath $file $text
+    "Wrote README.md from $($baseline.Count) verified requirements."
+}
+
 switch ($Command) {
     'project' { New-Project }
     'import' { Import-Baseline }
@@ -299,4 +322,5 @@ switch ($Command) {
     'publish' { Publish-Build @Arguments }
     'test' { Request-Testing @Arguments }
     'signoff' { Complete-Testing @Arguments }
+    'readme' { Write-Readme }
 }

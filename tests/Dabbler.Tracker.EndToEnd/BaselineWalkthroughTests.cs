@@ -8,7 +8,7 @@ using Xunit;
 namespace Dabbler.Tracker.EndToEnd;
 
 /// <summary>
-/// The part of docs/walkthrough.md that brings in an application with nothing
+/// The part of the walk-through that brings in an application with nothing
 /// written down: what was inferred from samples/csv-parser is imported with a
 /// project's token, and a PM goes through it. TRACKER_API_URL names the Api;
 /// the default is that of development.
