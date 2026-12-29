@@ -960,9 +960,49 @@ reviewer to pass anything unread, and nothing waits on a card. Tracker's
 own code does not change: no page, endpoint or entity is added, and the
 form is not sent through Tracker. Having an agent read the application
 in place of the ready batch, screenshots in the form, and a plan that a
-session writes from a brief are not part of these sessions. A person
-walks the whole of it before session 49 starts. 0.4.1 (session 49) is a
-proposal for the person to approve with this plan, a patch release: it
-changes scripts, documents and samples, and nothing in the product.
+session writes from a brief are not part of these sessions. Session
+49 makes the walk-through simpler, and a person walks the whole of it
+before session 50 starts. 0.4.1 (session 50) is a proposal for the
+person to approve with this plan, a patch release: it changes scripts,
+documents and samples, and nothing in the product.
 
-### Session 49: Release 0.4.1 (release: 0.4.1)
+### Session 49: The walk-through starts with one command
+
+1. Register.
+2. Write `scripts/start-walkthrough.ps1`, which a person runs once,
+   without arguments, from a VS Code terminal in this repository. It
+   makes a new folder outside this repository with a bare repository
+   beside it as its remote, sets up the dabbler project there, copies
+   the sample and the kit in, copies the form out of the project, and
+   opens the project in VS Code and the form's page in the browser. It
+   takes the place of `walkthrough-reset.ps1`. Where dabbler says that a
+   session could not start, the script says so and what puts it right.
+   Then session 1 of the kit does the rest of the setup before the
+   baseline: the engine checks what is installed and which keys are set,
+   by name and never by value, writes `docker/.env` with a generated
+   password only where there is none, starts the stack, applies the
+   Api's migration, and says plainly what only the person can put right.
+3. Cut the kit's session plan and form to the person's own steps, ten
+   at most, numbered 1 to 10 through all four sessions: verify the
+   baseline; report the quoted field; approve it; test build 1.0, which
+   fails; test build 1.1; submit the JSON requirement and the blank
+   line; ask and answer the questions; approve both; test build 1.2;
+   and correct the baseline. The engine runs every command between them
+   without asking, gives the person the address of each page they need,
+   and reports a failure of its own itself. The form has one short
+   field for each of the ten, and no other. `WalkthroughFormTests.cs`
+   holds the two together as before, and the script's tests are
+   brought up to date.
+4. Cut `docs/walkthrough.md` to one short page: what must be installed,
+   the one command, and to choose **Start Session**. How to send the
+   form back moves to the end of the form. Bring the README up to date.
+
+This session answers the person's first look at session 48, on 29
+December 2026: two documents to follow, setup by hand that an engine
+could do, and a form of 60 steps of which 13 were theirs. The measure is
+that a person runs one command, starts four sessions, and follows one
+form. Where this differs from session 48, this holds. The four sessions,
+the patches and what they prove stay, and Tracker's own code does not
+change.
+
+### Session 50: Release 0.4.1 (release: 0.4.1)
