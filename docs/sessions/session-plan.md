@@ -860,3 +860,98 @@ person to approve with this plan, a minor release: it adds features
 and breaks nothing.
 
 ### Session 46: Release 0.4.0 (release: 0.4.0)
+
+### Session 47: One script for the walk-through
+
+1. Register.
+2. Write `scripts/walkthrough.ps1`, which does what a person pastes
+   today and keeps what it must remember in `walkthrough-state.json` in
+   the walk-through's folder, so that nothing depends on the variables
+   of one PowerShell window. `setup` does parts 1 and 2 of
+   `docs/walkthrough.md`: it checks that the Api and Web answer, makes
+   the project, copies the sample with `walkthrough-reset.ps1`, makes
+   the bare remote, runs `dabbler bootstrap`, replaces the starter plan
+   with an empty one, and imports `samples/csv-parser-baseline.json`.
+   It skips each of these that is already done, so running it again
+   after a failure carries on, and it never imports a second baseline
+   into one project. `status` says which steps are done and the one
+   command that comes next. `reset` archives the project and starts
+   again in a new folder, and deletes nothing. The script makes the
+   project and issues its token through the Api with the development
+   key, as the pasted functions do: the token is never written to a
+   file, and a new one is issued where one is needed and the earlier
+   one revoked.
+3. Give the script one command for each thing the pasted functions and
+   the plan blocks of parts 4 to 6 do: writing an item's criteria,
+   moving it, saving its spec pack, adding a session to the sample's
+   plan and starting it, sending a run, publishing a build, asking for a
+   test and signing it off. A command names its item by a word, as in
+   `./scripts/walkthrough.ps1 build quoted`, and finds it by its title:
+   no command takes a requirement's or an issue's number, and none
+   assumes that the project is number 1. A command whose turn has not
+   come is refused with the command that is owed.
+4. Rewrite `docs/walkthrough.md` around the script. It keeps what a
+   person does on Tracker's pages, names requirements by their titles
+   with their numbers as an aside, and gives one line for each command.
+   The functions block and the variables go. Having an agent read the
+   application becomes an appendix, for a project of its own, and the
+   main path imports the ready batch. Bring the README up to date.
+   Tests in `WalkthroughScriptTests.cs` in `Dabbler.Tracker.EndToEnd`:
+   `setup` into a scratch folder against the running stack, `setup`
+   again, which changes nothing, `status` before and after, a command
+   out of turn, and an item found by its title in a project whose
+   number is not 1. Where `dabbler` is not on the `PATH` the test stands
+   in for the bootstrap, and no test runs a dabbler session.
+
+### Session 48: The walk-through as a form
+
+1. Register.
+2. Write `docs/walkthrough.form.json`, the walk-through as a form for
+   the standalone renderer at <https://formapp.darndestdabbler.org/>,
+   which needs no Tracker and saves to a file on the person's computer.
+   It has a section for each part and declares `navigation`. Each step
+   says what to do, shows its command as text that can be selected and
+   copied, and asks **Pass**, **Fail** or **Skipped**, with notes that
+   are required on Fail. The id of a step's field is the name of that
+   step in `walkthrough.ps1`. It carries no screenshots yet. It is
+   written to the schema of the pinned renderer. Tests in
+   `WalkthroughFormTests.cs`: the form is valid by that schema, and
+   its steps and the script's are the same, in the same order.
+3. Add `watch` to `scripts/walkthrough.ps1`: it takes the saved form,
+   and each time the form is saved it reads the answers and runs the
+   script's next step once every step before it is Pass or Skipped. It
+   runs no step twice, runs nothing past a Fail, and prints what it did
+   and what the person does next. First find out how the renderer's
+   **Save** writes: to the opened file, or as a new download each time.
+   In the second case `watch` takes the folder and reads the newest
+   copy of this form. A step that opens an agent or runs a dabbler
+   session is announced and left to the person, who starts it with
+   `./scripts/walkthrough.ps1 next`; `next` also does by hand what
+   `watch` does for every other step. `feedback` prints, from a saved
+   form, each Fail and Skipped with its notes. Tests in
+   `WalkthroughScriptTests.cs`, with saved forms as fixtures: a Pass
+   runs the next step, a Fail runs nothing, and a second save of the
+   same answers runs nothing.
+4. Have `docs/walkthrough.md` begin with the form: open it, start
+   `watch`, and work down it. The document stays complete without it,
+   for someone who reads rather than clicks. It says how to send the
+   saved form back as feedback.
+
+Sessions 47 and 48 answer a first walk-through by its author, on 29
+December 2026, that could not be finished. Every failure was in the
+commands and not in Tracker: variables that one PowerShell window holds
+and loses, numbers that are right only on a first run without a
+mistake, two ways to import a baseline that can both be taken, and no
+way to see how far one is or to carry on after a step that half
+failed. The script removes those, and the form lets a person say Pass
+or Fail at each step, so that the next person's trouble is recorded
+where it happened. Tracker's own code does not change: no page,
+endpoint or entity is added, and the form is not sent through Tracker,
+which would need a project before the walk-through has made one.
+Screenshots and recordings in the form, and a walk-through that an
+agent's reading of the application leads, are not part of these
+sessions. 0.4.1 (session 49) is a proposal for the person to approve
+with this plan, a patch release: it changes a script, a document and a
+sample, and nothing in the product.
+
+### Session 49: Release 0.4.1 (release: 0.4.1)
