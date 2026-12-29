@@ -1038,9 +1038,9 @@
     {
       "number": 47,
       "title": "The walk-through kit: its script and its patches",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-29T11:41:36.961000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-29T12:10:32.063000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -1057,6 +1057,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "b8974d170ea92fd599960419cab6ff524de54c39",
+        "pushed": true
       }
     },
     {
@@ -1079,7 +1086,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "babaa587a13af323f285531b9cef34e9ff746c58",
+    "lookedAt": "b8974d170ea92fd599960419cab6ff524de54c39",
     "commits": []
   }
 }
