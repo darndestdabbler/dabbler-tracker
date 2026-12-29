@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 024 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 024 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T18:46:01.802Z by dabbler-ai-router 3.47.0 at 05ef2cfe2f7c5c68650b3ac55ff6a2111bd48589.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T13:31:14.305-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 24: Spec packs and development runs</h3>
+<ol><li>Register.</li><li>Add the spec pack export (JSON plus Markdown, pinned to a revision, with a correlation id and signed attachment links). Tests in <code>SpecPackExporterTests.cs</code>.</li><li>Add <code>DevelopmentRun</code> (repo, session numbers, a stable run id, outcome, verdict summary, branch, commits, change summary) with its manual import action and a migration. Tests in <code>DevelopmentRunsControllerTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Exchange work with dabbler by hand: a spec pack goes out, and a development run comes back. For an item in Develop, the Api exports a spec pack as JSON and as Markdown: the target repository, the item, its approved revision with the specification and acceptance criteria, the clarification answers that revision was built from, and links to the files. A task, which nobody approves, is exported at its current revision. Each link is signed with the Api's existing signing key, works for 7 days without signing in, and goes through Web, because no browser or agent can reach the Api. The pack's correlation id names the item's revision, so it is the same on every export and needs no table. DevelopmentRun records the results: repository, session numbers, a stable run id, outcome, verdict summary, branch, commits and change summary. A PM, BA or developer imports it with the pack's correlation id, which pins it to the revision it was built from; a run id is taken once per item, and the import shows in the item's timeline. The session adds Api actions and no new Web page.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/5b73f9f4147de013f75b939242f70ac3696d7fcd"><code>5b73f9f4147de013f75b939242f70ac3696d7fcd</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Attachment links</td><td><p>Add signed links to attachments: AttachmentLinks makes a link to one attachment that expires after 7 days, signed with ISignatureService, and checks one. The Api serves the file for a valid link with the internal key alone, and Web hands it on at a route that needs no sign-in. A changed, expired or unsigned link is 404. Tests in AttachmentLinksTests.cs, AttachmentsControllerTests.cs and AttachmentDownloadTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AttachmentLinksTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AttachmentsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AttachmentDownloadTests</code></td><td>yes</td></tr>
+<tr><td>Spec pack</td><td><p>Add SpecPackExporter and the Api's export action, as JSON and as Markdown, for a PM, BA or developer while the item is in Develop. The pack is pinned to the approved revision, or to a task's current one, and carries its correlation id, the target repository, the acceptance criteria with their ids, the answers behind the revision and the signed links. Reading a round's answers moves out of ProposedRevisionsController so that both use it. Tests in SpecPackExporterTests.cs, including an item edited after its approval and nothing across organizations.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~SpecPackExporterTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ApproveRevisionTests</code></td><td>yes</td></tr>
+<tr><td>Development run</td><td><p>Add DevelopmentRun to Domain, pinned to the item's revision that its correlation id names, with an Imported event in the item's history. Map it, with a run id once per item, and add a migration. Tests in DevelopmentRunTests.cs and TrackerDbContextTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DevelopmentRunTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTests</code></td><td>yes</td></tr>
+<tr><td>Import action</td><td><p>Add the Api's manual import action for a development run, for a PM, BA or developer while the item is in Develop, and the list of an item's runs for every member. A run id that the item already has is 409, and a correlation id that is not one of the item's is 400. Tests in DevelopmentRunsControllerTests.cs, including nothing across organizations. Describe the exchange in the README, then try it in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DevelopmentRunsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemTimelineTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[18:31:14]</span> <span class="muted">run-started</span> session=024 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[18:31:14]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[18:33:42]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[18:33:42]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[18:33:42]</span> <span class="muted">plan-accepted</span> steps=[&quot;attachment-links&quot;,&quot;spec-pack&quot;,&quot;development-run&quot;,&quot;import-action&quot;]</div>
+<div class="line"><span class="at">[18:33:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[18:33:43]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=attachment-links</div>
+<div class="line"><span class="at">[18:34:59]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:34:59]</span> <span class="muted">answer-taken</span> seq=2 step=attachment-links status=done notes=Signed links to attachments: made and checked in the Api, handed on by Web without sign-in</div>
+<div class="line"><span class="at">[18:35:00]</span> <span class="muted">check-started</span> step=attachment-links argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentLinksTests&quot;]</div>
+<div class="line"><span class="at">[18:35:06]</span> <span class="muted">check-ended</span> step=attachment-links argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentLinksTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:35:06]</span> <span class="muted">check-started</span> step=attachment-links argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[18:35:15]</span> <span class="muted">check-ended</span> step=attachment-links argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[18:35:15]</span> <span class="muted">check-started</span> step=attachment-links argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentDownloadTests&quot;]</div>
+<div class="line"><span class="at">[18:35:20]</span> <span class="muted">check-ended</span> step=attachment-links argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentDownloadTests&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[18:35:20]</span> <span class="muted">report-accepted</span> seq=2 step=attachment-links files=[] notes=Signed links to attachments: made and checked in the Api, handed on by Web without sign-in</div>
+<div class="line"><span class="at">[18:35:20]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=spec-pack</div>
+<div class="line"><span class="at">[18:37:15]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:37:15]</span> <span class="muted">answer-taken</span> seq=3 step=spec-pack status=done notes=Spec pack export as JSON and Markdown, pinned to the approved revision, with its answers and signed file links</div>
+<div class="line"><span class="at">[18:37:15]</span> <span class="muted">check-started</span> step=spec-pack argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SpecPackExporterTests&quot;]</div>
+<div class="line"><span class="at">[18:37:29]</span> <span class="muted">check-ended</span> step=spec-pack argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~SpecPackExporterTests&quot;] outcome=<span class="good">passed</span> seconds=14</div>
+<div class="line"><span class="at">[18:37:29]</span> <span class="muted">check-started</span> step=spec-pack argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[18:37:36]</span> <span class="muted">check-ended</span> step=spec-pack argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[18:37:36]</span> <span class="muted">check-started</span> step=spec-pack argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApproveRevisionTests&quot;]</div>
+<div class="line"><span class="at">[18:37:49]</span> <span class="muted">check-ended</span> step=spec-pack argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ApproveRevisionTests&quot;] outcome=<span class="good">passed</span> seconds=13</div>
+<div class="line"><span class="at">[18:37:49]</span> <span class="muted">report-accepted</span> seq=3 step=spec-pack files=[] notes=Spec pack export as JSON and Markdown, pinned to the approved revision, with its answers and signed file links</div>
+<div class="line"><span class="at">[18:37:49]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=development-run</div>
+<div class="line"><span class="at">[18:38:58]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:38:58]</span> <span class="muted">answer-taken</span> seq=4 step=development-run status=done notes=DevelopmentRun pinned to a revision by its correlation id, with an Imported event, its mapping and a migration</div>
+<div class="line"><span class="at">[18:39:00]</span> <span class="muted">check-started</span> step=development-run argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DevelopmentRunTests&quot;]</div>
+<div class="line"><span class="at">[18:39:06]</span> <span class="muted">check-ended</span> step=development-run argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DevelopmentRunTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[18:39:06]</span> <span class="muted">check-started</span> step=development-run argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[18:39:13]</span> <span class="muted">check-ended</span> step=development-run argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[18:39:13]</span> <span class="muted">check-started</span> step=development-run argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[18:39:19]</span> <span class="muted">check-ended</span> step=development-run argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[18:39:19]</span> <span class="muted">report-accepted</span> seq=4 step=development-run files=[] notes=DevelopmentRun pinned to a revision by its correlation id, with an Imported event, its mapping and a migration</div>
+<div class="line"><span class="at">[18:39:19]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=import-action</div>
+<div class="line"><span class="at">[18:41:59]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:41:59]</span> <span class="muted">answer-taken</span> seq=5 step=import-action status=done notes=Manual import and list of development runs, README, and the whole exchange tried in the running stack</div>
+<div class="line"><span class="at">[18:42:00]</span> <span class="muted">check-started</span> step=import-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DevelopmentRunsControllerTests&quot;]</div>
+<div class="line"><span class="at">[18:42:09]</span> <span class="muted">check-ended</span> step=import-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DevelopmentRunsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[18:42:09]</span> <span class="muted">check-started</span> step=import-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemTimelineTests&quot;]</div>
+<div class="line"><span class="at">[18:42:17]</span> <span class="muted">check-ended</span> step=import-action argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemTimelineTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[18:42:17]</span> <span class="muted">report-accepted</span> seq=5 step=import-action files=[] notes=Manual import and list of development runs, README, and the whole exchange tried in the running stack</div>
+<div class="line"><span class="at">[18:42:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:42:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:42:18]</span> <span class="muted">job-started</span> name=verification pid=24148 log=.dabbler/runs/s24/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:44:56]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s24/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:44:56]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:44:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:44:57]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[18:44:57]</span> <span class="muted">job-started</span> name=run of record: tracker pid=28772 log=.dabbler/runs/s24/driver/jobs/run-of-record-tracker.log usual=0:17</div>
+<div class="line"><span class="at">[18:45:20]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s24/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[18:45:20]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[18:45:20]</span> <span class="muted">job-started</span> name=run of record: e2e pid=43188 log=.dabbler/runs/s24/driver/jobs/run-of-record-e2e.log usual=0:23</div>
+<div class="line"><span class="at">[18:45:46]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s24/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[18:45:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:45:47]</span> <span class="muted">committing</span> subject=Session 24: Spec packs and development runs</div>
+<div class="line"><span class="at">[18:45:49]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:45:51]</span> <span class="muted">landed</span> commit=5b73f9f4147de013f75b939242f70ac3696d7fcd</div>
+<div class="line"><span class="at">[18:45:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:45:52]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:45:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:45:52]</span> <span class="muted">job-started</span> name=close pid=54348 log=.dabbler/runs/s24/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:46:01]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s24/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:46:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:46:01]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>10 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `src/Dabbler.Tracker.Api/SpecPacks/SpecPackExporter.cs` (`ToMarkdown`) formats `pack.LinksExpireAtUtc:yyyy-MM-dd HH:mm` with the current thread culture rather than `FormattableString.Invariant` (used elsewhere in `AttachmentDownload.SizeLabel`), which can substitute a locale-specific time separator or calendar on non-invariant host cultures.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `src/Dabbler.Tracker.Api/SpecPacks/SpecPackExporter.cs` (`ExportAsync`) queries `db.RefinementRounds` by `Outcome` and `ProposedRevision!.RevisionNumber &lt;= revisionNumber` without also filtering `r.Kind == RefinementKind.Clarify` (as `ProposedRevisionsController` does); today only Clarify rounds have proposals, so behavior is identical, but adding the `Kind` predicate makes the assumption explicit if another round kind is introduced later.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `src/Dabbler.Tracker.Api/Attachments/AttachmentLinks.cs` (`Create`) constructs `new DateTimeOffset(expiresAtUtc)` directly, which treats `DateTimeKind.Unspecified` as local time rather than UTC; accepting `DateTimeOffset` or enforcing `Utc` avoids that footgun for future callers.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** `src/Dabbler.Tracker.Domain/WorkItems/DevelopmentRun.cs` (`Import`) relies on `[Required, StringLength(...)]` on `ImportDevelopmentRunRequest` rather than checking for blank or over-length `RunId`, `Repository`, `Branch`, `VerdictSummary`, and `ChangeSummary` inside the domain factory itself.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit (test case):** `tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs` — **Comment attachments excluded:** Precondition: REQ-1 in `Develop` with an item attachment, a comment attachment, and a qualifying answer attachment. Input: `GET .../spec-pack?repository=acme/website`. Expectation: `pack.Attachments` contains only the item and answer attachments, not the comment's file (currently unasserted in the diff).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit (test case):** `tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs` — **Multiple accepted rounds ordered without duplicating item attachments:** Precondition: REQ-1 with two accepted Clarify rounds (Round 1 -&gt; r2, Round 2 -&gt; r3), each with an answer and an attachment, plus an item attachment, in `Develop`. Input: `GET .../spec-pack?repository=acme/website`. Expectation: `pack.Answers` lists Round 1 then Round 2, and `pack.Attachments` contains the item file once plus both answer files.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (test case):** `tests/Dabbler.Tracker.Tests/Api/DevelopmentRunsControllerTests.cs` — **Duplicate `RunId` with surrounding whitespace and untouched timeline:** Precondition: TASK-2 in `Develop` with `RunId = &quot;s24-a&quot;` already imported (1 `Imported` timeline entry). Input: `POST .../development-runs` with `RunId = &quot; s24-a &quot;`. Expectation: `409 Conflict`, and `GET .../timeline` still contains exactly one `Imported` entry (pins both the trimmed duplicate check and that `item.RecordImport` is not persisted on conflict).</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (test case):** `tests/Dabbler.Tracker.Tests/Api/DevelopmentRunsControllerTests.cs` — **Numeric `Outcome` rejected on the wire:** Precondition: TASK-2 in `Develop`. Input: `POST .../development-runs` with raw JSON containing `&quot;outcome&quot;: 0`. Expectation: `400 BadRequest` (pins `DevelopmentRunOutcomeJsonConverter` with `allowIntegerValues: false`, which typed `ImportDevelopmentRunRequest` calls do not exercise).</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit (test case):** `tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs` and `tests/Dabbler.Tracker.Tests/Api/DevelopmentRunsControllerTests.cs` — **BA role allowed:** Precondition: a project member whose sole role is `ProjectRole.BA`. Input: `GET .../spec-pack`, `GET .../spec-pack/markdown`, and `POST .../development-runs` on an item in `Develop`. Expectation: `200 OK` on all three (current tests cover PM, Developer, and EndUser, but not BA alone).</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Nit (boundary coverage):** In the diff, `AttachmentDownloadTests` stubs `TrackerApiClient` and `AttachmentsControllerTests` calls the Api directly, so the Web host's `MapGet(AttachmentDownload.LinkRoute, ...).AllowAnonymous()` wiring is not exercised end-to-end here; likewise, `TrackerDbContextTests` runs on SQLite rather than applying `20261225030000_AddDevelopmentRuns` against SQL Server (cannot tell from the diff alone whether separate E2E/migration checks cover those boundaries).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td>813</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>25s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
