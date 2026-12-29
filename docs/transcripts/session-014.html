@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 014 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 014 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T09:43:34.854Z by dabbler-ai-router 3.46.2 at 4cbf55085387a954959fdee9327fd8f89ee39ad1.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T11:46:37.293-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 14: Server-side validation with Jint, and the assignment block</h3>
+<ol><li>Register.</li><li>Refresh the pinned renderer to the html-json-form-app release with the validation core, using <code>scripts/refresh-renderer.ps1</code>. Link the pinned file into Api as an embedded resource (*Structure*, cut (a)), extract the validation block and run it with Jint on every submit; a failure returns 400 with the field errors. Tests in <code>FormValidatorTests.cs</code>.</li><li>Add the parity suite as <code>ValidationParityTests.cs</code>: form-and-answer cases that must give the same verdict in the renderer's JavaScript and under Jint.</li><li>Stamp the <code>assignment</code> block (<code>projectId</code>, <code>assignmentId</code>, <code>formId</code>, <code>formVersion</code>, <code>issuedTo</code>) into each copy the Api serves, treated as information and never as authority. Tests in <code>AssignmentStampTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Refuse an invalid submission on the server with the renderer's own rules, and stamp each served form with what it was issued for. The pinned renderer moves to html-json-form-app's renderer-v1.2.0, which holds a DOM-free validation core. The Api links that same file as an embedded resource, takes the core out between its two markers and runs it with Jint on every submit. It takes only the answers from the submission and the rules from the form version it stored, because a submitted file carries its rules with it and they can be edited; it names no locked sections. A failure is a 400 with the field errors and stores nothing; a draft is not checked. A parity suite holds form-and-answer cases with their recorded errors in one file: Dabbler.Tracker.Tests runs them under Jint with no browser, and Dabbler.Tracker.EndToEnd runs the same cases in the pinned renderer in Chromium. The assignment read stamps the assignment block (projectId, assignmentId, formId, formVersion, issuedTo) into the form definition it serves, as information that nothing in the Api reads back.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/b807ea6798cb6e315d471176396a9f2d3fe0fb19"><code>b807ea6798cb6e315d471176396a9f2d3fe0fb19</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Refresh renderer</td><td><p>Change the default tag in scripts/refresh-renderer.ps1 to renderer-v1.2.0 and run the script, so that the pinned renderer is that release's, byte for byte.</p></td><td></td><td><code>git grep -q // BEGIN validation core -- src/Dabbler.Tracker.Web/wwwroot/renderer/index.html</code><br><code>dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --filter FullyQualifiedName~RendererBridgeTests</code></td><td>yes</td></tr>
+<tr><td>Form validator</td><td><p>Add FormValidator to the Api. It reads the pinned renderer, linked into the Api as an embedded resource by a file link with no reference to Web, takes the validation core from between its markers and runs it with Jint under a time limit. Given a stored definition and submitted answers, it puts only the answers' values and rows into the definition and returns the core's errors, each with the words that name its field. Copy the linked file in the Api's Dockerfile. Tests in FormValidatorTests.cs, among them answers whose own copy of the rules was edited. Say in the README that the Api runs the pinned renderer's rules.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormValidatorTests</code></td><td>yes</td></tr>
+<tr><td>Validate on submit</td><td><p>Run FormValidator on every submit in FormResponsesController, against the assignment's stored form version, before the answers are signed. A failure is a 400 whose errors are keyed by field, and nothing is stored. Saving a draft stays unchecked. Tests in FormResponsesControllerTests.cs, with a form that has rules in TrackerApiFactory.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormResponsesControllerTests</code></td><td>yes</td></tr>
+<tr><td>Validation parity</td><td><p>Add the parity suite: one file of form-and-answer cases with the errors each must give, covering every rule in the core and the places where a .NET engine could differ from a browser (regular expressions, number text, string order, white space). ValidationParityTests in Dabbler.Tracker.Tests runs each case through FormValidator under Jint; ValidationParityTests in Dabbler.Tracker.EndToEnd loads the same case in the pinned renderer in Chromium, compares the errors and checks that a submit is blocked or let through accordingly.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ValidationParityTests</code><br><code>dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --filter FullyQualifiedName~ValidationParityTests</code></td><td>yes</td></tr>
+<tr><td>Assignment stamp</td><td><p>Add AssignmentStamp to the Api: it puts the assignment block (projectId, assignmentId, formId, formVersion, issuedTo) into a form definition, replacing any the author wrote and changing nothing else. The assignment read stamps the definition it serves; the stored version stays as published, and the Api never reads the block back. Tests in AssignmentStampTests.cs; update the assignment read's tests. Then start the compose stack with the finished code and try a refused and an accepted submit in it.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AssignmentStampTests|FullyQualifiedName~FormAssignmentsControllerTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:46:37]</span> <span class="muted">run-started</span> session=014 mode=pull</div>
+<div class="line"><span class="at">[16:46:37]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[21:06:17]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[21:06:17]</span> <span class="muted">instruction-outstanding</span> seq=1 step=plan</div>
+<div class="line"><span class="at">[09:31:15]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:31:15]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[09:31:15]</span> <span class="muted">plan-accepted</span> steps=[&quot;refresh-renderer&quot;,&quot;form-validator&quot;,&quot;validate-on-submit&quot;,&quot;validation-parity&quot;,&quot;assignment-stamp&quot;]</div>
+<div class="line"><span class="at">[09:31:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[09:31:15]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=refresh-renderer</div>
+<div class="line"><span class="at">[09:31:47]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:31:47]</span> <span class="muted">answer-taken</span> seq=2 step=refresh-renderer status=done notes=Pinned renderer-v1.2.0; the file is identical to the tagged one</div>
+<div class="line"><span class="at">[09:31:47]</span> <span class="muted">check-started</span> step=refresh-renderer argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;// BEGIN validation core&quot;,&quot;--&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/renderer/index.html&quot;]</div>
+<div class="line"><span class="at">[09:31:47]</span> <span class="muted">check-ended</span> step=refresh-renderer argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;// BEGIN validation core&quot;,&quot;--&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/renderer/index.html&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[09:31:47]</span> <span class="muted">check-started</span> step=refresh-renderer argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;]</div>
+<div class="line"><span class="at">[09:32:02]</span> <span class="muted">check-ended</span> step=refresh-renderer argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RendererBridgeTests&quot;] outcome=<span class="good">passed</span> seconds=15</div>
+<div class="line"><span class="at">[09:32:03]</span> <span class="muted">report-accepted</span> seq=2 step=refresh-renderer files=[] notes=Pinned renderer-v1.2.0; the file is identical to the tagged one</div>
+<div class="line"><span class="at">[09:32:03]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=form-validator</div>
+<div class="line"><span class="at">[09:33:20]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:33:20]</span> <span class="muted">answer-taken</span> seq=3 step=form-validator status=done notes=FormValidator runs the pinned renderer's validation core under Jint 4.18.2, with the rules from the stored definition</div>
+<div class="line"><span class="at">[09:33:21]</span> <span class="muted">check-started</span> step=form-validator argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormValidatorTests&quot;]</div>
+<div class="line"><span class="at">[09:33:28]</span> <span class="muted">check-ended</span> step=form-validator argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormValidatorTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[09:33:28]</span> <span class="muted">report-accepted</span> seq=3 step=form-validator files=[] notes=FormValidator runs the pinned renderer's validation core under Jint 4.18.2, with the rules from the stored definition</div>
+<div class="line"><span class="at">[09:33:28]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=validate-on-submit</div>
+<div class="line"><span class="at">[09:34:09]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:34:09]</span> <span class="muted">answer-taken</span> seq=4 step=validate-on-submit status=done notes=Every submit runs FormValidator against the stored version; a failure is a 400 keyed by field, and drafts stay unchecked</div>
+<div class="line"><span class="at">[09:34:10]</span> <span class="muted">check-started</span> step=validate-on-submit argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests&quot;]</div>
+<div class="line"><span class="at">[09:34:17]</span> <span class="muted">check-ended</span> step=validate-on-submit argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormResponsesControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[09:34:17]</span> <span class="muted">report-accepted</span> seq=4 step=validate-on-submit files=[] notes=Every submit runs FormValidator against the stored version; a failure is a 400 keyed by field, and drafts stay unchecked</div>
+<div class="line"><span class="at">[09:34:17]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=validation-parity</div>
+<div class="line"><span class="at">[09:35:46]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:35:46]</span> <span class="muted">answer-taken</span> seq=5 step=validation-parity status=done notes=63 shared cases give the recorded errors under Jint and in the pinned renderer in Chromium</div>
+<div class="line"><span class="at">[09:35:46]</span> <span class="muted">check-started</span> step=validation-parity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ValidationParityTests&quot;]</div>
+<div class="line"><span class="at">[09:35:51]</span> <span class="muted">check-ended</span> step=validation-parity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ValidationParityTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[09:35:51]</span> <span class="muted">check-started</span> step=validation-parity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ValidationParityTests&quot;]</div>
+<div class="line"><span class="at">[09:36:12]</span> <span class="muted">check-ended</span> step=validation-parity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ValidationParityTests&quot;] outcome=<span class="good">passed</span> seconds=21</div>
+<div class="line"><span class="at">[09:36:12]</span> <span class="muted">report-accepted</span> seq=5 step=validation-parity files=[] notes=63 shared cases give the recorded errors under Jint and in the pinned renderer in Chromium</div>
+<div class="line"><span class="at">[09:36:12]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=assignment-stamp</div>
+<div class="line"><span class="at">[09:38:48]</span> <span class="muted">run-resumed</span> session=014 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:38:48]</span> <span class="muted">answer-taken</span> seq=6 step=assignment-stamp status=done notes=The assignment read stamps the served definition; in the compose stack a valid submit was accepted, and one with edited rules and one with an unanswered locked section were refused</div>
+<div class="line"><span class="at">[09:38:48]</span> <span class="muted">check-started</span> step=assignment-stamp argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AssignmentStampTests|FullyQualifiedName~FormAssignmentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[09:38:56]</span> <span class="muted">check-ended</span> step=assignment-stamp argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AssignmentStampTests|FullyQualifiedName~FormAssignmentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[09:38:56]</span> <span class="muted">report-accepted</span> seq=6 step=assignment-stamp files=[] notes=The assignment read stamps the served definition; in the compose stack a valid submit was accepted, and one with edited rules and one with an unanswered locked section were refused</div>
+<div class="line"><span class="at">[09:38:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[09:38:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[09:38:57]</span> <span class="muted">job-started</span> name=verification pid=45060 log=.dabbler/runs/s14/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:41:23]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s14/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:41:23]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[09:41:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[09:41:23]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[09:41:23]</span> <span class="muted">job-started</span> name=run of record: tracker pid=48148 log=.dabbler/runs/s14/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[09:41:46]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s14/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[09:41:47]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[09:41:47]</span> <span class="muted">job-started</span> name=run of record: e2e pid=47448 log=.dabbler/runs/s14/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:43:12]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s14/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:43:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[09:43:14]</span> <span class="muted">committing</span> subject=Session 14: Server-side validation with Jint, and the assignment block</div>
+<div class="line"><span class="at">[09:43:15]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[09:43:19]</span> <span class="muted">landed</span> commit=b807ea6798cb6e315d471176396a9f2d3fe0fb19</div>
+<div class="line"><span class="at">[09:43:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[09:43:19]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[09:43:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[09:43:19]</span> <span class="muted">job-started</span> name=close pid=9120 log=.dabbler/runs/s14/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:43:34]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s14/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:43:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[09:43:34]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>15 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs` (`StoreAsync`) and `src/Dabbler.Tracker.Api/Forms/FormValidator.cs` (`label`), if a repeating section has no `sectionTitle` and triggers a `below-min`/`above-max` error (`fieldId` is `null`), `error.Label` evaluates to `&quot;&quot;` and the controller formats `$&quot;{error.Label}: {error.Message}&quot;` with a leading colon (`&quot;: This section requires at least ...&quot;`). Falling back to `section?.sectionId` in `label` or omitting the prefix when `string.IsNullOrEmpty(error.Label)` avoids the stray `&quot;: &quot;`.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Api/Forms/FormValidator.cs` (`CheckScript`), `row?.[field.fieldId]` reads inherited properties or string/primitive properties if a submitted row is a non-object (e.g. `&quot;abc&quot;` with a field named `&quot;length&quot;` or `{}` with a field named `&quot;toString&quot;`), and `find(fields, &quot;fieldId&quot;, error.fieldId)` still scans `fields` when `error.fieldId === null`. Guarding `row &amp;&amp; typeof row === &quot;object&quot; &amp;&amp; Object.prototype.hasOwnProperty.call(row, field.fieldId)` and short-circuiting `error.fieldId === null ? null : ...` hardens both paths.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `tests/Dabbler.Tracker.Tests/Api/ValidationParityTests.cs`, `new FormValidator()` is constructed inside the `[Theory]` method, re-reading and re-parsing the embedded `renderer.html` once per parity case (61 times) instead of reusing a `private static readonly FormValidator Validator = new();`.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit (proposed test case — repeating bounds error through HTTP `submit`):** `tests/Dabbler.Tracker.Tests/Api/FormResponsesControllerTests.cs` only exercises field-level `required` errors over HTTP; `KeyOf(error)` with `FieldId == null` and `RowIndex == null` is not pinned end-to-end.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Precondition:** An assignment for a form with a repeating section (`sectionId: &quot;references&quot;`, `sectionTitle: &quot;References&quot;`, `minRows: 1`).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Input:** `POST api/form-assignments/{assignment.Id}/response/submit` with `{&quot;sections&quot;:[{&quot;sectionId&quot;:&quot;references&quot;,&quot;rows&quot;:[]}]}`.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Expectation:** `400 Bad Request` with `ValidationProblemDetails.Errors[&quot;references&quot;]` containing `&quot;References: This section requires at least 1 row. Add 1 more row.&quot;`, and no `FormResponse` stored.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (proposed test case — tampered `assignment` block ignored on submit):** Nothing in `FormResponsesControllerTests.cs` explicitly pins that a forged `assignment` block in the submitted payload is never treated as authority.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Precondition:** An assignment for `Developer` with a valid form definition.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Input:** `POST api/form-assignments/{assignment.Id}/response/submit` with valid answers plus `&quot;assignment&quot;:{&quot;projectId&quot;:999,&quot;assignmentId&quot;:999,&quot;formId&quot;:999,&quot;formVersion&quot;:99,&quot;issuedTo&quot;:&quot;other@example.test&quot;}`.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Expectation:** `200 OK`, and the stored `FormResponse` is recorded under `assignment.Id` with `SubmittedByEmail` equal to `developer@example.test`.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Nit (proposed test case — `formVersion &gt; 1` in `FormAssignmentsControllerTests`):** `Get_ShowsTheAssigneeTheirForm_StampedWithWhatItWasIssuedFor` only checks version `1`, which would still pass if `formVersion` were accidentally hardcoded or confused with another `1`-valued ID.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Precondition:** A form with two published versions (`VersionNumber == 2`), assigned to `Developer`.</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>**Input:** `GET api/form-assignments/{assignment.Id}` as `Developer`.</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Expectation:** The stamped `assignment.formVersion` in `DefinitionJson` is `2`.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td>324</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>83s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
