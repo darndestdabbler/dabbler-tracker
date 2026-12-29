@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CsvParser.Console/CsvParser.Console.csproj" />
+  <Project Path="CsvParser.Model/CsvParser.Model.csproj" />
+  <Project Path="CsvParser.Parser/CsvParser.Parser.csproj" />
+  <Project Path="CsvParser.Tests/CsvParser.Tests.csproj" />
+</Solution>
