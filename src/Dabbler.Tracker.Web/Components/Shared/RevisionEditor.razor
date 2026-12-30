@@ -1,0 +1,28 @@
+@* The fields to edit a specification and its acceptance criteria. *@
+<MudTextField @bind-Value="Edits.Specification" Label="Specification, in Markdown"
+              Sizing="InputSizing.Auto" Lines="6" Disabled="Disabled" InputId="@($"{IdPrefix}specification")" Class="mb-4" />
+<MudText Typo="Typo.h6" HtmlTag="@HeadingTag">Acceptance criteria</MudText>
+@for (var i = 0; i < Edits.Criteria.Count; i++)
+{
+    var criterion = Edits.Criteria[i];
+    <div @key="criterion" class="criterion-row">
+        <MudTextField @bind-Value="criterion.Text" Label="@($"Criterion {i + 1}")"
+                      Sizing="InputSizing.Auto" Lines="1" Disabled="Disabled" InputId="@($"{IdPrefix}criterion-{i + 1}")" />
+        <MudButton Size="Size.Small" Color="Color.Error" Disabled="Disabled"
+                   aria-label="@($"Remove criterion {i + 1}")"
+                   OnClick="@(() => Edits.Criteria.Remove(criterion))">Remove</MudButton>
+    </div>
+}
+<MudButton Variant="Variant.Outlined" Disabled="Disabled" Class="mt-2"
+           OnClick="@(() => Edits.Criteria.Add(new RevisionEdits.Criterion()))">Add a criterion</MudButton>
+
+@code {
+    [Parameter, EditorRequired] public RevisionEdits Edits { get; set; } = null!;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public string HeadingTag { get; set; } = "h2";
+
+    /// <summary>Keeps the fields' ids apart on a page with more than one editor.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "";
+}

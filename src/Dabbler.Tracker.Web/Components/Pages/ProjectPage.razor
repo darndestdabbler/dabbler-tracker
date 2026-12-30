@@ -1,0 +1,235 @@
+@page "/projects/{ProjectId:int}"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+
+<PageTitle>@(_project?.Name ?? "Project") — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="/projects">All projects</MudLink>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+@if (_project is not null)
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="my-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@_project.Name</MudText>
+        @if (_project.IsArchived)
+        {
+            <MudChip T="string" Size="Size.Small" data-testid="archived">Archived</MudChip>
+        }
+        <MudSpacer />
+        @if (IsPm)
+        {
+            <MudButton Href="@($"/projects/{ProjectId}/api-tokens")" Variant="Variant.Outlined"
+                       data-testid="api-tokens">API tokens</MudButton>
+        }
+        <MudButton Href="@($"/projects/{ProjectId}/baseline")" Variant="Variant.Outlined"
+                   data-testid="baseline">Baseline</MudButton>
+        <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Outlined" Color="Color.Primary"
+                   data-testid="new-item">New issue or requirement</MudButton>
+        <MudButton Href="@($"/projects/{ProjectId}/board")" Variant="Variant.Filled" Color="Color.Primary"
+                   data-testid="work-items">Work items</MudButton>
+    </MudStack>
+
+    @if (IsPm)
+    {
+        <MudPaper Class="pa-4 mb-4">
+            <form @onsubmit="RenameAsync" data-testid="rename">
+                <MudStack Row="true" AlignItems="AlignItems.Center">
+                    <MudTextField @bind-Value="_name" Label="Project name" MaxLength="200" Immediate="true"
+                                  InputId="project-name" />
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _name == _project.Name)">Rename</MudButton>
+                    @if (!_project.IsArchived)
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Warning" Disabled="_busy"
+                                   OnClick="ArchiveAsync">Archive</MudButton>
+                    }
+                </MudStack>
+            </form>
+        </MudPaper>
+    }
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Members</MudText>
+    @if (_project.DevelopersServeAsPm)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-2" data-testid="developers-serve-as-pm">
+            This project has no PM, so each developer serves as one, until someone here is made PM.
+        </MudAlert>
+    }
+    <MudSimpleTable Class="mb-4" data-testid="members">
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                @foreach (var role in Roles)
+                {
+                    <th scope="col">@role.Label()</th>
+                }
+                @if (IsPm)
+                {
+                    <th scope="col">Remove</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in _members)
+            {
+                @* A refused change draws the row again, so its boxes show the roles as they are. *@
+                <tr @key="(member.UserId, _refusals)">
+                    <td>@member.Name</td>
+                    <td>@member.Email</td>
+                    @foreach (var role in Roles)
+                    {
+                        <td>
+                            <MudCheckBox T="bool" Value="@member.Roles.Contains(role)"
+                                         ValueChanged="@(has => ChangeRoleAsync(member, role, has))"
+                                         Disabled="@(_busy || !IsPm)"
+                                         aria-label="@($"{member.Name}: {role.Label()}")" />
+                        </td>
+                    }
+                    @if (IsPm)
+                    {
+                        <td>
+                            <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Disabled="_busy"
+                                           OnClick="@(() => RemoveAsync(member))"
+                                           aria-label="@($"Remove {member.Name}")" />
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+
+    @if (IsPm)
+    {
+        <MudPaper Class="pa-4">
+            <MudText Typo="Typo.h6" HtmlTag="h2">Add a member</MudText>
+            <form @onsubmit="AddAsync" data-testid="add-member">
+                <MudTextField @bind-Value="_newEmail" Label="Email" InputType="InputType.Email" Immediate="true"
+                              InputId="new-member-email" HelperText="Someone in the project's organization" />
+                <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                    @foreach (var role in Roles)
+                    {
+                        <MudCheckBox T="bool" Label="@role.Label()" Value="@_newRoles.Contains(role)"
+                                     ValueChanged="@(has => { if (has) _newRoles.Add(role); else _newRoles.Remove(role); })" />
+                    }
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_newEmail) || _newRoles.Count == 0)">Add member</MudButton>
+                </MudStack>
+            </form>
+        </MudPaper>
+    }
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the project" />
+}
+
+@code {
+    private static readonly ProjectRole[] Roles = Enum.GetValues<ProjectRole>();
+
+    [Parameter] public int ProjectId { get; set; }
+
+    private ProjectDto? _project;
+    private List<ProjectMemberDto> _members = [];
+    private string? _error;
+    private bool _busy;
+    private int _refusals;
+
+    private string _name = "";
+    private string _newEmail = "";
+    private readonly HashSet<ProjectRole> _newRoles = [];
+
+    private bool IsPm => _project!.MyActingRoles.Contains(ProjectRole.PM);
+
+    private string ProjectUrl => $"{ApiRoutes.Projects}/{ProjectId}";
+
+    private string MembersUrl => $"{ProjectUrl}/members";
+
+    protected override Task OnParametersSetAsync() => RunAsync(() => Task.CompletedTask);
+
+    private Task RenameAsync() => RunAsync(() =>
+        Api.SendAsync(HttpMethod.Put, ProjectUrl, new ProjectNameRequest(_name)));
+
+    private async Task ArchiveAsync()
+    {
+        if (await ConfirmAsync(
+            "Archive this project?",
+            "It stays readable and moves to the end of the project list. This cannot be undone here.",
+            "Archive"))
+        {
+            await RunAsync(() => Api.SendAsync(HttpMethod.Post, $"{ProjectUrl}/archive"));
+        }
+    }
+
+    private async Task AddAsync()
+    {
+        if (await RunAsync(() => Api.SendAsync(
+            HttpMethod.Post, MembersUrl, new AddProjectMemberRequest(_newEmail, _newRoles.ToList()))))
+        {
+            _newEmail = "";
+            _newRoles.Clear();
+        }
+    }
+
+    private Task ChangeRoleAsync(ProjectMemberDto member, ProjectRole role, bool has) => RunAsync(() =>
+        Api.SendAsync(HttpMethod.Put, $"{MembersUrl}/{member.UserId}", new ChangeProjectRolesRequest(
+            has ? [.. member.Roles, role] : member.Roles.Where(other => other != role).ToList())));
+
+    private async Task RemoveAsync(ProjectMemberDto member)
+    {
+        if (await ConfirmAsync("Remove this member?", $"{member.Name} will no longer see this project.", "Remove"))
+        {
+            await RunAsync(() => Api.SendAsync(HttpMethod.Delete, $"{MembersUrl}/{member.UserId}"));
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string yes) =>
+        await Dialogs.ShowMessageBoxAsync(title, message, yesText: yes, cancelText: "Cancel") == true;
+
+    /// <summary>
+    /// Makes a change, then reads the project again, because the change may
+    /// have altered what the person may do. False when either was refused.
+    /// </summary>
+    private async Task<bool> RunAsync(Func<Task> change)
+    {
+        var changed = false;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await change();
+            changed = true;
+            var project = await Api.GetAsync<ProjectDto>(ProjectUrl);
+            _members = await Api.GetAsync<List<ProjectMemberDto>>(MembersUrl);
+            if (_project?.Name != project.Name)
+            {
+                _name = project.Name;
+            }
+
+            _project = project;
+            return true;
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+            _refusals++;
+            if (changed)
+            {
+                // What is on the page is out of date, as when a PM has just
+                // removed themselves.
+                _project = null;
+            }
+
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 015 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 015 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T10:53:30.365Z by dabbler-ai-router 3.47.0 at 4c3066b02002bbe128f8655ff0532cceca5b1010.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T05:41:25.215-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 15: Work items and revisions</h3>
+<ol><li>Register.</li><li>Add <code>WorkItem</code> (Requirement, Issue or Task; number per project, such as REQ-12 and ISS-40; <code>PriorityRank</code> ordered separately for requirements and issues; <code>Tags</code>, a set of short labels normalized to lower case and scoped to the item's project; <code>RowVersion</code>) and <code>WorkItemRevision</code> (saved revisions cannot be edited; acceptance criteria with stable ids) to Domain, map them, and add a migration. Tags belong to the item, not to a revision. Tests in <code>WorkItemTests.cs</code> and <code>WorkItemRevisionTests.cs</code>.</li><li>Add the Api's *create item* and *edit draft item* actions, a *set tags* action, and the item read endpoints, with tests in <code>WorkItemsControllerTests.cs</code>, including 409 on a stale <code>RowVersion</code>.</li><li>Port Markdown rendering from <code>D:\Projects\issue-tracking-with-ai</code> into Web, renamed to the <code>Dabbler.Tracker.*</code> namespace: <code>MarkdownService</code> (Markdig, with raw HTML disabled), <code>MarkdownRenderer.razor</code>, and <code>MarkdownViewerDialog.razor</code>, with long text cut short behind a &quot;View full&quot; dialog. Carry its tests over as <code>MarkdownServiceTests.cs</code>, including one proving raw HTML in the text is escaped, and add bUnit tests in <code>MarkdownRendererTests.cs</code>. Every later page that shows a specification or a comment renders it with this component.</li></ol>
+<h2>Work Plan</h2>
+<p>Add work items and their revisions, and the Markdown rendering that will show them. A WorkItem is a Requirement, an Issue or a Task with a number in its project (REQ-12, ISS-40), a priority rank counted separately for requirements and for issues, tags normalized to lower case, and a RowVersion that every change moves on. What it asks for is in WorkItemRevision, which nothing changes once saved: an edit saves the item's next revision, and an acceptance criterion that is kept keeps its id. Every member of a project can create and read items; a PM, a BA or the person who reported the item can edit it and set its tags, and a change made from a stale RowVersion is a 409. Nothing can approve an item yet, so every item is still a draft. Stages, history, queries and pages come in later sessions. Web gets MarkdownService, MarkdownRenderer and MarkdownViewerDialog from issue-tracking-with-ai: raw HTML is escaped, a link that could run a script is left without its address, and long text is cut short behind a View full dialog.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/59145a7223d941b93d5c7a102fcb61987024e787"><code>59145a7223d941b93d5c7a102fcb61987024e787</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Work item domain</td><td><p>Add WorkItem, WorkItemType, WorkItemRevision and AcceptanceCriterion to Domain. Creating an item makes its first revision; a task needs a requirement or an issue as its parent, and nothing else has one. Editing adds the next revision, and refuses a criterion id that the current revision does not hold. Tags are trimmed, lower-cased and kept once each. Tests in WorkItemTests.cs and WorkItemRevisionTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.WorkItem</code></td><td>yes</td></tr>
+<tr><td>Work item mapping</td><td><p>Map both entities in TrackerDbContext, limited to the active organization like the rest, with an item's number unique in its project and RowVersion as the concurrency token, and add the AddWorkItems migration. Extend TrackerDbFixture and TrackerDbContextTests to them, including a save from a stale copy. Name the new tables in the README.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Work items api</td><td><p>Add the request and response records to Shared, and WorkItemsController to the Api: create an item, edit a draft item, set its tags, list a project's items and read one with its current revision. Tests in WorkItemsControllerTests.cs, including who may do what, nothing leaking across projects or organizations, and 409 on a stale RowVersion.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemsControllerTests</code></td><td>yes</td></tr>
+<tr><td>Markdown service</td><td><p>Port MarkdownService from issue-tracking-with-ai into Web with Markdig, raw HTML disabled, and register it. Also drop the address of a link whose scheme is not http, https or mailto, which disabling HTML does not cover. Carry its tests over as MarkdownServiceTests.cs, with one proving that raw HTML is escaped.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~MarkdownServiceTests</code></td><td>yes</td></tr>
+<tr><td>Markdown renderer</td><td><p>Port MarkdownRenderer.razor and MarkdownViewerDialog.razor into Web's shared components with their styles. The renderer cuts long text short and shows all of it in the dialog behind a View full button. Correct App.razor's stylesheet link, which names css/app.css while the file is app.css, so that the styles load. bUnit tests in MarkdownRendererTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~MarkdownRendererTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[10:41:25]</span> <span class="muted">run-started</span> session=015 mode=pull</div>
+<div class="line"><span class="at">[10:41:25]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[10:42:58]</span> <span class="muted">run-resumed</span> session=015 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[10:42:58]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[10:42:58]</span> <span class="muted">plan-accepted</span> steps=[&quot;work-item-domain&quot;,&quot;work-item-mapping&quot;,&quot;work-items-api&quot;,&quot;markdown-service&quot;,&quot;markdown-renderer&quot;]</div>
+<div class="line"><span class="at">[10:42:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[10:42:59]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=work-item-domain</div>
+<div class="line"><span class="at">[10:44:07]</span> <span class="muted">run-resumed</span> session=015 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:44:07]</span> <span class="muted">answer-taken</span> seq=2 step=work-item-domain status=done notes=Added WorkItem, WorkItemRevision and AcceptanceCriterion with their tests; numbers count through a project's items of every type</div>
+<div class="line"><span class="at">[10:44:08]</span> <span class="muted">check-started</span> step=work-item-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItem&quot;]</div>
+<div class="line"><span class="at">[10:44:12]</span> <span class="muted">check-ended</span> step=work-item-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItem&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[10:44:12]</span> <span class="muted">report-accepted</span> seq=2 step=work-item-domain files=[] notes=Added WorkItem, WorkItemRevision and AcceptanceCriterion with their tests; numbers count through a project's items of every type</div>
+<div class="line"><span class="at">[10:44:12]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=work-item-mapping</div>
+<div class="line"><span class="at">[10:45:29]</span> <span class="muted">run-resumed</span> session=015 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:45:29]</span> <span class="muted">answer-taken</span> seq=3 step=work-item-mapping status=done notes=Mapped both entities and added the AddWorkItems migration, which was also applied to the compose stack's SQL Server</div>
+<div class="line"><span class="at">[10:45:29]</span> <span class="muted">check-started</span> step=work-item-mapping argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[10:45:35]</span> <span class="muted">check-ended</span> step=work-item-mapping argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[10:45:35]</span> <span class="muted">check-started</span> step=work-item-mapping argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[10:45:37]</span> <span class="muted">check-ended</span> step=work-item-mapping argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[10:45:38]</span> <span class="muted">report-accepted</span> seq=3 step=work-item-mapping files=[] notes=Mapped both entities and added the AddWorkItems migration, which was also applied to the compose stack's SQL Server</div>
+<div class="line"><span class="at">[10:45:38]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=work-items-api</div>
+<div class="line"><span class="at">[10:47:09]</span> <span class="muted">run-resumed</span> session=015 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:47:09]</span> <span class="muted">answer-taken</span> seq=4 step=work-items-api status=done notes=Added WorkItemsController and its contracts: any member creates and reads items; a PM, a BA or the reporter edits and tags them; a stale RowVersion is a 409</div>
+<div class="line"><span class="at">[10:47:09]</span> <span class="muted">check-started</span> step=work-items-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;]</div>
+<div class="line"><span class="at">[10:47:16]</span> <span class="muted">check-ended</span> step=work-items-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[10:47:17]</span> <span class="muted">report-accepted</span> seq=4 step=work-items-api files=[] notes=Added WorkItemsController and its contracts: any member creates and reads items; a PM, a BA or the reporter edits and tags them; a stale RowVersion is a 409</div>
+<div class="line"><span class="at">[10:47:17]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=markdown-service</div>
+<div class="line"><span class="at">[10:47:54]</span> <span class="muted">run-resumed</span> session=015 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:47:54]</span> <span class="muted">answer-taken</span> seq=5 step=markdown-service status=done notes=Ported MarkdownService with Markdig 1.6.0; raw HTML is escaped and a link with an unsafe scheme loses its address</div>
+<div class="line"><span class="at">[10:47:55]</span> <span class="muted">check-started</span> step=markdown-service argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~MarkdownServiceTests&quot;]</div>
+<div class="line"><span class="at">[10:47:59]</span> <span class="muted">check-ended</span> step=markdown-service argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~MarkdownServiceTests&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[10:47:59]</span> <span class="muted">report-accepted</span> seq=5 step=markdown-service files=[] notes=Ported MarkdownService with Markdig 1.6.0; raw HTML is escaped and a link with an unsafe scheme loses its address</div>
+<div class="line"><span class="at">[10:47:59]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=markdown-renderer</div>
+<div class="line"><span class="at">[10:50:09]</span> <span class="muted">run-resumed</span> session=015 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:50:09]</span> <span class="muted">answer-taken</span> seq=6 step=markdown-renderer status=done notes=Ported MarkdownRenderer and MarkdownViewerDialog, corrected the app.css link, and checked the item actions against SQL Server in the rebuilt stack, which is up for the e2e suite</div>
+<div class="line"><span class="at">[10:50:10]</span> <span class="muted">check-started</span> step=markdown-renderer argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~MarkdownRendererTests&quot;]</div>
+<div class="line"><span class="at">[10:50:14]</span> <span class="muted">check-ended</span> step=markdown-renderer argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~MarkdownRendererTests&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[10:50:14]</span> <span class="muted">report-accepted</span> seq=6 step=markdown-renderer files=[] notes=Ported MarkdownRenderer and MarkdownViewerDialog, corrected the app.css link, and checked the item actions against SQL Server in the rebuilt stack, which is up for the e2e suite</div>
+<div class="line"><span class="at">[10:50:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[10:50:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[10:50:15]</span> <span class="muted">job-started</span> name=verification pid=4072 log=.dabbler/runs/s15/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:52:51]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s15/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:52:51]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[10:52:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[10:52:52]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[10:52:52]</span> <span class="muted">job-started</span> name=run of record: tracker pid=46308 log=.dabbler/runs/s15/driver/jobs/run-of-record-tracker.log usual=0:07</div>
+<div class="line"><span class="at">[10:53:02]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s15/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[10:53:02]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[10:53:02]</span> <span class="muted">job-started</span> name=run of record: e2e pid=3788 log=.dabbler/runs/s15/driver/jobs/run-of-record-e2e.log usual=0:18</div>
+<div class="line"><span class="at">[10:53:21]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s15/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[10:53:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[10:53:22]</span> <span class="muted">committing</span> subject=Session 15: Work items and revisions</div>
+<div class="line"><span class="at">[10:53:22]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[10:53:24]</span> <span class="muted">landed</span> commit=59145a7223d941b93d5c7a102fcb61987024e787</div>
+<div class="line"><span class="at">[10:53:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[10:53:24]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[10:53:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[10:53:25]</span> <span class="muted">job-started</span> name=close pid=55596 log=.dabbler/runs/s15/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:53:30]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s15/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:53:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[10:53:30]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>27 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** Null element handling in JSON collection inputs (`src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs`, `src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs`): `[Required]` on `SetWorkItemTagsRequest.Tags` and `CreateWorkItemRequest.AcceptanceCriteria` / `EditWorkItemRequest.AcceptanceCriteria` checks that the collection itself is non-null, not its elements. A malformed JSON payload such as `{&quot;rowVersion&quot;: 1, &quot;tags&quot;: [null]}` or `{&quot;acceptanceCriteria&quot;: [null], ...}` will throw a `NullReferenceException` (HTTP 500) in `tag.Trim()` / `c.Id` rather than returning 400. Guarding or rejecting null entries avoids an unhandled 500 on malformed API input.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Encapsulation of `WorkItem.Tags` (`src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs`): `Tags` is exposed as `public List&lt;string&gt; Tags { get; private set; }`, allowing in-process callers to mutate the list directly (bypassing lower-case normalization, `MaxTagLength`, and `RowVersion++`), unlike `Revisions` and `AcceptanceCriteria` which return read-only views.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** Extra include when validating a task's parent (`src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs`): `Create` calls `FindAsync(projectId, parentNumber, ct)` (which includes `Revisions`) even though only `Id`, `Type`, and `ProjectId` of the parent are needed.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** Proposed test case — SQL Server migration/mapping boundary (`tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs`): all persistence tests run against SQLite in-memory, which skips `KeepHistory` (temporal table DDL) and SQL Server's `ToJson()` column mapping. Exercising `20261224110000_AddWorkItems` at least once against the real SQL Server database (e.g., via `dotnet ef database update` on the compose stack) confirms the temporal table, self-referencing `ParentItemId` FK, and JSON `AcceptanceCriteria` column apply cleanly together.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** Proposed test case — duplicate revision number and parent-delete constraints (`tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs`):</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>Precondition: `ProjectA` has an existing `WorkItem` with revision 1 and a child `Task` referencing it via `ParentItemId`.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>Input: attempt to delete the parent `WorkItem` in `TrackerDbContext` (and separately, verify `db.WorkItems.FindAsync(fixture.ItemB.Id)` returns `null` in `Find_WithAnotherOrganizationsId_ReturnsNull`).</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>Expectation: deleting the parent throws `DbUpdateException` (`DeleteBehavior.Restrict`), and cross-org `FindAsync` returns `null`.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit:** Proposed test case — `Guid.Empty` and previously removed criterion IDs (`tests/Dabbler.Tracker.Tests/Domain/WorkItemRevisionTests.cs`):</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>Precondition: an item created with criterion `A` in revision 1, then edited in revision 2 to remove `A`.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>Input: call `item.Edit` with `(Guid.Empty, &quot;Empty&quot;)` and separately with `(A.Id, &quot;Returned&quot;)`.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>Expectation: both edits return a non-null error (`&quot;does not hold&quot;`) and leave `CurrentRevisionNumber == 2`.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Nit:** Proposed test case — `SetTags` clearing tags and rejecting/handling null elements (`tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs`, `tests/Dabbler.Tracker.Tests/Api/WorkItemsControllerTests.cs`):</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>Precondition: an item with tags `[&quot;ui&quot;]` and `RowVersion == 2`.</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>Input: call `SetTags([])` (and in `WorkItemsControllerTests`, `PUT .../tags` with raw JSON `{&quot;rowVersion&quot;: 2, &quot;tags&quot;: [null]}`).</td><td>not answered</td></tr>
+<tr><td>15</td><td><strong>minor</strong></td><td>Expectation: `SetTags([])` empties `Tags` and advances `RowVersion` to `3`; raw JSON `[null]` returns 400 (today it throws `NullReferenceException` / 500).</td><td>not answered</td></tr>
+<tr><td>16</td><td><strong>minor</strong></td><td>**Nit:** Proposed test case — controller parent-type rules, integer enum rejection, and PM/BA `SetTags` authorization (`tests/Dabbler.Tracker.Tests/Api/WorkItemsControllerTests.cs`):</td><td>not answered</td></tr>
+<tr><td>17</td><td><strong>minor</strong></td><td>Precondition: `ProjectA` has `REQ-1` and child `TASK-2` reported by `Developer`.</td><td>not answered</td></tr>
+<tr><td>18</td><td><strong>minor</strong></td><td>Input:</td><td>not answered</td></tr>
+<tr><td>19</td><td><strong>minor</strong></td><td>`POST /api/projects/{id}/items` with `Type = Requirement, ParentNumber = 1` and with `Type = Task, ParentNumber = 2` (currently `Create_WithInvalidInput_Is400` only sends `ParentNumber = 99`, which stops before `WorkItem.Create`).</td><td>not answered</td></tr>
+<tr><td>20</td><td><strong>minor</strong></td><td>`POST /api/projects/{id}/items` with raw JSON `{&quot;type&quot;: 0, &quot;title&quot;: &quot;Numeric&quot;, &quot;summary&quot;: &quot;&quot;, &quot;specificationMarkdown&quot;: &quot;&quot;, &quot;acceptanceCriteria&quot;: []}` to pin `WorkItemTypeJsonConverter` (`allowIntegerValues: false`).</td><td>not answered</td></tr>
+<tr><td>21</td><td><strong>minor</strong></td><td>`PUT .../items/2/tags` as `Pm`, as `Ba`, and as `Developer` (reporter), plus `PUT .../items/2` as `Pm` (currently `AnItem_IsChanged_OnlyByAPmABaOrItsReporter` does not verify `Pm` changing another user's item or `Ba`/`Developer` calling `SetTags` successfully).</td><td>not answered</td></tr>
+<tr><td>22</td><td><strong>minor</strong></td><td>Expectation: (1) and (2) return 400 BadRequest; (3) returns 200 OK.</td><td>not answered</td></tr>
+<tr><td>23</td><td><strong>minor</strong></td><td>**Nit:** Proposed test case — `MarkdownRenderer` exact `MaxLength` boundary (`tests/Dabbler.Tracker.Tests/MarkdownRendererTests.cs`):</td><td>not answered</td></tr>
+<tr><td>24</td><td><strong>minor</strong></td><td>Precondition: `MarkdownRenderer` rendered with `MaxLength = 15`.</td><td>not answered</td></tr>
+<tr><td>25</td><td><strong>minor</strong></td><td>Input: `Content = &quot;123456789012345&quot;` (exact length 15).</td><td>not answered</td></tr>
+<tr><td>26</td><td><strong>minor</strong></td><td>Expectation: full text renders without `&quot;…&quot;` and `FindAll(&quot;button&quot;)` is empty (pins `&gt;` vs `&gt;=` in `IsLong`).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td>386</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>18s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
