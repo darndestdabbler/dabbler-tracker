@@ -93,6 +93,30 @@ public sealed class WorkItemTests
     public void ParseKey_OfAnythingElse_IsNull(string text) => Assert.Null(WorkItem.ParseKey(text));
 
     [Fact]
+    public void ReasonToKeep_IsNull_OnlyForADraft()
+    {
+        Assert.Null(Requirement().ReasonToKeep);
+        Assert.Null(Create(WorkItemType.Task, Requirement(), out _)!.ReasonToKeep);
+
+        var approved = Requirement();
+        approved.ApproveCurrentRevision(10, Now);
+        approved.Edit(new WorkItemContent("Export all", "", "", []), 10, Now);
+        Assert.Equal("REQ-12 was approved, so it is kept. Close it instead.", approved.ReasonToKeep);
+
+        var closed = Requirement();
+        closed.Transition(WorkItemStage.Closed, WorkItemResolution.WontDo, null, 10, Now);
+        Assert.Equal("REQ-12 is Closed, so it is kept.", closed.ReasonToKeep);
+
+        var clarified = Requirement();
+        clarified.Transition(WorkItemStage.Clarify, null, null, 10, Now);
+        Assert.StartsWith("REQ-12 is in Clarify", clarified.ReasonToKeep);
+
+        var started = Create(WorkItemType.Task, Requirement(), out _)!;
+        started.Transition(WorkItemStage.Develop, null, null, 10, Now);
+        Assert.Equal("TASK-12 is in Develop, and only a task in Backlog can be deleted.", started.ReasonToKeep);
+    }
+
+    [Fact]
     public void CorrelationIdOf_NamesTheProjectTheItemAndTheRevision()
     {
         var item = Requirement();

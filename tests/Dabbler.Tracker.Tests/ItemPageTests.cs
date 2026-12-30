@@ -7,6 +7,7 @@ using Dabbler.Tracker.Shared.WorkItems;
 using Dabbler.Tracker.Web.Components.Pages;
 using Dabbler.Tracker.Web.Data;
 using Dabbler.Tracker.Web.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -36,6 +37,9 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     private readonly FakeTrackerApi _api = new();
     private readonly List<AttachmentDto> _attachments = [];
     private readonly List<RefinementRoundDto> _rounds = [];
+
+    // What the person may do on the item: nothing, unless a test says otherwise.
+    private WorkItemActionsDto _actions = new(false, [], false, false, false, false, false);
 
     public ItemPageTests()
     {
@@ -398,6 +402,258 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void SomeoneWhoMayNotEdit_IsOfferedNeitherEditNorTags()
+    {
+        var page = RenderPage(Requirement);
+
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() is "Edit" or "Edit tags");
+    }
+
+    [Fact]
+    public async Task Edit_SavesTheNextRevision_WithTheIdsOfTheCriteriaThatStay()
+    {
+        _actions = _actions with { CanEdit = true };
+        var page = RenderPage(Requirement);
+        _api.Answer("PUT api/projects/7/items/12", Requirement);
+        await Button(page, "Edit").ClickAsync(new());
+        Assert.Empty(page.FindAll("[data-testid=criteria]"));
+
+        page.Find("#item-title").Input("Export all");
+        page.Find("#item-summary").Change("As a file");
+        page.Find("#item-specification").Change("As CSV");
+        page.Find("#item-criterion-1").Change("Opens in Calc");
+        await page.Find("[aria-label='Remove criterion 2']").ClickAsync(new());
+        await Button(page, "Add a criterion").ClickAsync(new());
+        page.Find("#item-criterion-2").Change("Has every row");
+        Answer(Requirement with { Title = "Export all" });
+        page.Find("[data-testid=item-editor]").Submit();
+
+        var kept = Requirement.CurrentRevision.AcceptanceCriteria[0].Id;
+        Assert.Equal(
+            "PUT api/projects/7/items/12 {\"rowVersion\":4,\"title\":\"Export all\",\"summary\":\"As a file\","
+                + "\"specificationMarkdown\":\"As CSV\",\"acceptanceCriteria\":["
+                + $"{{\"id\":\"{kept}\",\"text\":\"Opens in Calc\"}},{{\"id\":null,\"text\":\"Has every row\"}}]}}",
+            Assert.Single(Changes));
+        Assert.Empty(page.FindAll("[data-testid=item-editor]"));
+        Assert.Equal("REQ-12 Export all", page.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task AnEditTheApiRefuses_KeepsWhatWasWritten_AndTheCopyItWasMadeFrom()
+    {
+        _actions = _actions with { CanEdit = true };
+        var page = RenderPage(Requirement);
+        _api.Refuse("PUT api/projects/7/items/12", HttpStatusCode.Conflict, new { detail = "It was changed." });
+        await Button(page, "Edit").ClickAsync(new());
+        page.Find("#item-title").Input("Export all");
+
+        // A comment has the page read the item again, which someone changed meanwhile.
+        Answer(Requirement with { RowVersion = 9 });
+        page.Find("#comment").Input("Looks good");
+        page.Find("[data-testid=comment-form]").Submit();
+        page.Find("[data-testid=item-editor]").Submit();
+
+        Assert.Contains("\"rowVersion\":4,", Changes[^1]);
+        Assert.Equal("It was changed.", Text(page, "edit-error"));
+        Assert.Equal("Export all", page.Find("#item-title").GetAttribute("value"));
+
+        await Button(page, "Discard edits").ClickAsync(new());
+        Assert.Empty(page.FindAll("[data-testid=item-editor]"));
+    }
+
+    [Fact]
+    public async Task TheTags_AreSetTogether_AndARefusalKeepsWhatWasWritten()
+    {
+        _actions = _actions with { CanEdit = true };
+        var page = RenderPage(Requirement);
+        _api.Refuse("PUT api/projects/7/items/12/tags", HttpStatusCode.Conflict, new { detail = "It was changed." });
+        await Button(page, "Edit tags").ClickAsync(new());
+        Assert.Equal("ui, export", page.Find("#item-tags").GetAttribute("value"));
+
+        page.Find("#item-tags").Change("ui, , csv");
+        page.Find("[data-testid=tags-form]").Submit();
+        Assert.Equal("It was changed.", Text(page, "tags-error"));
+        Assert.Equal("ui, , csv", page.Find("#item-tags").GetAttribute("value"));
+
+        _api.Answer("PUT api/projects/7/items/12/tags", Requirement);
+        Answer(Requirement with { Tags = ["ui", "csv"] });
+        page.Find("[data-testid=tags-form]").Submit();
+
+        Assert.Equal("PUT api/projects/7/items/12/tags {\"rowVersion\":4,\"tags\":[\"ui\",\"csv\"]}", Changes[^1]);
+        Assert.Equal(["ui", "csv"], page.FindAll("[data-testid=tag]").Select(tag => tag.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void OnlyTheMovesTheApiAllows_AreShown()
+    {
+        Assert.Empty(RenderPage(Requirement).FindAll("[data-testid=moves]"));
+
+        _actions = new(true, [new(WorkItemStage.Develop, true), new(WorkItemStage.Closed, false)], true, false, true, false, false);
+        Assert.Equal(["Move to Develop", "Close", "Block", "Defer"], MoveButtons(RenderPage(Requirement)));
+
+        _actions = new(false, [], false, true, false, true, false);
+        Assert.Equal(["Unblock", "Resume"], MoveButtons(RenderPage(Requirement)));
+    }
+
+    [Fact]
+    public async Task AMoveWithoutAReason_IsMadeAtOnce_AndThenTheRoundsCanBeOpened()
+    {
+        _actions = _actions with { Moves = [new(WorkItemStage.Clarify, false)] };
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Backlog });
+        _api.Answer("POST api/projects/7/items/12/transition", Requirement);
+        _actions = _actions with { Moves = [] };
+        Answer(Requirement);
+
+        await Button(page, "Move to Clarify").ClickAsync(new());
+
+        Assert.Equal(
+            "POST api/projects/7/items/12/transition {\"rowVersion\":4,\"to\":\"Clarify\",\"resolution\":null,\"reason\":null}",
+            Assert.Single(Changes));
+        Assert.StartsWith("Requirement · Clarify", Text(page, "facts"));
+        Assert.Empty(page.FindAll("[data-testid=moves]"));
+        // The people to ask are there, though the page was opened in Backlog.
+        Assert.Equal(2, page.FindAll("[data-testid=request-clarification] input[type=checkbox]").Count);
+    }
+
+    [Fact]
+    public async Task AMoveThatNeedsAReason_AsksForIt_AndCanBeCalledOff()
+    {
+        _actions = _actions with { Moves = [new(WorkItemStage.Clarify, true)] };
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Develop });
+        _api.Answer("POST api/projects/7/items/12/transition", Requirement);
+
+        await Button(page, "Move to Clarify").ClickAsync(new());
+        Assert.True(Button(page, "Confirm").HasAttribute("disabled"));
+        await Button(page, "Cancel").ClickAsync(new());
+        Assert.Empty(page.FindAll("[data-testid=move-form]"));
+
+        await Button(page, "Move to Clarify").ClickAsync(new());
+        page.Find("#move-reason").Input("A gap");
+        page.Find("[data-testid=move-form]").Submit();
+
+        Assert.EndsWith("\"to\":\"Clarify\",\"resolution\":null,\"reason\":\"A gap\"}", Assert.Single(Changes));
+        Assert.Empty(page.FindAll("[data-testid=move-form]"));
+    }
+
+    [Fact]
+    public async Task AMoveThatAGateRefuses_SaysWhatTheGateWants_InTheApisWords()
+    {
+        _actions = _actions with { Moves = [new(WorkItemStage.Verify, false)] };
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Develop });
+        _api.Refuse(
+            "POST api/projects/7/items/12/transition", HttpStatusCode.Conflict,
+            new { detail = "No test deployment carries the item since it last went to Develop." });
+
+        await Button(page, "Move to Verify").ClickAsync(new());
+
+        Assert.Equal("No test deployment carries the item since it last went to Develop.", Text(page, "move-error"));
+        Assert.Equal(["Move to Verify"], MoveButtons(page));
+    }
+
+    [Fact]
+    public async Task Close_AsksForTheResolution_AndTakesAReason()
+    {
+        _actions = _actions with { Moves = [new(WorkItemStage.Closed, false)] };
+        var page = RenderPage(Requirement);
+        _api.Answer("POST api/projects/7/items/12/transition", Requirement);
+        await Button(page, "Close").ClickAsync(new());
+        page.Find("#move-reason").Input("Too costly");
+        Assert.True(Button(page, "Confirm").HasAttribute("disabled"));
+
+        var resolution = page.FindComponent<MudSelect<WorkItemResolution?>>();
+        await page.InvokeAsync(() => resolution.Instance.ValueChanged.InvokeAsync(WorkItemResolution.WontDo));
+        page.Find("[data-testid=move-form]").Submit();
+
+        Assert.Equal(
+            "POST api/projects/7/items/12/transition "
+                + "{\"rowVersion\":4,\"to\":\"Closed\",\"resolution\":\"WontDo\",\"reason\":\"Too costly\"}",
+            Assert.Single(Changes));
+    }
+
+    [Theory]
+    [InlineData("Block", "block", true)]
+    [InlineData("Defer", "defer", true)]
+    [InlineData("Unblock", "unblock", false)]
+    [InlineData("Resume", "resume", false)]
+    public async Task AFlag_IsSetWithAReason_AndLiftedWithOrWithoutOne(string button, string action, bool needsReason)
+    {
+        _actions = new(false, [], button == "Block", button == "Unblock", button == "Defer", button == "Resume", false);
+        var page = RenderPage(Requirement);
+        _api.Answer($"POST api/projects/7/items/12/{action}", Requirement);
+
+        await Button(page, button).ClickAsync(new());
+        Assert.Equal(needsReason, Button(page, "Confirm").HasAttribute("disabled"));
+        if (needsReason)
+        {
+            page.Find("#move-reason").Input("No key");
+        }
+        page.Find("[data-testid=move-form]").Submit();
+
+        Assert.Equal(
+            $"POST api/projects/7/items/12/{action} {{\"rowVersion\":4,\"reason\":{(needsReason ? "\"No key\"" : "null")}}}",
+            Assert.Single(Changes));
+    }
+
+    [Fact]
+    public async Task WhileTheItemIsEdited_ItIsNotMoved()
+    {
+        _actions = _actions with { CanEdit = true, CanBlock = true };
+        var page = RenderPage(Requirement);
+
+        await Button(page, "Edit").ClickAsync(new());
+        Assert.Empty(page.FindAll("[data-testid=moves]"));
+        await Button(page, "Discard edits").ClickAsync(new());
+        Assert.Equal(["Block"], MoveButtons(page));
+    }
+
+    [Fact]
+    public void AnItemThePersonMayNotDelete_HasNoDeleteButton()
+    {
+        _actions = _actions with { CanEdit = true };
+
+        Assert.DoesNotContain(RenderPage(Requirement).FindAll("button"), button => button.TextContent.Trim() == "Delete");
+    }
+
+    [Theory]
+    [InlineData("Delete", true)]
+    [InlineData("Cancel", false)]
+    public async Task ADraft_IsDeleted_OnlyOnceConfirmed_AndThenTheBoardIsShown(string answer, bool deletes)
+    {
+        _api.Answer("DELETE api/projects/7/items/12", status: HttpStatusCode.NoContent);
+
+        await DeleteAsync(answer);
+
+        Assert.Equal(deletes ? ["DELETE api/projects/7/items/12?rowVersion=4"] : [], Changes);
+        Assert.Equal(
+            deletes,
+            Services.GetRequiredService<NavigationManager>().Uri.EndsWith("/projects/7/board"));
+    }
+
+    [Fact]
+    public async Task ADeletionTheApiRefuses_SaysWhy_AndStaysOnTheItem()
+    {
+        _api.Refuse("DELETE api/projects/7/items/12", HttpStatusCode.Conflict, new { detail = "REQ-12 has tasks, so it is kept." });
+
+        var page = await DeleteAsync("Delete");
+
+        Assert.Equal("REQ-12 has tasks, so it is kept.", Text(page, "delete-error"));
+        Assert.DoesNotContain("board", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    /// <summary>Chooses Delete on a draft's page, and then the answer in the dialog.</summary>
+    private async Task<IRenderedComponent<ItemPage>> DeleteAsync(string answer)
+    {
+        _actions = _actions with { CanDelete = true };
+        var dialogs = Render<MudDialogProvider>();
+        var page = RenderPage(Requirement with { Stage = WorkItemStage.Backlog });
+        var deleting = Button(page, "Delete").ClickAsync(new());
+        dialogs.WaitForElement(".mud-dialog");
+        await Button(dialogs, answer).ClickAsync(new());
+        await deleting;
+        return page;
+    }
+
+    [Fact]
     public void WithoutRounds_OutsideClarify_ThereIsNoPanel() => Assert.Empty(
         RenderPage(Requirement with { Stage = WorkItemStage.Backlog }).FindAll("[data-testid=rounds-panel]"));
 
@@ -613,6 +869,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     private void Answer(WorkItemDto item, params TimelineEntryDto[] timeline)
     {
         _api.Answer($"GET api/projects/7/items/{item.Number}", item);
+        _api.Answer($"GET api/projects/7/items/{item.Number}/actions", _actions);
         _api.Answer($"GET api/projects/7/items/{item.Number}/timeline", timeline);
         _api.Answer($"GET api/projects/7/items/{item.Number}/links", new List<ItemLinkDto>());
         _api.Answer($"GET api/projects/7/items/{item.Number}/attachments", _attachments);
@@ -631,6 +888,9 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         page.FindAll("[data-testid=timeline] > li").Select(entry => string.Join('|',
             new[] { "kind", "who", "when", "about", "text" }
                 .Select(part => entry.QuerySelector($"[data-testid={part}]")?.TextContent.Trim())));
+
+    private static IEnumerable<string> MoveButtons(IRenderedComponent<ItemPage> page) =>
+        page.FindAll("[data-testid=moves] button").Select(button => button.TextContent.Trim());
 
     private static IElement Button<T>(IRenderedComponent<T> component, string text) where T : Microsoft.AspNetCore.Components.IComponent =>
         component.FindAll("button").First(button => button.TextContent.Trim() == text);

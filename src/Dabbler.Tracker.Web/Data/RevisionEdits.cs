@@ -9,6 +9,13 @@ public sealed class RevisionEdits
 
     public List<Criterion> Criteria { get; init; } = [];
 
+    /// <summary>What the revision says, to edit.</summary>
+    public static RevisionEdits Of(WorkItemRevisionDto revision) => new()
+    {
+        Specification = revision.SpecificationMarkdown,
+        Criteria = revision.AcceptanceCriteria.Select(c => new Criterion { Id = c.Id, Text = c.Text }).ToList()
+    };
+
     public List<AcceptanceCriterionInput> CriteriaToSave() =>
         Criteria.Select(c => new AcceptanceCriterionInput(c.Id, c.Text)).ToList();
 

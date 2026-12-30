@@ -117,6 +117,18 @@ public class WorkItem
     public IReadOnlyList<WorkItemEvent> Events => _events.AsReadOnly();
 
     /// <summary>
+    /// Why the item can no longer be deleted; null while it is a draft, which
+    /// is in Backlog and was never approved.
+    /// </summary>
+    public string? ReasonToKeep =>
+        Type == WorkItemType.Task
+            ? Stage == WorkItemStage.Backlog ? null : $"{Key} is in {Stage}, and only a task in Backlog can be deleted."
+        : Pipeline.IsFinal(Stage) ? $"{Key} is {Stage}, so it is kept."
+        : Stage != WorkItemStage.Backlog ? $"{Key} is in {Stage}, and only an item in Backlog can be deleted. Close it instead."
+        : ApprovedRevisionNumber is not null ? $"{Key} was approved, so it is kept. Close it instead."
+        : null;
+
+    /// <summary>
     /// Why nobody can confirm, correct or reject what the item says the
     /// application does; null when a PM or BA can.
     /// </summary>

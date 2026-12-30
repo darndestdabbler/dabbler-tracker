@@ -154,6 +154,26 @@ When someone calls to say that they meant to answer differently, a PM of the pro
 
 On the Api it is `POST api/projects/{projectId}/assignments/{assignmentId}/corrections` with `{"data": <the whole filled-in form>, "reason": "They called", "lastCorrectionNumber": null}`. `lastCorrectionNumber` is that of the correction that the data was made from, as `GET` on the assignment gives it, or null for the first: a correction made from older answers is refused.
 
+## Changing an item on its page
+
+The page of an item offers what the person who looks at it may do, and nothing else:
+
+| On the page | Who | What it does |
+|-------------|-----|--------------|
+| **Edit** | a PM, a BA or the person who reported the item | saves the title, the summary, the specification and the acceptance criteria as the item's next revision, which needs an approval of its own |
+| **Add tags**, **Edit tags** | the same | sets all of the item's tags; they are not part of a revision |
+| **Move to** a stage | a PM or a BA, and a developer too, except out of Backlog; a developer also starts a task | moves the item. Going back, and skipping Clarify, ask for a reason |
+| **Close** | a PM or a BA | closes a requirement or an issue for good, with a resolution; a task has no such move |
+| **Block**, **Unblock** | a PM, a BA or a developer | says what the item is stuck on, in the stage it is in |
+| **Defer**, **Resume** | a PM or a BA | parks the item: it keeps its stage, and cannot be moved until it is resumed |
+| **Delete** | a PM or the person who reported the item | deletes a draft, after asking once more |
+
+A stage is offered even when its gate still wants something. The move is then refused, and the page says what is missing.
+
+**Only a draft can be deleted:** a requirement or an issue that is in Backlog and was never approved, or a task in Backlog. Its comments, files and links go with it. A draft is kept all the same while it has tasks, when a deployment carries it, and when a published form shows one of its files. Any other requirement or issue is closed instead, so that its history stays. When the project's newest item is deleted, the next new item gets its number.
+
+`GET api/projects/{projectId}/items/{number}/actions` says what the caller may do on the item, and `DELETE api/projects/{projectId}/items/{number}?rowVersion=3` deletes a draft.
+
 ## Business database migrations
 
 Tracker's own tables (projects, members, API tokens, forms, form links, form responses with their corrections, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
@@ -587,6 +607,8 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 `RendererBridgeTests` and `ValidationParityTests` need only step 3: they run the pinned renderer with files from disk, with no app or Mailpit running. To run one alone, add `--filter` and its name.
 
 `MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
+
+`ItemPageTests` takes an issue from Backlog to Closed on its page, and leaves a project named "Item page" and the time behind on each run.
 
 `AssignmentPageTests` opens a long form in a window of 1280 by 720 and checks that only the form scrolls. It uses the Api in the same way, and leaves projects named "Long form", "Queue" and "Correction" and the time behind on each run.
 

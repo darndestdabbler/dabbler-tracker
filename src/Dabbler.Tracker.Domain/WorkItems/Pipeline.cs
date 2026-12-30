@@ -48,6 +48,19 @@ public static class Pipeline
             : [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
 
     /// <summary>
+    /// The stages the item can be moved to from where it is, whatever their
+    /// gates still want. A deferred item is resumed first.
+    /// </summary>
+    public static IEnumerable<WorkItemStage> MovesOf(WorkItem item) =>
+        item.DeferredReason is null
+            ? Enum.GetValues<WorkItemStage>().Where(to => Exists(item.Type, (item.Stage, to)))
+            : [];
+
+    /// <summary>Whether the move is made only with a reason: going back, or skipping Clarify.</summary>
+    public static bool NeedsReason(WorkItemType type, WorkItemStage from, WorkItemStage to) =>
+        type != WorkItemType.Task && (BackwardMoves.Contains((from, to)) || (from, to) == FastTrack);
+
+    /// <summary>
     /// Why the item cannot make this move, or null when it can. A move to
     /// Develop needs the item's revisions loaded, and one to Verify, Deploy or
     /// Done its history too.

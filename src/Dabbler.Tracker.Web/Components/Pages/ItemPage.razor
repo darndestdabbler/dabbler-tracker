@@ -2,6 +2,8 @@
 @page "/projects/{ProjectId:int}/items/{Number:int}"
 @attribute [DabblerPageAuthorize("/projects")]
 @inject TrackerApiClient Api
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
 
 <PageTitle>@(_item is null ? "Work item" : $"{_item.Key} {_item.Title}") — Dabbler.Tracker</PageTitle>
 
@@ -24,12 +26,8 @@ else
         <MudLink Href="@($"/projects/{ProjectId}/items/{parent}")" data-testid="parent">Part of item @parent</MudLink>
     }
 
-    <div class="my-2">
-        @foreach (var tag in _item.Tags)
-        {
-            <MudChip @key="tag" T="string" Size="Size.Small" Variant="Variant.Outlined" data-testid="tag">@tag</MudChip>
-        }
-    </div>
+    <ItemTags @key="@($"tags-{Number}")" ProjectId="ProjectId" Item="_item" CanEdit="@(_actions.CanEdit && !_isEditing)"
+              OnSaved="LoadAsync" />
 
     @if (_item.BlockedReason is not null)
     {
@@ -41,14 +39,35 @@ else
     }
 
     <MudPaper Class="pa-4 mb-4">
-        <ItemContent Item="_item" />
+        @if (_isEditing)
+        {
+            <ItemEditor ProjectId="ProjectId" Item="_item" OnSaved="EditedAsync" OnCancelled="@(() => _isEditing = false)" />
+        }
+        else
+        {
+            <ItemContent Item="_item" />
 
-        <MudText Typo="Typo.caption" Class="d-block mt-4" data-testid="revision">
-            Revision @_item.CurrentRevision.RevisionNumber, @Format(_item.CurrentRevision.CreatedAtUtc)
-        </MudText>
+            <MudText Typo="Typo.caption" Class="d-block mt-4" data-testid="revision">
+                Revision @_item.CurrentRevision.RevisionNumber, @Format(_item.CurrentRevision.CreatedAtUtc)
+            </MudText>
+            @if (_deleteError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="delete-error">@_deleteError</MudAlert>
+            }
+            <div class="timeline-head mt-2">
+                @if (_actions.CanEdit)
+                {
+                    <MudButton Variant="Variant.Outlined" Disabled="_deleting" OnClick="@(() => _isEditing = true)">Edit</MudButton>
+                }
+                @if (_actions.CanDelete)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="_deleting" OnClick="DeleteAsync">Delete</MudButton>
+                }
+            </div>
+        }
     </MudPaper>
 
-    @if (_canApprove)
+    @if (_canApprove && !_isEditing)
     {
         <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Approval</MudText>
         <MudPaper Class="pa-4 mb-4" data-testid="approval">
@@ -73,6 +92,11 @@ else
         </MudPaper>
     }
 
+    @if (!_isEditing)
+    {
+        <ItemMoves @key="@($"moves-{Number}")" ProjectId="ProjectId" Item="_item" Actions="_actions" OnMoved="LoadAsync" />
+    }
+
     @if (_attachments.Count > 0)
     {
         <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Attachments</MudText>
@@ -83,7 +107,8 @@ else
 
     @* The key gives another item its own links and forms, without what was written for this one. *@
     <div @key="Number">
-        <RefinementRounds ProjectId="ProjectId" Number="Number" InClarify="@(_item.Stage == WorkItemStage.Clarify)" />
+        @* Another stage asks for other things of it, so it starts again. *@
+        <RefinementRounds @key="_item.Stage" ProjectId="ProjectId" Number="Number" InClarify="@(_item.Stage == WorkItemStage.Clarify)" />
 
         <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Links</MudText>
         <ItemLinks ProjectId="ProjectId" Number="Number" />
@@ -103,6 +128,16 @@ else
     private List<AttachmentDto> _attachments = [];
     private string? _error;
 
+    // What the person may do on the item, as the Api says.
+    private WorkItemActionsDto _actions = null!;
+
+    // While the item is edited, nothing else on the page changes it.
+    private bool _isEditing;
+    private int _number;
+
+    private bool _deleting;
+    private string? _deleteError;
+
     // Whether the item can be approved here, once it has a criterion, and the person may do that.
     private bool _canApprove;
     private bool _approving;
@@ -111,7 +146,15 @@ else
     private string Url => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
 
     // Not once only: the link to a task's parent stays on this page.
-    protected override Task OnParametersSetAsync() => LoadAsync();
+    protected override Task OnParametersSetAsync()
+    {
+        if (_number != Number)
+        {
+            (_number, _isEditing) = (Number, false);
+        }
+
+        return LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -120,14 +163,49 @@ else
             var item = await Api.GetAsync<WorkItemDto>(Url);
             _timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{Url}/timeline");
             _attachments = await Api.GetAsync<List<AttachmentDto>>($"{Url}/attachments");
+            _actions = await Api.GetAsync<WorkItemActionsDto>($"{Url}/actions");
             _canApprove = item.Stage == WorkItemStage.Backlog && item.Type != WorkItemType.Task
                 && (await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}"))
                     .MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
-            (_item, _error, _approvalError) = (item, null, null);
+            (_item, _error, _approvalError, _deleteError) = (item, null, null, null);
         }
         catch (TrackerApiException ex)
         {
             _error = ex.Message;
+        }
+    }
+
+    private async Task EditedAsync()
+    {
+        await LoadAsync();
+        _isEditing = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        var item = _item!;
+        if (await Dialogs.ShowMessageBoxAsync(
+            $"Delete {item.Key}?",
+            "Its comments, its files and its links are deleted with it. This cannot be undone.",
+            yesText: "Delete",
+            cancelText: "Cancel") != true)
+        {
+            return;
+        }
+
+        _deleting = true;
+        try
+        {
+            await Api.SendAsync(HttpMethod.Delete, $"{Url}?rowVersion={item.RowVersion}");
+            Navigation.NavigateTo($"/projects/{ProjectId}/board");
+        }
+        catch (TrackerApiException ex)
+        {
+            _deleteError = ex.Message;
+        }
+        finally
+        {
+            _deleting = false;
         }
     }
 
@@ -152,7 +230,7 @@ else
     private static IEnumerable<string> Facts(WorkItemDto item)
     {
         yield return item.Type.ToString();
-        yield return item.Resolution is { } resolution ? $"{item.Stage}: {Label(resolution)}" : item.Stage.ToString();
+        yield return item.Resolution is { } resolution ? $"{item.Stage}: {resolution.Label().ToLowerInvariant()}" : item.Stage.ToString();
         if (item.PriorityRank is { } rank)
         {
             yield return $"Priority {rank}";
@@ -162,14 +240,6 @@ else
             yield return origin;
         }
     }
-
-    private static string Label(WorkItemResolution resolution) => resolution switch
-    {
-        WorkItemResolution.WontDo => "won't do",
-        WorkItemResolution.CannotReproduce => "cannot reproduce",
-        WorkItemResolution.NotIntended => "not intended",
-        _ => resolution.ToString().ToLowerInvariant()
-    };
 
     private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
 }

@@ -389,6 +389,7 @@ public sealed class WorkItemTransitionsTests : IDisposable
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.NotFound, response.StatusCode));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Url(item, "timeline"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Url(item, "actions"))).StatusCode);
         Assert.Single(await EventsAsync(pm, item));
     }
 
@@ -414,6 +415,48 @@ public sealed class WorkItemTransitionsTests : IDisposable
         item = await ReadAsync(await FlagAsync(ba, item, "defer", "Later"));
         item = await ReadAsync(await UnflagAsync(ba, item, "resume"));
         await ReadAsync(await MoveAsync(ba, item, WorkItemStage.Clarify));
+    }
+
+    [Fact]
+    public async Task Actions_AreWhatTheCallersRolesAllow_OnTheItemAsItIs()
+    {
+        AddMember(TrackerApiFactory.NotOnTheProject, ProjectRole.EndUser);
+        using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        using var reporter = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        var item = await CreateAsync(reporter);
+
+        await AssertActionsAsync(pm, "edit block defer | Clarify, Develop with a reason, Closed");
+        await AssertActionsAsync(developer, "block |");
+        await AssertActionsAsync(reporter, "edit |");
+
+        item = await ReadAsync(await MoveAsync(pm, item, WorkItemStage.Clarify));
+        await AssertActionsAsync(developer, "block | Develop");
+
+        item = await ReadAsync(await FlagAsync(pm, item, "block", "No key"));
+        item = await ReadAsync(await FlagAsync(pm, item, "defer", "Next year"));
+        await AssertActionsAsync(pm, "edit unblock resume |");
+        await AssertActionsAsync(developer, "unblock |");
+
+        item = await ReadAsync(await UnflagAsync(pm, item, "unblock"));
+        item = await ReadAsync(await UnflagAsync(pm, item, "resume"));
+        await ReadAsync(await pm.PostAsJsonAsync(Url(item, "transition"), new TransitionWorkItemRequest(
+            item.RowVersion, WorkItemStage.Closed, WorkItemResolution.WontDo, null)));
+        await AssertActionsAsync(pm, "edit |");
+
+        async Task AssertActionsAsync(HttpClient client, string expected)
+        {
+            var actions = (await client.GetFromJsonAsync<WorkItemActionsDto>(Url(item, "actions")))!;
+            (bool Can, string Name)[] flags =
+            [
+                (actions.CanEdit, "edit"), (actions.CanBlock, "block"), (actions.CanUnblock, "unblock"),
+                (actions.CanDefer, "defer"), (actions.CanResume, "resume")
+            ];
+            var moves = actions.Moves.Select(move => move.To + (move.NeedsReason ? " with a reason" : ""));
+            Assert.Equal(
+                expected,
+                $"{string.Join(' ', flags.Where(f => f.Can).Select(f => f.Name))} | {string.Join(", ", moves)}".TrimEnd());
+        }
     }
 
     [Fact]

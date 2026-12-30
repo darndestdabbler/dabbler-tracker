@@ -92,6 +92,21 @@ public record WorkItemDto(
     IReadOnlyList<RequirementEvidenceDto>? Evidence = null,
     bool IsApproved = false);
 
+/// <summary>
+/// What the person who asks may do on an item now. Moves are the stages they
+/// may send it to; a gate can still refuse one, and says what it wants.
+/// </summary>
+public record WorkItemActionsDto(
+    bool CanEdit,
+    IReadOnlyList<WorkItemMoveDto> Moves,
+    bool CanBlock,
+    bool CanUnblock,
+    bool CanDefer,
+    bool CanResume,
+    bool CanDelete);
+
+public record WorkItemMoveDto(WorkItemStage To, bool NeedsReason);
+
 /// <summary>A file that an inferred requirement was read from, by its path in the application's repository, and what is there.</summary>
 public record RequirementEvidenceDto(string SourcePath, string Note);
 

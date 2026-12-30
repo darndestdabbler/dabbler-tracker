@@ -83,14 +83,8 @@
 
     private void StartEdit()
     {
-        var revision = Item.CurrentRevision;
-        (_title, _summary, _error) = (Item.Title, revision.Summary, null);
-        _edits = new RevisionEdits
-        {
-            Specification = revision.SpecificationMarkdown,
-            Criteria = revision.AcceptanceCriteria
-                .Select(c => new RevisionEdits.Criterion { Id = c.Id, Text = c.Text }).ToList()
-        };
+        (_title, _summary, _error) = (Item.Title, Item.CurrentRevision.Summary, null);
+        _edits = RevisionEdits.Of(Item.CurrentRevision);
     }
 
     private Task ConfirmAsync() =>

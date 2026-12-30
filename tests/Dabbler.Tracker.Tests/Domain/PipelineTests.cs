@@ -34,6 +34,39 @@ public sealed class PipelineTests
         Assert.Equal([(Backlog, Develop), (Develop, Done)], AllowedMoves(WorkItemType.Task));
 
     [Theory]
+    [InlineData(WorkItemType.Issue, Backlog, new[] { Clarify, Develop, Closed })]
+    [InlineData(WorkItemType.Issue, Verify, new[] { Clarify, Develop, Deploy, Closed })]
+    [InlineData(WorkItemType.Issue, Closed, new WorkItemStage[0])]
+    [InlineData(WorkItemType.Task, Backlog, new[] { Develop })]
+    public void MovesOf_AreTheStagesTheItemCanGoTo_WhateverTheGatesWant(
+        WorkItemType type, WorkItemStage from, WorkItemStage[] expected) =>
+        Assert.Equal(expected, Pipeline.MovesOf(ItemIn(from, type)));
+
+    [Fact]
+    public void MovesOf_ADeferredItem_AreNone_UntilItIsResumed()
+    {
+        var item = Item(WorkItemType.Issue);
+        item.Defer("Next year", 10, Now);
+        Assert.Empty(Pipeline.MovesOf(item));
+
+        item.Resume(null, 10, Now);
+        Assert.NotEmpty(Pipeline.MovesOf(item));
+    }
+
+    [Fact]
+    public void NeedsReason_ForABackwardMove_AndTheFastTrack_ButNotForATask()
+    {
+        var stages = Enum.GetValues<WorkItemStage>();
+        Assert.Equal(
+            [(Backlog, Develop), (Develop, Clarify), (Verify, Clarify), (Verify, Develop)],
+            from start in stages
+            from to in stages
+            where Pipeline.NeedsReason(WorkItemType.Issue, start, to)
+            select (start, to));
+        Assert.False(Pipeline.NeedsReason(WorkItemType.Task, Backlog, Develop));
+    }
+
+    [Theory]
     [InlineData(Develop, Clarify)]
     [InlineData(Verify, Clarify)]
     [InlineData(Verify, Develop)]

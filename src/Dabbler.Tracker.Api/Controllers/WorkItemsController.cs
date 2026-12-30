@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Dabbler.Api.Querying;
+using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
@@ -22,11 +25,11 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// <summary>
 /// The requirements, issues and tasks of one project. Every member sees and
 /// creates them; a PM, a BA or the person who reported an item edits it, and
-/// the pipeline says who moves it.
+/// the pipeline says who moves it. A PM or that person deletes a draft.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items")]
-public class WorkItemsController(TrackerDbContext db) : ControllerBase
+public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, WalkthroughMedia media) : ControllerBase
 {
     private static readonly ProjectRole[] PmOrBa = [ProjectRole.PM, ProjectRole.BA];
 
@@ -131,6 +134,34 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         }
 
         return await ToDtoAsync(item, ct);
+    }
+
+    /// <summary>What the caller may do on the item now, for a page to offer nothing else.</summary>
+    [HttpGet("{number:int}/actions")]
+    public async Task<ActionResult<WorkItemActionsDto>> Actions(int projectId, int number, CancellationToken ct)
+    {
+        var roles = await db.FindActingRolesAsync(projectId, User, ct);
+        if (roles is null || await FindAsync(projectId, number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var isOpen = !Pipeline.IsFinal(item.Stage);
+        var mayBlock = roles.Intersect(PmBaOrDeveloper).Any();
+        var mayDefer = roles.Intersect(PmOrBa).Any();
+        return new WorkItemActionsDto(
+            IsEditor(item, roles),
+            Pipeline.MovesOf(item)
+                .Where(to => roles.Intersect(Pipeline.RolesFor(item.Type, item.Stage, to)).Any())
+                .Select(to => new WorkItemMoveDto(
+                    ToShared(to)!.Value, Pipeline.NeedsReason(item.Type, item.Stage, to)))
+                .ToList(),
+            CanBlock: mayBlock && isOpen && item.BlockedReason is null,
+            CanUnblock: mayBlock && item.BlockedReason is not null,
+            CanDefer: mayDefer && isOpen && item.DeferredReason is null,
+            CanResume: mayDefer && item.DeferredReason is not null,
+            CanDelete: MayDelete(item, roles)
+                && await FindReasonToKeepAsync(item, await FindAttachmentsAsync(item, ct), ct) is null);
     }
 
     /// <summary>Creates an item with its first revision, last in the order of priority.</summary>
@@ -306,6 +337,56 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
             (item, roles) => RefuseUnless(roles, PmOrBa)
                 ?? NotNow(item.Resume(request.Reason, User.UserId(), DateTime.UtcNow)),
             ct);
+
+    /// <summary>
+    /// Deletes a draft with its comments, its files and its links. An item that
+    /// something else is about is kept, as is one that is no draft any more.
+    /// </summary>
+    [HttpDelete("{number:int}")]
+    public async Task<ActionResult> Delete(int projectId, int number, int rowVersion, CancellationToken ct)
+    {
+        var roles = await db.FindActingRolesAsync(projectId, User, ct);
+        if (roles is null || await FindAsync(projectId, number, ct) is not { } item)
+        {
+            return NotFound();
+        }
+
+        if (!MayDelete(item, roles))
+        {
+            return Problem(
+                "Only a PM of the project, or the person who reported the item, can delete it.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        if (item.RowVersion != rowVersion)
+        {
+            return ChangedElsewhere();
+        }
+
+        var attachments = await FindAttachmentsAsync(item, ct);
+        if (NotNow(await FindReasonToKeepAsync(item, attachments, ct)) is { } refusal)
+        {
+            return refusal;
+        }
+
+        db.RemoveRange(attachments);
+        db.RemoveRange(await db.Comments.Where(c => c.WorkItemId == item.Id).ToListAsync(ct));
+        db.RemoveRange(await db.ItemLinks
+            .Where(l => l.SourceItemId == item.Id || l.TargetItemId == item.Id).ToListAsync(ct));
+        db.Remove(item);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // The item changed, or something was added to it, between the reads above and this save.
+            return ChangedElsewhere();
+        }
+
+        attachments.ForEach(attachment => store.Delete(attachment.StoragePath));
+        return NoContent();
+    }
 
     /// <summary>Verifies an inferred requirement as it is.</summary>
     [HttpPost("{number:int}/confirm")]
@@ -488,8 +569,33 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         db.WorkItems.Include(i => i.Revisions)
             .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
 
+    private bool IsEditor(WorkItem item, IReadOnlyList<ProjectRole> roles) =>
+        item.ReporterUserId == User.UserId() || roles.Intersect(PmOrBa).Any();
+
+    /// <summary>The files of the item and of its comments.</summary>
+    private Task<List<Attachment>> FindAttachmentsAsync(WorkItem item, CancellationToken ct) =>
+        db.Attachments
+            .Where(a => a.WorkItemId == item.Id
+                || db.Comments.Any(c => c.Id == a.CommentId && c.WorkItemId == item.Id))
+            .ToListAsync(ct);
+
+    /// <summary>Why the item cannot be deleted: it is no draft, or something else is about it. Null when it can.</summary>
+    private async Task<string?> FindReasonToKeepAsync(
+        WorkItem item, List<Attachment> attachments, CancellationToken ct) =>
+        item.ReasonToKeep
+            ?? (await db.WorkItems.AnyAsync(i => i.ParentItemId == item.Id, ct)
+                ? $"{item.Key} has tasks, so it is kept."
+            : await db.Deployments.AnyAsync(d => d.Items.Any(i => i.Id == item.Id), ct)
+                ? $"A deployment carries {item.Key}, so it is kept."
+            : await media.IsPublishedAsync(item.ProjectId, [.. attachments.Select(a => a.Id)], ct)
+                ? $"A published form shows a file of {item.Key}, so it is kept."
+            : null);
+
+    private bool MayDelete(WorkItem item, IReadOnlyList<ProjectRole> roles) =>
+        item.ReporterUserId == User.UserId() || roles.Contains(ProjectRole.PM);
+
     private ObjectResult? RefuseUnlessEditor(WorkItem item, IReadOnlyList<ProjectRole> roles) =>
-        item.ReporterUserId == User.UserId() || roles.Intersect(PmOrBa).Any()
+        IsEditor(item, roles)
             ? null
             : Problem(
                 "Only a PM or BA of the project, or the person who reported the item, can do this.",

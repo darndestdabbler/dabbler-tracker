@@ -474,6 +474,13 @@
       "dateTime": "2026-12-30T12:16:54.982000-05:00",
       "task": "Release 0.5.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 56,
+      "dateTime": "2026-12-30T12:34:06.307000-05:00",
+      "task": "Let a person edit, move, close and delete a work item from its page. The Api gains one read action that says what the caller may do on an item now: edit it, move it to which stages and whether each move needs a reason, block, unblock, defer, resume or delete it. ItemPage shows only those. Edit saves the title, the summary, the specification and the criteria as the next revision, and the tags are set on their own; each stage the item can go to has a button, which asks for a reason where the pipeline needs one, Close asks for its resolution, and Block, Unblock, Defer and Resume are there too. A move that a gate refuses shows the Api's own words. The Api also gains the deletion of a draft: an item in Backlog that was not approved, or a task in Backlog, is deleted by its reporter or a PM with its comments, its files and its links, and any other item is refused; the page has a Delete button that asks once more. Tests cover each in the Api and on the page, and one browser test takes an issue from Backlog to Closed.",
+      "releasable": false
     }
   ]
 }
