@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 047 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 047 transcript</h1>
+<p class="stamp">Rendered 2026-12-29T17:10:50.304Z by dabbler-ai-router 4.2.1 at 836955ad70b67613ba26987701e900ee8a0500cc.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-29T11:42:02.144-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 47: The walk-through kit: its script and its patches</h3>
+<ol><li>Register.</li><li>Add <code>samples/csv-walkthrough/</code>, the kit a person copies into a dabbler project of their own. Write its <code>scripts/walkthrough.ps1</code>, which a step of a dabbler session runs, one command at a time, in place of what <code>docs/walkthrough.md</code> has a person paste today. Its commands make the project and import <code>samples/csv-parser-baseline.json</code>, write an item's criteria, move an item, save its spec pack, send a run, publish a build, ask for a test and sign it off. A command names its item by a word, as in <code>walkthrough.ps1 move quoted Develop</code>, and finds it by its title: no command takes a requirement's or an issue's number, and none assumes that the project is number 1. Every command can be run again and then changes nothing, and no command imports a second baseline into one project. The script calls the Api with the development key, as the pasted functions do. It keeps the project's number in a file in the repository and never the token: it issues a token where it needs one and revokes the one before.</li><li>Add the kit's patches, each with its tests, made from the sample as it is: <code>quoted-comma.patch</code>, a quoted field can hold a comma; <code>doubled-quotes.patch</code>, two double quotes in a quoted field are read as one; <code>json-and-blank-line.patch</code>, <code>--format json</code> and a blank line at the end. They are small and real: a session of the walk-through applies one, and the framework reviews and tests it as it does any work. The check applies them in that order to a fresh copy of the sample and runs <code>dotnet test</code> after each, and confirms that after the first a doubled quote is still read wrongly, which is what the walk-through's failed test round finds.</li><li>Have <code>scripts/walkthrough-reset.ps1</code> copy the sample and the kit into a folder that already holds a dabbler project, where it today refuses a folder that is not empty: it replaces the starter session plan and overwrites nothing else. Tests in <code>WalkthroughScriptTests.cs</code> in <code>Dabbler.Tracker.EndToEnd</code>, against the running stack: the project and the baseline are made once and not twice, an item is found by its title in a project whose number is not 1, and each command run a second time changes nothing. No test runs a dabbler session.</li></ol>
+<h2>Work Plan</h2>
+<p>Add samples/csv-walkthrough/, the kit that a person copies into a dabbler project of their own: scripts/walkthrough.ps1, whose commands do one at a time what docs/walkthrough.md has a person paste today, and three patches of the sample with their tests. Every command names its item by a word, finds it by its title, and changes nothing when it is run again. scripts/walkthrough-reset.ps1 copies the sample and the kit into a folder that already holds a dabbler project, replaces the starter session plan and overwrites nothing else; docs/walkthrough.md gets only the reordering which that needs, because session 48 rewrites it. Tests in Dabbler.Tracker.EndToEnd run the scripts against the running stack and apply the patches to a fresh copy of the sample. Tracker's own code does not change.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/b8974d170ea92fd599960419cab6ff524de54c39"><code>b8974d170ea92fd599960419cab6ff524de54c39</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Patches</td><td><p>Add samples/csv-walkthrough/patches/ with quoted-comma.patch, doubled-quotes.patch and json-and-blank-line.patch, each with its tests, made from samples/csv-parser as it is, and attributes that keep their line endings LF. Check them by applying them in that order to a fresh copy of the sample and running dotnet test after each, and confirm that after the first a doubled quote is still read wrongly.</p></td><td><span class="mono">samples/csv-walkthrough/patches/.gitattributes</span><br><span class="mono">samples/csv-walkthrough/patches/doubled-quotes.patch</span><br><span class="mono">samples/csv-walkthrough/patches/json-and-blank-line.patch</span><br><span class="mono">samples/csv-walkthrough/patches/quoted-comma.patch</span></td><td>done</td></tr>
+<tr><td>Script</td><td><p>Write samples/csv-walkthrough/scripts/walkthrough.ps1 with one command each to make the project, import the baseline, write an item's criteria, move an item, save its spec pack, send a run, publish a build, ask for a test and sign it off. An item is named by a word and found by its title; the project's number is kept in a file in the repository and the token never is; a token is issued where one is needed and the one before is revoked; and every command changes nothing when it is run again.</p></td><td><span class="mono">samples/csv-walkthrough/scripts/walkthrough.ps1</span></td><td>done</td></tr>
+<tr><td>Reset</td><td><p>Have scripts/walkthrough-reset.ps1 copy the sample, the kit and the baseline batch into a folder that already holds a dabbler project, replacing the starter session plan and overwriting nothing else. Give the kit an empty session plan, which session 48 fills. Put the steps of docs/walkthrough.md that use the script in the order it now needs, and nothing more.</p></td><td><span class="mono">docs/walkthrough.md</span><br><span class="mono">samples/csv-walkthrough/docs/sessions/session-plan.md</span><br><span class="mono">scripts/walkthrough-reset.ps1</span></td><td>done</td></tr>
+<tr><td>Tests</td><td><p>Add WalkthroughScriptTests.cs to Dabbler.Tracker.EndToEnd, against the running stack: the project and the baseline are made once and not twice, an item is found by its title in a project whose number is not 1, each command run a second time changes nothing, and the reset overwrites nothing but the starter plan. Add the check of the patches as a test too, and have the e2e suite in dabbler.yaml cover samples and scripts. No test runs a dabbler session.</p></td><td><span class="mono">README.md</span><br><span class="mono">dabbler.yaml</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:42:02]</span> <span class="muted">run-started</span> session=047 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[16:42:03]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:45:44]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:45:44]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[16:45:44]</span> <span class="muted">plan-accepted</span> steps=[&quot;patches&quot;,&quot;script&quot;,&quot;reset&quot;,&quot;tests&quot;]</div>
+<div class="line"><span class="at">[16:45:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:45:57]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=patches</div>
+<div class="line"><span class="at">[16:48:51]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:48:51]</span> <span class="muted">answer-taken</span> seq=2 step=patches status=done notes=Three patches; each applied in order to a fresh copy, dotnet test passes after each (22, 25, 34 tests), and after the first a doubled quote is still read wrongly. They apply to CRLF and LF checkouts.</div>
+<div class="line"><span class="at">[16:48:56]</span> <span class="muted">report-accepted</span> seq=2 step=patches files=[&quot;samples/csv-walkthrough/patches/.gitattributes&quot;,&quot;samples/csv-walkthrough/patches/doubled-quotes.patch&quot;,&quot;samples/csv-walkthrough/patches/json-and-blank-line.patch&quot;,&quot;samples/csv-walkthrough/patches/quoted-comma.patch&quot;] notes=Three patches; each applied in order to a fresh copy, dotnet test passes after each (22, 25, 34 tests), and after the first a doubled quote is still read wrongly. They apply to CRLF and LF checkouts.</div>
+<div class="line"><span class="at">[16:48:56]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=script</div>
+<div class="line"><span class="at">[16:53:30]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:53:30]</span> <span class="muted">answer-taken</span> seq=3 step=script status=done notes=Tried every command twice against the running stack in a scratch project whose number is 4025, with a real build; the sign-off was tried up to its refusal before an answer, and the tests step covers the rest.</div>
+<div class="line"><span class="at">[16:53:33]</span> <span class="muted">report-accepted</span> seq=3 step=script files=[&quot;samples/csv-walkthrough/scripts/walkthrough.ps1&quot;] notes=Tried every command twice against the running stack in a scratch project whose number is 4025, with a real build; the sign-off was tried up to its refusal before an answer, and the tests step covers the rest.</div>
+<div class="line"><span class="at">[16:53:33]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=reset</div>
+<div class="line"><span class="at">[16:55:00]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:55:00]</span> <span class="muted">answer-taken</span> seq=4 step=reset status=done notes=Tried on a project fresh from dabbler bootstrap: the plan is replaced, .gitignore gets the lines it lacks, a second run changes nothing, and a folder without a project or with a started session is refused. The script commits only what it copied.</div>
+<div class="line"><span class="at">[16:55:04]</span> <span class="muted">report-accepted</span> seq=4 step=reset files=[&quot;docs/walkthrough.md&quot;,&quot;samples/csv-walkthrough/docs/sessions/session-plan.md&quot;,&quot;scripts/walkthrough-reset.ps1&quot;] notes=Tried on a project fresh from dabbler bootstrap: the plan is replaced, .gitignore gets the lines it lacks, a second run changes nothing, and a folder without a project or with a started session is refused. The script commits only what it copied.</div>
+<div class="line"><span class="at">[16:55:04]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=tests</div>
+<div class="line"><span class="at">[16:57:57]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:57:57]</span> <span class="muted">answer-taken</span> seq=5 step=tests status=done notes=Four tests pass against the running stack. The patch test only applies the patches in order: that dotnet test passes after each was checked by hand in the patches step, because a test never starts a build. For the same reason the test puts the builds in place that publish would make; a real publish was tried by hand in the script step. The README names the kit and the tests.</div>
+<div class="line"><span class="at">[16:58:01]</span> <span class="muted">report-accepted</span> seq=5 step=tests files=[&quot;README.md&quot;,&quot;dabbler.yaml&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=Four tests pass against the running stack. The patch test only applies the patches in order: that dotnet test passes after each was checked by hand in the patches step, because a test never starts a build. For the same reason the test puts the builds in place that publish would make; a real publish was tried by hand in the script step. The README names the kit and the tests.</div>
+<div class="line"><span class="at">[16:58:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:58:02]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:58:09]</span> <span class="muted">job-started</span> name=verification pid=31684 log=.dabbler/runs/s47/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:00:29]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s47/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:00:29]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[17:00:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[17:00:29]</span> <span class="muted">instruction-issued</span> seq=6 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[17:00:55]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[17:00:55]</span> <span class="muted">answer-taken</span> seq=6 round=1 dispositions=2</div>
+<div class="line"><span class="at">[17:00:55]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0,1] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[17:00:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[17:00:55]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[17:03:27]</span> <span class="muted">run-resumed</span> session=047 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[17:03:27]</span> <span class="muted">answer-taken</span> seq=7 step=fix-round-1 status=done notes=[0] scripts/check-walkthrough-patches.ps1, a suite of its own in dabbler.yaml, applies each patch in order to a fresh copy, runs dotnet test after each, and fails unless a doubled quote is still read wrongly after quoted-comma and rightly after doubled-quotes. It is a suite and not a method of WalkthroughScriptTests because a test never starts a build; it replaces the test that only applied the patches. [1] The reset replaces only dabbler's starter plan and refuses another one, with a test.</div>
+<div class="line"><span class="at">[17:03:31]</span> <span class="muted">report-accepted</span> seq=7 step=fix-round-1 files=[&quot;README.md&quot;,&quot;dabbler.yaml&quot;,&quot;scripts/check-walkthrough-patches.ps1&quot;,&quot;scripts/walkthrough-reset.ps1&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=[0] scripts/check-walkthrough-patches.ps1, a suite of its own in dabbler.yaml, applies each patch in order to a fresh copy, runs dotnet test after each, and fails unless a doubled quote is still read wrongly after quoted-comma and rightly after doubled-quotes. It is a suite and not a method of WalkthroughScriptTests because a test never starts a build; it replaces the test that only applied the patches. [1] The reset replaces only dabbler's starter plan and refuses another one, with a test.</div>
+<div class="line"><span class="at">[17:03:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:03:32]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:03:34]</span> <span class="muted">job-started</span> name=verification pid=37016 log=.dabbler/runs/s47/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:05:26]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s47/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:05:27]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[17:05:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[17:05:29]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[17:05:30]</span> <span class="muted">job-started</span> name=run of record: tracker pid=70632 log=.dabbler/runs/s47/driver/jobs/run-of-record-tracker.log usual=0:34</div>
+<div class="line"><span class="at">[17:06:33]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s47/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:06:35]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[17:06:36]</span> <span class="muted">job-started</span> name=run of record: e2e pid=53736 log=.dabbler/runs/s47/driver/jobs/run-of-record-e2e.log usual=0:54</div>
+<div class="line"><span class="at">[17:09:34]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s47/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[17:09:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[17:09:45]</span> <span class="muted">committing</span> subject=Session 47: The walk-through kit: its script and its patches</div>
+<div class="line"><span class="at">[17:09:50]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[17:09:58]</span> <span class="muted">landed</span> commit=b8974d170ea92fd599960419cab6ff524de54c39</div>
+<div class="line"><span class="at">[17:09:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[17:09:59]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[17:09:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[17:10:03]</span> <span class="muted">job-started</span> name=close pid=22484 log=.dabbler/runs/s47/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:10:50]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s47/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:10:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[17:10:50]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The patch check does not exercise or validate the patches’ behavior**</td><td>fixed — [0] scripts/check-walkthrough-patches.ps1, a suite of its own in dabbler.yaml, applies each patch in order to a fresh copy, runs dotnet test after each, and fails unless a doubled quote is still read wrongly after quoted-comma and rightly after doubled-quotes. It is a suite and not a method of WalkthroughScriptTests because a test never starts a build; it replaces the test that only applied the patches. [1] The reset replaces only dabbler's starter plan and refuses another one, with a test. — (README.md, dabbler.yaml, scripts/check-walkthrough-patches.ps1, scripts/walkthrough-reset.ps1, tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs)</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `walkthrough-reset.ps1` overwrites any differing session plan when `sessions.json` is absent. This can destroy a customized, not-yet-started plan even though the requirement only authorizes replacing the starter plan. Compare the plan against the known starter before replacing it.</td><td>fixed — [0] scripts/check-walkthrough-patches.ps1, a suite of its own in dabbler.yaml, applies each patch in order to a fresh copy, runs dotnet test after each, and fails unless a doubled quote is still read wrongly after quoted-comma and rightly after doubled-quotes. It is a suite and not a method of WalkthroughScriptTests because a test never starts a build; it replaces the test that only applied the patches. [1] The reset replaces only dabbler's starter plan and refuses another one, with a test. — (README.md, dabbler.yaml, scripts/check-walkthrough-patches.ps1, scripts/walkthrough-reset.ps1, tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Minor:** `scripts/walkthrough-reset.ps1:30` can overwrite a customized starter-derived plan whenever it retains `### Session 1: Author or import the solution plan`; `WalkthroughScriptTests` only tests a differently titled plan. Compare the complete plan with the canonical starter plan and add a case where the heading remains but custom sessions/content were appended. The previous acceptance criterion therefore still fails: only the starter plan itself may be replaced.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Minor:** `json-and-blank-line.patch` uses `csv.TrimEnd()`, which also removes trailing spaces from the final data value rather than only blank trailing lines. It is recoverable and outside the demonstrated walk-through cases, but a focused case could preserve that final-field whitespace.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>55s</td><td>1159</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>170s</td><td>84</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

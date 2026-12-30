@@ -1,0 +1,127 @@
+diff --git a/CsvParser.Parser/PersonCsvParser.cs b/CsvParser.Parser/PersonCsvParser.cs
+index 8b29c2a..5a16dcb 100644
+--- a/CsvParser.Parser/PersonCsvParser.cs
++++ b/CsvParser.Parser/PersonCsvParser.cs
+@@ -1,4 +1,5 @@
+ using System.Globalization;
++using System.Text;
+ using CsvParser.Model;
+ 
+ namespace CsvParser.Parser;
+@@ -33,11 +34,11 @@ public sealed class PersonCsvParser
+         while (reader.ReadLine() is { } row)
+         {
+             lineNumber++;
+-            var fields = row.Split(',');
+-            if (fields.Length != ExpectedHeader.Length)
++            var fields = SplitFields(row, lineNumber);
++            if (fields.Count != ExpectedHeader.Length)
+             {
+                 throw new FormatException(
+-                    $"Malformed CSV row {lineNumber}: expected 4 fields but found {fields.Length} in '{row}'.");
++                    $"Malformed CSV row {lineNumber}: expected 4 fields but found {fields.Count} in '{row}'.");
+             }
+ 
+             if (!int.TryParse(fields[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
+@@ -69,4 +70,53 @@ public sealed class PersonCsvParser
+ 
+         return people;
+     }
++
++    /// <summary>
++    /// The fields of a row, without the double quotes around a quoted one. A
++    /// field is quoted when it starts with a double quote, and can then hold a
++    /// comma.
++    /// </summary>
++    private static List<string> SplitFields(string row, int lineNumber)
++    {
++        var fields = new List<string>();
++        var field = new StringBuilder();
++        var isQuoted = false;
++        foreach (var character in row)
++        {
++            if (isQuoted)
++            {
++                if (character == '"')
++                {
++                    isQuoted = false;
++                }
++                else
++                {
++                    field.Append(character);
++                }
++            }
++            else if (character == '"' && string.IsNullOrWhiteSpace(field.ToString()))
++            {
++                field.Clear();
++                isQuoted = true;
++            }
++            else if (character == ',')
++            {
++                fields.Add(field.ToString());
++                field.Clear();
++            }
++            else
++            {
++                field.Append(character);
++            }
++        }
++
++        if (isQuoted)
++        {
++            throw new FormatException(
++                $"Malformed CSV row {lineNumber}: a quoted field has no closing quote in '{row}'.");
++        }
++
++        fields.Add(field.ToString());
++        return fields;
++    }
+ }
+diff --git a/CsvParser.Tests/PersonCsvParserTests.cs b/CsvParser.Tests/PersonCsvParserTests.cs
+index b9008e3..3716e33 100644
+--- a/CsvParser.Tests/PersonCsvParserTests.cs
++++ b/CsvParser.Tests/PersonCsvParserTests.cs
+@@ -105,4 +105,43 @@ public class PersonCsvParserTests
+         Assert.Contains("row 2", exception.Message, StringComparison.OrdinalIgnoreCase);
+         Assert.Contains("first name and last name", exception.Message);
+     }
++
++    [Theory]
++    [InlineData("1,Ada,\"Lovelace, Countess\",1815-12-10")]
++    [InlineData("1, \"Ada\" , \"Lovelace, Countess\" ,\"1815-12-10\"")]
++    public void Parse_QuotedFieldWithComma_ReadsOneFieldWithoutItsQuotes(string row)
++    {
++        var people = _parser.Parse($"id,first name,last name,dob{Environment.NewLine}{row}");
++
++        var person = Assert.Single(people);
++        Assert.Equal(new Person(1, "Ada", "Lovelace, Countess", new DateOnly(1815, 12, 10)), person);
++    }
++
++    [Fact]
++    public void Parse_QuoteInsideUnquotedField_IsKept()
++    {
++        const string csv = """
++            id,first name,last name,dob
++            1,Ada "Countess" Byron,Lovelace,1815-12-10
++            """;
++
++        var person = Assert.Single(_parser.Parse(csv));
++
++        Assert.Equal("Ada \"Countess\" Byron", person.FirstName);
++    }
++
++    [Fact]
++    public void Parse_QuotedFieldWithoutClosingQuote_ReportsLineAndValue()
++    {
++        const string csv = """
++            id,first name,last name,dob
++            1,Ada,"Lovelace,1815-12-10
++            """;
++
++        var exception = Assert.Throws<FormatException>(() => _parser.Parse(csv));
++
++        Assert.Contains("row 2", exception.Message, StringComparison.OrdinalIgnoreCase);
++        Assert.Contains("no closing quote", exception.Message);
++        Assert.Contains("1,Ada,\"Lovelace,1815-12-10", exception.Message);
++    }
+ }

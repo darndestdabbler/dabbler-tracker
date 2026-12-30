@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 011 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 011 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T15:51:13.485Z by dabbler-ai-router 3.46.0 at d1aac3ffd6a1ccd152ff3795058c464b640bb029.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T10:42:45.891-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 11: Form definitions, versions and assignments</h3>
+<ol><li>Register.</li><li>Add <code>FormDefinition</code>, <code>FormVersion</code> (<code>Purpose</code> = Intake, Clarify or Verify; a published version cannot be edited) and <code>FormAssignment</code> (one person, one form version, optionally an item and its base revision) to Domain, map them, and add a migration. Domain tests in <code>FormVersionTests.cs</code>.</li><li>Add the Api actions to create a definition, publish a version (it must pass the form-definition validation from session 5) and assign it, with tests in <code>FormsControllerTests.cs</code> and <code>FormAssignmentsControllerTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Add form definitions, their published versions and their assignments, in Domain, the database and the Api. A FormDefinition is a form's identity, owned by a project. A FormVersion comes into being only by being published: Domain refuses a definition that fails session 5's validation, numbers count up per form, and no property can be changed afterwards. A FormAssignment asks one person to fill in one version, with nullable columns for the work item and base revision it may be about; the Api does not take those two until session 15 adds work items to check them against. All three carry the project's organization, are limited to the caller's active organization by the same query filter as projects, and come with one migration. The Api gets three actions, for a PM or BA of the project: create a form, publish a version and assign a version to a member of the project. They follow the existing refusals: 404 for a project, form or version that is another organization's, another project's or not the caller's, 403 for a member without the role, and 400 with the reasons for an invalid definition or a person who is not on the project. No Web page and no read endpoint is added, because the plan names none here.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/6cee2c103779b90622698c7d27d8c0693d9850e2"><code>6cee2c103779b90622698c7d27d8c0693d9850e2</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Domain forms</td><td><p>Add FormDefinition, FormPurpose (Intake, Clarify, Verify), FormVersion and FormAssignment to Domain. FormVersion is created only by its Publish method, which returns the version or the validation errors, and has no setter that changes it afterwards. Test it in FormVersionTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormVersionTests --blame-hang-timeout 5m</code></td><td>yes</td></tr>
+<tr><td>Map forms</td><td><p>Map the three entities in TrackerDbContext with the organization query filter and history tables, a version number unique within its form, and the purpose stored by name; add the AddForms migration; prove in TrackerDbContextTests that one organization never sees the other's forms, versions or assignments; and name forms among Tracker's tables in the README.</p></td><td></td><td><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests --blame-hang-timeout 5m</code></td><td>yes</td></tr>
+<tr><td>Api forms</td><td><p>Add FormsController with two actions for a PM or BA of the project, create a form and publish a version of it, with their records and FormPurpose in Shared and a PM-or-BA check beside the PM one. Test them in FormsControllerTests.cs, including an invalid definition, 404 across projects and organizations, and 403 without the role.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormsControllerTests --blame-hang-timeout 5m</code></td><td>yes</td></tr>
+<tr><td>Api form assignments</td><td><p>Add FormAssignmentsController with one action, for a PM or BA: assign one published version to one member of the project. Test it in FormAssignmentsControllerTests.cs, including a person who is not on the project, a version that is not there, 404 across projects and organizations, and 403 without the role.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormAssignmentsControllerTests --blame-hang-timeout 5m</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[15:42:45]</span> <span class="muted">run-started</span> session=011 mode=pull</div>
+<div class="line"><span class="at">[15:42:45]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[15:43:58]</span> <span class="muted">run-resumed</span> session=011 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[15:43:58]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[15:43:58]</span> <span class="muted">plan-accepted</span> steps=[&quot;domain-forms&quot;,&quot;map-forms&quot;,&quot;api-forms&quot;,&quot;api-form-assignments&quot;]</div>
+<div class="line"><span class="at">[15:43:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[15:43:59]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=domain-forms</div>
+<div class="line"><span class="at">[15:44:34]</span> <span class="muted">run-resumed</span> session=011 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:44:34]</span> <span class="muted">answer-taken</span> seq=2 step=domain-forms status=done notes=FormDefinition, FormPurpose, FormVersion (created only by Publish, no public setter) and FormAssignment added to Domain, with FormVersionTests</div>
+<div class="line"><span class="at">[15:44:34]</span> <span class="muted">check-started</span> step=domain-forms argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormVersionTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;]</div>
+<div class="line"><span class="at">[15:44:38]</span> <span class="muted">check-ended</span> step=domain-forms argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormVersionTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[15:44:39]</span> <span class="muted">report-accepted</span> seq=2 step=domain-forms files=[] notes=FormDefinition, FormPurpose, FormVersion (created only by Publish, no public setter) and FormAssignment added to Domain, with FormVersionTests</div>
+<div class="line"><span class="at">[15:44:39]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=map-forms</div>
+<div class="line"><span class="at">[15:45:35]</span> <span class="muted">run-resumed</span> session=011 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:45:35]</span> <span class="muted">answer-taken</span> seq=3 step=map-forms status=done notes=Three form entities mapped with the organization filter and history tables, AddForms migration generated, isolation tests extended, README names forms</div>
+<div class="line"><span class="at">[15:45:35]</span> <span class="muted">check-started</span> step=map-forms argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[15:45:38]</span> <span class="muted">check-ended</span> step=map-forms argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[15:45:38]</span> <span class="muted">check-started</span> step=map-forms argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;]</div>
+<div class="line"><span class="at">[15:45:43]</span> <span class="muted">check-ended</span> step=map-forms argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[15:45:43]</span> <span class="muted">report-accepted</span> seq=3 step=map-forms files=[] notes=Three form entities mapped with the organization filter and history tables, AddForms migration generated, isolation tests extended, README names forms</div>
+<div class="line"><span class="at">[15:45:43]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=api-forms</div>
+<div class="line"><span class="at">[15:47:04]</span> <span class="muted">run-resumed</span> session=011 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:47:04]</span> <span class="muted">answer-taken</span> seq=4 step=api-forms status=done notes=FormsController creates forms and publishes validated, numbered versions, for a PM or BA; tests cover refusals across projects, organizations and roles</div>
+<div class="line"><span class="at">[15:47:05]</span> <span class="muted">check-started</span> step=api-forms argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormsControllerTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;]</div>
+<div class="line"><span class="at">[15:47:11]</span> <span class="muted">check-ended</span> step=api-forms argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormsControllerTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[15:47:11]</span> <span class="muted">report-accepted</span> seq=4 step=api-forms files=[] notes=FormsController creates forms and publishes validated, numbered versions, for a PM or BA; tests cover refusals across projects, organizations and roles</div>
+<div class="line"><span class="at">[15:47:11]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=api-form-assignments</div>
+<div class="line"><span class="at">[15:48:53]</span> <span class="muted">run-resumed</span> session=011 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:48:53]</span> <span class="muted">answer-taken</span> seq=5 step=api-form-assignments status=done notes=FormAssignmentsController assigns a published version to a project member, for a PM or BA; refusals tested. AddForms applied to the local SQL Server stack, which runs this code</div>
+<div class="line"><span class="at">[15:48:54]</span> <span class="muted">check-started</span> step=api-form-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormAssignmentsControllerTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;]</div>
+<div class="line"><span class="at">[15:48:59]</span> <span class="muted">check-ended</span> step=api-form-assignments argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormAssignmentsControllerTests&quot;,&quot;--blame-hang-timeout&quot;,&quot;5m&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[15:48:59]</span> <span class="muted">report-accepted</span> seq=5 step=api-form-assignments files=[] notes=FormAssignmentsController assigns a published version to a project member, for a PM or BA; refusals tested. AddForms applied to the local SQL Server stack, which runs this code</div>
+<div class="line"><span class="at">[15:48:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[15:48:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[15:49:00]</span> <span class="muted">job-started</span> name=verification pid=35648 log=.dabbler/runs/s11/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:50:41]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s11/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:50:41]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[15:50:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[15:50:41]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[15:50:41]</span> <span class="muted">job-started</span> name=run of record: tracker pid=6208 log=.dabbler/runs/s11/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[15:50:48]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s11/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[15:50:48]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[15:50:48]</span> <span class="muted">job-started</span> name=run of record: e2e pid=8088 log=.dabbler/runs/s11/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[15:51:04]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s11/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[15:51:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[15:51:05]</span> <span class="muted">committing</span> subject=Session 11: Form definitions, versions and assignments</div>
+<div class="line"><span class="at">[15:51:05]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[15:51:08]</span> <span class="muted">landed</span> commit=6cee2c103779b90622698c7d27d8c0693d9850e2</div>
+<div class="line"><span class="at">[15:51:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[15:51:08]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[15:51:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[15:51:08]</span> <span class="muted">job-started</span> name=close pid=28420 log=.dabbler/runs/s11/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:51:13]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s11/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:51:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[15:51:13]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>6 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `FormAssignmentsControllerTests` never exercises a BA calling `Assign`. If `FormAssignmentsController` were changed from `RefuseUnlessPmOrBaAsync` to `RefuseUnlessPmAsync`, every test in `FormAssignmentsControllerTests` would still pass. Proposed case: precondition — seed a `ProjectMember` on `_api.ProjectA` with `Roles = [ProjectRole.BA]` and create a client for that user; input — `POST api/projects/{ProjectA.Id}/forms/{_version.FormDefinitionId}/versions/1/assignments` with `new AssignFormRequest(TrackerApiFactory.Developer)`; expectation — assert `200 OK` and one stored `FormAssignment` (today's code passes this, pinning BA access on `Assign` the way `FormsControllerTests.EveryAction_AsABa_IsAllowed` does for `Create` and `Publish`).</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `FormPurposeJsonConverter` documents and configures `allowIntegerValues: false` (`src/Dabbler.Tracker.Shared/Forms/FormPurpose.cs`), but no test in `FormsControllerTests` passes a numeric purpose, so removing `allowIntegerValues: false` would leave all tests passing. Proposed case: precondition — existing form in `_api.ProjectA` with a PM client; input — `POST {FormsUrl}/{form.Id}/versions` with `{&quot;purpose&quot;:0,&quot;definition&quot;:{&quot;formTitle&quot;:&quot;Feedback&quot;,&quot;sections&quot;:[{&quot;name&quot;:&quot;a&quot;}]}}` (and/or `{&quot;purpose&quot;:99,...}`); expectation — assert `400 Bad Request` and `StoredVersions()` empty.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `TrackerDbContextTests.Find_WithAnotherOrganizationsId_ReturnsNull` checks `FindAsync` cross-organization isolation for `FormAssignments`, but not for `FormDefinitions` or `FormVersions`. Proposed case: precondition — expose `FormB` and `VersionB` on `TrackerDbFixture` and open a context for `OrganizationA`; input — `await db.FormDefinitions.FindAsync(fixture.FormB.Id)` and `await db.FormVersions.FindAsync(fixture.VersionB.Id)`; expectation — assert both return `null`.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** `FormVersionTests.APublishedVersion_HasNothingThatChangesIt` uses `property.GetSetMethod()` (which checks only public setters) and `GetConstructors()` (which checks only public constructors); it would still pass if a property had an `internal set` or if a public mutating method were added to `FormVersion`. Checking `GetSetMethod(nonPublic: true)` is private with `IsExternalInit` and that `FormVersion` declares no public instance mutating methods would tighten that assertion.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** All database and controller tests run against SQLite in-memory via `EnsureCreated()`, where `TrackerDbContext.KeepHistory` returns early, so neither `20261223160000_AddForms` (Up/Down) nor the SQL Server temporal-table configuration is exercised by the test suite in the diff; applying the migration against the SQL Server compose database would verify the shipped migration path directly.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** In `FormVersion.Publish`, `versionNumber &lt;= 0` and undefined `FormPurpose` enum values are not guarded in Domain, and in `FormsController.Publish`, the `MaxAsync + 1` version calculation is not guarded against concurrent publishes racing on the `(FormDefinitionId, VersionNumber)` unique index (which would return a 500 `DbUpdateException` rather than 409 or retry). Both are low-probability edge cases for the current API surface.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>138</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>15s</td><td>12</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

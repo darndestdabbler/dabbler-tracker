@@ -1,0 +1,235 @@
+{
+  "formTitle": "Walk-through of Dabbler Tracker",
+  "formDescription": "Ten steps, in four dabbler sessions. Start each session with Start Session in the Work Explorer of VS Code. The engine does the rest, and tells you when a step is yours and where its pages are. Do the step, write OK or what went wrong, choose Save, and answer the engine. When a session is done, close its terminal and start the next.",
+  "formVersion": "2.0",
+  "status": "blank",
+  "footer": {
+    "text": "Send the form back: choose Mark Feedback as Complete, and send the saved file to the person who gave you Tracker, or attach it to a new issue at https://github.com/darndestdabbler/dabbler-tracker/issues.",
+    "html": "<h3>Send the form back</h3><p>Send it also when you did not get to the end: a step without an answer says that you did not reach it.</p><ol><li>Read your answers once more, and take out what others should not see.</li><li>Choose <strong>Mark Feedback as Complete</strong>, which saves the form.</li><li>Send the file to the person who gave you Tracker, or attach it to a new issue at <code>https://github.com/darndestdabbler/dabbler-tracker/issues</code>. If the project has a file <code>walkthrough-problems.md</code>, in which the engine noted what failed, send that too.</li></ol><p>Afterwards you can revoke the token <strong>Walk-through script</strong> on the <strong>API tokens</strong> page of the project, choose <strong>Archive</strong> on its page, and delete the folder of the walk-through.</p>"
+  },
+  "navigation": {
+    "navigationTitle": "Steps",
+    "groups": [
+      {
+        "groupId": "go-to-session-1",
+        "groupLabel": "Session 1",
+        "target": {
+          "sectionId": "session-1",
+          "fieldId": "step-1"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-1",
+            "groupLabel": "1. Verify the baseline",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-1"
+            }
+          },
+          {
+            "groupId": "go-to-step-2",
+            "groupLabel": "2. Report the quoted field",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-2"
+            }
+          },
+          {
+            "groupId": "go-to-step-3",
+            "groupLabel": "3. Approve the quoted field",
+            "target": {
+              "sectionId": "session-1",
+              "fieldId": "step-3"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "go-to-session-2",
+        "groupLabel": "Session 2",
+        "target": {
+          "sectionId": "session-2",
+          "fieldId": "step-4"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-4",
+            "groupLabel": "4. Test build 1.0, which fails",
+            "target": {
+              "sectionId": "session-2",
+              "fieldId": "step-4"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "go-to-session-3",
+        "groupLabel": "Session 3",
+        "target": {
+          "sectionId": "session-3",
+          "fieldId": "step-5"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-5",
+            "groupLabel": "5. Test build 1.1",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-5"
+            }
+          },
+          {
+            "groupId": "go-to-step-6",
+            "groupLabel": "6. Submit the JSON requirement and the blank line",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-6"
+            }
+          },
+          {
+            "groupId": "go-to-step-7",
+            "groupLabel": "7. Ask and answer the questions",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-7"
+            }
+          },
+          {
+            "groupId": "go-to-step-8",
+            "groupLabel": "8. Approve both",
+            "target": {
+              "sectionId": "session-3",
+              "fieldId": "step-8"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "go-to-session-4",
+        "groupLabel": "Session 4",
+        "target": {
+          "sectionId": "session-4",
+          "fieldId": "step-9"
+        },
+        "children": [
+          {
+            "groupId": "go-to-step-9",
+            "groupLabel": "9. Test build 1.2",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-9"
+            }
+          },
+          {
+            "groupId": "go-to-step-10",
+            "groupLabel": "10. Correct the baseline",
+            "target": {
+              "sectionId": "session-4",
+              "fieldId": "step-10"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "sectionId": "session-1",
+      "sectionTitle": "Session 1: The baseline, and the quoted comma",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-1",
+          "fieldLabel": "1. Verify the baseline",
+          "fieldType": "text",
+          "questionHtml": "<h3>1. Verify the baseline</h3><p>An agent read nine requirements from the code of a small program. Say which are right.</p><ol><li>Sign in to Tracker as <code>admin@local.test</code>. The mail to sign in with is in Mailpit.</li><li>On the <strong>Baseline</strong> page, find <strong>A row with an invalid date of birth is skipped</strong>. Nobody would want that, so choose <strong>Not intended</strong>, and then <strong>Close and make an issue</strong>.</li><li>Read each of the other eight, and choose <strong>Confirm</strong>.</li></ol><p><strong>You should see</strong> eight requirements under <strong>Verified</strong>, and none under <strong>Not yet verified</strong>.</p>",
+          "placeholder": "OK, or what went wrong"
+        },
+        {
+          "fieldId": "step-2",
+          "fieldLabel": "2. Report the quoted field",
+          "fieldType": "text",
+          "questionHtml": "<h3>2. Report the quoted field</h3><ol><li>See it fail, in a terminal of VS Code:<pre>dotnet run --project CsvParser.Console -- try/quoted.csv</pre></li><li>Open the page for a new item, and choose <strong>Issue: something is wrong</strong>. Copy this <strong>Title</strong>, by which the engine finds the issue:<pre>A quoted field that holds a comma is split</pre></li><li>In <strong>Description</strong>, write what you saw, and choose <strong>Submit</strong>.</li><li>Under <strong>Links</strong> on its page, set <strong>This item</strong> to <strong>Is against</strong>, and choose <strong>Find item</strong>. Type part of the title of the requirement, <code>four fields</code>, and choose <strong>Each row after the header is one person, in four fields</strong>. Then choose <strong>Add link</strong>.</li></ol><p><strong>You should see</strong> the link on the page of the issue.</p>",
+          "placeholder": "OK, or what went wrong"
+        },
+        {
+          "fieldId": "step-3",
+          "fieldLabel": "3. Approve the quoted field",
+          "fieldType": "text",
+          "questionHtml": "<h3>3. Approve the quoted field</h3><p>The bug is clear, so nobody needs to be asked about it.</p><ol><li>On the page that the engine gives you, choose <strong>No change needed</strong>, and again in the question that follows.</li></ol><p><strong>You should see</strong> that you decided this round.</p>",
+          "placeholder": "OK, or what went wrong"
+        }
+      ]
+    },
+    {
+      "sectionId": "session-2",
+      "sectionTitle": "Session 2: The failed test round, and the doubled quotes",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-4",
+          "fieldLabel": "4. Test build 1.0, which fails",
+          "fieldType": "text",
+          "questionHtml": "<h3>4. Test build 1.0, which fails</h3><ol><li>In a terminal of VS Code, run:<pre>dotnet bin/Test/1.0/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.0/CsvParser.Console.dll try/doubled.csv</pre>The first is right: <code>1: Ada Lovelace, Countess (1815-12-10)</code>. The second should be <code>1: Ada \"Countess\" Byron Lovelace (1815-12-10)</code>, and is not. Take a screenshot.</li><li>In the form that the engine gives you, choose <strong>Pass</strong> for the first criterion, and <strong>Fail</strong> for the second. Write what you saw in <strong>Notes</strong>.</li><li>Attach the screenshot under <strong>Files for your answers</strong>, write its file name in <strong>Screenshot</strong>, and choose <strong>Submit</strong>.</li></ol><p><strong>You should see</strong> that you submitted the form.</p>",
+          "placeholder": "OK, or what went wrong"
+        }
+      ]
+    },
+    {
+      "sectionId": "session-3",
+      "sectionTitle": "Session 3: The JSON requirement, and the blank line",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-5",
+          "fieldLabel": "5. Test build 1.1",
+          "fieldType": "text",
+          "questionHtml": "<h3>5. Test build 1.1</h3><ol><li>In a terminal of VS Code, run the same two files with the new build:<pre>dotnet bin/Test/1.1/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.1/CsvParser.Console.dll try/doubled.csv</pre>Now both are right.</li><li>In the form that the engine gives you, choose <strong>Pass</strong> for both criteria, and choose <strong>Submit</strong>.</li></ol><p><strong>You should see</strong> that you submitted the form.</p>",
+          "placeholder": "OK, or what went wrong"
+        },
+        {
+          "fieldId": "step-6",
+          "fieldLabel": "6. Submit the JSON requirement and the blank line",
+          "fieldType": "text",
+          "questionHtml": "<h3>6. Submit the JSON requirement and the blank line</h3><h4>The requirement</h4><ol><li>Open the page for a new item, and choose <strong>Requirement: something is needed</strong>. Copy this <strong>Title</strong>:<pre>Write the people as JSON</pre>and this <strong>Description</strong>, and choose <strong>Submit</strong>:<pre>Another program reads our output. With --format json it should get JSON.</pre></li><li>Under <strong>Links</strong> on its page, set <strong>This item</strong> to <strong>Changes</strong>, and choose <strong>Find item</strong>. Type part of the title of the requirement, <code>the path</code>, and choose <strong>The program takes the path to one CSV file</strong>. Then choose <strong>Add link</strong>.</li></ol><h4>The bug</h4><ol><li>See it fail:<pre>dotnet bin/Production/1.1/CsvParser.Console.dll try/blank.csv</pre></li><li>Open the page for a new item, and choose <strong>Issue: something is wrong</strong>. Copy this <strong>Title</strong>:<pre>A blank line at the end makes the whole file fail</pre>In <strong>Description</strong>, write what you saw, and choose <strong>Submit</strong>.</li><li>Under <strong>Links</strong> on its page, set <strong>This item</strong> to <strong>Is against</strong>, and choose <strong>Find item</strong>. Type part of the title of the requirement, <code>four fields</code>, and choose <strong>Each row after the header is one person, in four fields</strong>. Then choose <strong>Add link</strong>.</li></ol><p><strong>You should see</strong> a link on the page of each.</p>",
+          "placeholder": "OK, or what went wrong"
+        },
+        {
+          "fieldId": "step-7",
+          "fieldLabel": "7. Ask and answer the questions",
+          "fieldType": "text",
+          "questionHtml": "<h3>7. Ask and answer the questions</h3><p>The JSON requirement leaves much open. You ask, and then you are the person who is asked.</p><ol><li>On the page that the engine gives you, choose <strong>Draft with AI</strong>. This can take a few minutes.</li><li>Read the questions, change what you like, and choose <strong>Send</strong>, and then <strong>Send form</strong>.</li><li>Open the mail in Mailpit, and copy its link into a private window. Choose <strong>Send me the code</strong>, take the code from the next mail, and choose <strong>Open the form</strong>. The private window is signed in for that one form only.</li><li>Answer from the list below, and choose <strong>Submit</strong>. Where an answer is marked as AI-suggested, choose <strong>Accept</strong> if it agrees with the list, and change it if not.</li><li>Close the private window once the form is submitted.</li></ol><h4>What to answer</h4><p>The change is ready made, and does exactly this. <span class=\"important\">Give no answer that asks for something else</span>: say that it is not needed.</p><ul><li>With <code>--format json</code> after the path, the people are written to standard output as one JSON array, on one line.</li><li>Each person has the members <code>id</code>, <code>firstName</code>, <code>lastName</code> and <code>dateOfBirth</code>, in that order. <code>id</code> is a number. The date is text, as in <code>1815-12-10</code>.</li><li>A file with the header alone gives <code>[]</code>.</li><li>Without <code>--format json</code>, the output stays as it is.</li><li>An error is reported as it is today: as text on standard error, with nothing on standard output and exit code 1.</li><li>Any other format, or <code>--format</code> without one, is refused with a message about the arguments, and exit code 1.</li><li>Rows are read and skipped as they are today.</li><li>Letters outside ASCII may be written as JSON escapes.</li></ul><p><strong>You should see</strong> that you submitted the form.</p>",
+          "placeholder": "OK, or what went wrong"
+        },
+        {
+          "fieldId": "step-8",
+          "fieldLabel": "8. Approve both",
+          "fieldType": "text",
+          "questionHtml": "<h3>8. Approve both</h3><ol><li>Go back to the window that is signed in as <code>admin@local.test</code>.</li><li>For the JSON requirement, choose <strong>Propose with AI</strong> on the page that the engine gives you. This can take a few minutes.</li><li>Compare the text with the list in step 7. Where it asks for something else, choose <strong>Edit</strong> and correct it. Then choose <strong>Approve</strong>, and <strong>Approve revision</strong>.</li><li>For the blank line, open its page. The bug is clear, so choose <strong>Approve</strong> under <strong>Approval</strong>.</li></ol><p><strong>You should see</strong> that you decided the round of the requirement, and that the issue is approved.</p>",
+          "placeholder": "OK, or what went wrong"
+        }
+      ]
+    },
+    {
+      "sectionId": "session-4",
+      "sectionTitle": "Session 4: The finish",
+      "sectionType": "standard",
+      "fields": [
+        {
+          "fieldId": "step-9",
+          "fieldLabel": "9. Test build 1.2",
+          "fieldType": "text",
+          "questionHtml": "<h3>9. Test build 1.2</h3><ol><li>In a terminal of VS Code, run these:<pre>dotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/header-only.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/missing.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format xml\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.2/CsvParser.Console.dll try/blank.csv</pre>In that order, they give:<ul><li><code>[{\"id\":1,\"firstName\":\"Ada\",\"lastName\":\"Lovelace, Countess\",\"dateOfBirth\":\"1815-12-10\"}]</code></li><li><code>[]</code></li><li>an error: there is no such file</li><li>an error: the arguments are wrong</li><li><code>1: Ada Lovelace, Countess (1815-12-10)</code></li><li><code>1: Ada Lovelace (1815-12-10)</code></li></ul></li><li>Fill in both forms that the engine gives you, and choose <strong>Submit</strong> in each.</li></ol><p><strong>You should see</strong> that you submitted both forms.</p>",
+          "placeholder": "OK, or what went wrong"
+        },
+        {
+          "fieldId": "step-10",
+          "fieldLabel": "10. Correct the baseline",
+          "fieldType": "text",
+          "questionHtml": "<h3>10. Correct the baseline</h3><p>The program now takes more than a path, so one requirement is no longer right.</p><ol><li>On the <strong>Baseline</strong> page, find <strong>The program takes the path to one CSV file</strong> under <strong>To revise</strong>, and choose <strong>Correct</strong>.</li><li>Change the <strong>Summary</strong> to:<pre>It is run from the command line, with the file to read as its first argument.</pre></li><li>At the end of the <strong>Specification</strong>, add:<pre>With --format json after the path, the people are written as one JSON array instead of as text.</pre></li><li>Choose <strong>Save and verify</strong>.</li></ol><p><strong>You should see</strong> every requirement under <strong>Verified</strong>. The engine then writes the README of the program from them.</p>",
+          "placeholder": "OK, or what went wrong"
+        }
+      ]
+    }
+  ]
+}
