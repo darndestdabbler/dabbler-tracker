@@ -90,10 +90,13 @@ This session builds the second acceptance criterion of
 7. Run `walkthrough.ps1 move json Clarify`, `walkthrough.ps1 round json` and
    `walkthrough.ps1 criteria blank`.
 8. **Step 7** Ask: ask and answer the questions.
-   Give the address to write the questions of the round, and of Mailpit.
+   Give the address to write the questions of the round, and of Mailpit. Say
+   that the private window is signed in for that one form only, and to close the
+   private window once the form is submitted.
 9. **Step 8** Ask: approve both.
    Give the address to decide on the round of the JSON requirement, and of the
-   page of the blank line, which `criteria blank` printed.
+   page of the blank line, which `criteria blank` printed. Say to go back to the
+   window that is signed in as `admin@local.test`.
 10. Run `walkthrough.ps1 move json Develop`,
     `walkthrough.ps1 move blank Develop 'The bug is clear, and so is what must hold'`,
     `walkthrough.ps1 spec-pack json` and `walkthrough.ps1 spec-pack blank`.

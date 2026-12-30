@@ -61,7 +61,21 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 47 | The walk-through kit: its script and its patches | no | 2026-12-29 |
 | 48 | The walk-through's session plan and its form | no | 2026-12-29 |
 | 49 | The walk-through starts with one command | no | 2026-12-29 |
-| 50 | Release 0.4.1 (release: 0.4.1) | — | not declared |
+| 50 | The walk-through kit after its first whole walk | no | 2026-12-30 |
+| 51 | A build without an address, and what "Access denied" says | — | not declared |
+| 52 | Find the item to link, and one scrollbar | — | not declared |
+| 53 | The queue of assignments | — | not declared |
+| 54 | Correct a submitted form | — | not declared |
+| 55 | Release 0.5.0 (release: 0.5.0) | — | not declared |
+| 56 | Edit, move and close an item from its page | — | not declared |
+| 57 | An assignee and a due date | — | not declared |
+| 58 | Tasks on Web | — | not declared |
+| 59 | Search, sort and pages | — | not declared |
+| 60 | Drag a card to another stage | — | not declared |
+| 61 | My work, and my forms | — | not declared |
+| 62 | Projects: search, and back from the archive | — | not declared |
+| 63 | Users and their roles | — | not declared |
+| 64 | Release 0.6.0 (release: 0.6.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -388,3 +402,9 @@ Write the walk-through's session plan and its form, and make docs/walkthrough.md
 **Releasable: no.**
 
 Make the walk-through start with one command and ask the person for ten steps only. scripts/start-walkthrough.ps1 replaces walkthrough-reset.ps1: without arguments it makes a new folder outside this repository with a bare repository beside it, sets up the dabbler project there, copies the sample and the kit in, copies the form out, says so when dabbler reports that a session could not start and what puts it right, and opens the project in VS Code and the form's page in the browser. The kit gets a script that session 1 runs before the baseline: it checks what is installed and which keys are set, by name only, writes docker/.env with a generated password where there is none, starts the stack and applies the Api's migration. The kit's session plan and form are cut to the person's ten steps, numbered 1 to 10 through the four sessions, with one short field each; the engine runs everything between them without asking, gives the address of each page, and reports its own failures. walkthrough.ps1 gives those addresses, and opens the round that an approval in Clarify needs. docs/walkthrough.md becomes one short page, sending the form back moves to the end of the form, and the README and the tests are brought up to date. The four sessions, the patches and Tracker's own code do not change.
+
+### Session 50 — The walk-through kit after its first whole walk
+
+**Releasable: no.**
+
+Correct the walk-through kit after its first whole walk, changing nothing in Tracker: scripts/start-walkthrough.ps1 declares the csv-parser suite expensive in the dabbler.yaml it writes, with its test holding that; and the kit's walkthrough.form.json and session-plan.md say at step 7 that the private window is signed in for that one form only and is closed once the form is submitted, and at step 8 to go back to the window signed in as admin@local.test, with WalkthroughFormTests.cs holding the two together.

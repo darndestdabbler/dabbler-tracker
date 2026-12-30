@@ -54,6 +54,21 @@ public sealed partial class WalkthroughFormTests
         Assert.Contains($"type the number of the requirement <strong>{requirement["title"]}</strong>", instructions);
     }
 
+    [Theory]
+    [InlineData(7, "the private window is signed in for that one form only")]
+    [InlineData(7, "close the private window once the form is submitted")]
+    [InlineData(8, "go back to the window that is signed in as admin@local.test")]
+    public void FormAndPlan_SayTheSameAboutTheWindow(int step, string guidance)
+    {
+        var instructions = (string)Fields().Single(field => (string)field["fieldId"]! == FieldId(step))["questionHtml"]!;
+        // The item of the step, up to the next item, on one line.
+        var item = Regex.Match(
+            Read("walkthrough-session-plan.md"), $@"\*\*Step {step}\*\*.*?(?=\n\d+\. )", RegexOptions.Singleline).Value;
+
+        Assert.Contains(guidance, Regex.Replace(instructions, "<[^>]+>", ""), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(guidance, Regex.Replace(item.Replace("`", ""), @"\s+", " "));
+    }
+
     [Fact]
     public void Form_GivesNoItemNumber() => Assert.DoesNotMatch(@"\b(REQ|ISS)-\d", FormText);
 

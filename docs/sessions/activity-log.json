@@ -432,6 +432,13 @@
       "dateTime": "2026-12-29T12:56:57.897000-05:00",
       "task": "Make the walk-through start with one command and ask the person for ten steps only. scripts/start-walkthrough.ps1 replaces walkthrough-reset.ps1: without arguments it makes a new folder outside this repository with a bare repository beside it, sets up the dabbler project there, copies the sample and the kit in, copies the form out, says so when dabbler reports that a session could not start and what puts it right, and opens the project in VS Code and the form's page in the browser. The kit gets a script that session 1 runs before the baseline: it checks what is installed and which keys are set, by name only, writes docker/.env with a generated password where there is none, starts the stack and applies the Api's migration. The kit's session plan and form are cut to the person's ten steps, numbered 1 to 10 through the four sessions, with one short field each; the engine runs everything between them without asking, gives the address of each page, and reports its own failures. walkthrough.ps1 gives those addresses, and opens the round that an approval in Clarify needs. docs/walkthrough.md becomes one short page, sending the form back moves to the end of the form, and the README and the tests are brought up to date. The four sessions, the patches and Tracker's own code do not change.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 50,
+      "dateTime": "2026-12-30T09:33:48.371000-05:00",
+      "task": "Correct the walk-through kit after its first whole walk, changing nothing in Tracker: scripts/start-walkthrough.ps1 declares the csv-parser suite expensive in the dabbler.yaml it writes, with its test holding that; and the kit's walkthrough.form.json and session-plan.md say at step 7 that the private window is signed in for that one form only and is closed once the form is submitted, and at step 8 to go back to the window signed in as admin@local.test, with WalkthroughFormTests.cs holding the two together.",
+      "releasable": false
     }
   ]
 }

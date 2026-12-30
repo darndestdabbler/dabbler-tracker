@@ -82,6 +82,7 @@ testing:
   suites:
     - name: csv-parser
       command: dotnet test CsvParser.slnx --blame-hang-timeout 1m
+      expensive: true
       covers: ["."]
       test_roots: [CsvParser.Tests]
       test_glob: "*Tests.cs"

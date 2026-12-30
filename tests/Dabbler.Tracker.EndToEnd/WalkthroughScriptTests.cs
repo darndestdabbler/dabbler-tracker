@@ -66,6 +66,8 @@ public sealed partial class WalkthroughScriptTests : IDisposable
             File.ReadAllLines(InFolder(PlanFile)));
         Assert.Contains("schema_version: 1", Read("dabbler.yaml"));
         Assert.Contains("dotnet test CsvParser.slnx", Read("dabbler.yaml"));
+        // dabbler refuses a suite that covers "." and is not declared expensive.
+        Assert.Matches(@"- name: csv-parser\r?\n( {6}.*\n)* {6}expensive: true", Read("dabbler.yaml"));
         Assert.Superset(new HashSet<string> { ".dabbler/", "bin/", "obj/" }, Lines(Read(".gitignore")).ToHashSet());
         Assert.True(File.Exists(InFolder("CsvParser.Parser/PersonCsvParser.cs")));
         Assert.True(File.Exists(InFolder("scripts/csv-parser-baseline.json")));
