@@ -467,6 +467,13 @@
       "dateTime": "2026-12-30T11:24:49.938000-05:00",
       "task": "Let a PM of the project or a SystemAdmin correct a submitted form. A correction is a second signed record beside the person's own signed answers, with the corrected answers, a required reason and its author; the answers stay as they were, and further corrections are kept beside the first. It keeps the form's rules as a submission does, and is refused for a draft and once the form's round is decided or signed off. Every reader of answers then uses the latest correction: a round's proposal, the sign-off of a test, the analyst's check, the drafting of a next round and the spec pack. A proposal made from the answers before a correction is dropped, so it has to be made again. The item's timeline shows the correction with its author, its reason and the answers before it, and the person is told by mail. The page of session 53 gets Correct answers, and the person's own page says that the form was corrected, by whom and when.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 55,
+      "dateTime": "2026-12-30T12:16:54.982000-05:00",
+      "task": "Release 0.5.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

@@ -66,7 +66,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 52 | Find the item to link, and one scrollbar | no | 2026-12-30 |
 | 53 | The queue of assignments | no | 2026-12-30 |
 | 54 | Correct a submitted form | no | 2026-12-30 |
-| 55 | Release 0.5.0 (release: 0.5.0) | — | not declared |
+| 55 | Release 0.5.0 (release: 0.5.0) | yes | 2026-12-30 |
 | 56 | Edit, move and close an item from its page | — | not declared |
 | 57 | An assignee and a due date | — | not declared |
 | 58 | Tasks on Web | — | not declared |
@@ -432,3 +432,9 @@ Give a PM of a project, and a SystemAdmin, the queue of the project's form assig
 **Releasable: no.**
 
 Let a PM of the project or a SystemAdmin correct a submitted form. A correction is a second signed record beside the person's own signed answers, with the corrected answers, a required reason and its author; the answers stay as they were, and further corrections are kept beside the first. It keeps the form's rules as a submission does, and is refused for a draft and once the form's round is decided or signed off. Every reader of answers then uses the latest correction: a round's proposal, the sign-off of a test, the analyst's check, the drafting of a next round and the spec pack. A proposal made from the answers before a correction is dropped, so it has to be made again. The item's timeline shows the correction with its author, its reason and the answers before it, and the person is told by mail. The page of session 53 gets Correct answers, and the person's own page says that the form was corrected, by whom and when.
+
+### Session 55 — Release 0.5.0 (release: 0.5.0)
+
+**Releasable: yes.**
+
+Release 0.5.0: the framework packs and publishes what is on the trunk.
