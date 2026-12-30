@@ -963,7 +963,7 @@ in place of the ready batch, screenshots in the form, and a plan that a
 session writes from a brief are not part of these sessions. Session
 49 makes the walk-through simpler, and a person walked the whole of it
 on 30 December 2026. What that walk found is the work of sessions 50 to
-55, and the release that was proposed here as 0.4.1 is session 56, as
+54, and the release that was proposed here as 0.4.1 is session 55, as
 0.5.0.
 
 ### Session 49: The walk-through starts with one command
@@ -1117,22 +1117,7 @@ in sessions 51 and 52, with the pages they depend on.
    was corrected, by whom and when. bUnit tests, and one browser test
    from the submission to the corrected timeline.
 
-### Session 55: What the Api offers, against the pages
-
-1. Register.
-2. Write `docs/planning/api-pages.md`: every operation of the Api, who
-   may call it, and the page of Web that offers it, or that none does.
-   It is read from the controllers and the pages, not from memory.
-   Operations that only dabbler or a script should call, such as the
-   import of a baseline and the sending of a run, are named as such,
-   with the page where their result can be seen, or that there is none.
-3. In the same document, propose the sessions that close the gaps, so
-   that everything the Api offers has a page that an admin can see:
-   each with its pages, its tests, and what it leaves out. They are a
-   proposal for the person to approve, and a consultation adds the
-   approved ones to this plan. This session changes no code.
-
-Sessions 50 to 55 answer the first whole walk of the walk-through, by
+Sessions 50 to 54 answer the first whole walk of the walk-through, by
 its author, on 30 December 2026. Two things stopped or misled it and
 were in the kit: a suite that dabbler refused, and a build at an address
 where nothing is. One was in both: "Access denied" after the form that a
@@ -1145,10 +1130,165 @@ differently. A submitted answer stays signed and unchanged: a correction
 is a second signed record with a reason, which the person approved on 30
 December 2026 in place of changing the answer or reopening it. The
 person also asked that everything the Api offers have a page that an
-admin can see. That is wider than these sessions, so session 55 lists
-what is missing and proposes the sessions, and none is planned unseen.
-0.5.0 (session 56) is a proposal for the person to approve with this
+admin can see. That is wider than these sessions, and the person then
+listed the pages they expect, which sessions 56 to 63 build.
+0.5.0 (session 55) is a proposal for the person to approve with this
 plan, a minor release: Tracker gets new pages and a migration, and
 breaks nothing. It takes the place of 0.4.1, which is not released.
 
-### Session 56: Release 0.5.0 (release: 0.5.0)
+### Session 55: Release 0.5.0 (release: 0.5.0)
+
+### Session 56: Edit, move and close an item from its page
+
+1. Register.
+2. On `ItemPage`, add **Edit** for the title, the summary, the
+   specification and the criteria, and the setting of tags, for those
+   the Api lets do each. The Api has both and no page offers them.
+   bUnit tests in `ItemPageTests.cs`, for someone who may and someone
+   who may not.
+3. On the same page, add the moves of the pipeline: a button for each
+   stage the item can go to from where it is, which asks for the reason
+   where the Api needs one; **Close**, with its resolution; **Block**
+   and **Unblock**; **Defer** and **Resume**. A move that a gate
+   refuses says what the gate wants, in the Api's words. Only the
+   moves that this person may make on this item are shown. Tests for
+   each, and one browser test that takes an issue from Backlog to
+   Closed.
+4. Add the deletion of a draft: an item that is in Backlog and was not
+   approved, or a task in Backlog, can be deleted by its reporter or by
+   a PM, with its comments, its files and its links. Any other item is
+   refused, and is closed instead. This is the "draft items" of the
+   solution plan, and nothing with a history is deleted. Api, a
+   **Delete** button that asks once more, and tests of both, with an
+   approved item that is refused.
+
+### Session 57: An assignee and a due date
+
+1. Register.
+2. Give every item an assignee and a due date, both optional, with a
+   migration. The assignee is a member of the project, and a PM, a BA
+   or a Developer sets or changes either. Each change is in the item's
+   timeline, and the new assignee is told by mail. The solution plan
+   names an owner and it was never built. Tests in the domain's and the
+   controller's tests, with someone who is not a member refused.
+3. Show both on the item's page, where they are set, on the cards of
+   the board and in the list. A due date that has passed on an item
+   that is not Done or Closed is marked as overdue, in words and not by
+   colour alone.
+4. Add to `WorkItemQuery` and to the board's filters: assigned to me,
+   assigned to one person, without an assignee, and overdue. Tests for
+   each.
+
+### Session 58: Tasks on Web
+
+1. Register.
+2. On the page of a requirement or an issue, list its tasks, each with
+   its stage, its assignee and its due date, and add **Add task**,
+   which takes a title, a description, an assignee and a due date. The
+   Api has tasks, and Web can neither make one nor show those of an
+   item. Tests in `ItemPageTests.cs`.
+3. On a task, in that list and on its own page, offer **Start**,
+   **Complete** and **Reassign**, to those who may. The parent shows
+   how many of its tasks are done. bUnit tests, and one browser test
+   that adds a task, reassigns it and completes it.
+
+### Session 59: Search, sort and pages
+
+1. Register.
+2. Widen the search of session 52: the text is also looked for in the
+   summary and the specification. Add to `WorkItemQuery` the person who
+   reported the item, and the days from and to which it was reported
+   and last changed. Let the list be sorted by number, title, stage,
+   priority, assignee, due date and last change, and given a page at a
+   time. Tests in the controller's tests for each.
+3. On `BoardPage`, add the search field, the reporter and the dates to
+   the filters. In the list view, a column's heading sorts by it, and
+   the list shows a page at a time with the number of items found. The
+   filters stay in the page's address, as today, so a search can be
+   kept as a bookmark. bUnit tests.
+
+### Session 60: Drag a card to another stage
+
+1. Register.
+2. On the board, let a card be dragged to another column. It makes the
+   same move as the button of session 56 and keeps the same rules: a
+   column the item cannot go to does not take it, a move that needs a
+   reason or a resolution asks for it before it is made, and a move
+   that the Api refuses puts the card back and says why. Every move
+   stays possible from the keyboard, through the buttons on the item's
+   page and a **Move to** menu on the card. bUnit tests, and one
+   browser test that drags a card and reads the new stage.
+
+### Session 61: My work, and my forms
+
+1. Register.
+2. Add to the Api what is the caller's own through all their projects:
+   the items assigned to them, the items they reported, the questions
+   asked of them, and their assignments, each with whether it is not
+   opened, a draft or submitted. Tests with a person who is on two
+   projects, and with another's items left out.
+3. Show these on `Home`, which today says only who is signed in: **My
+   work**, in which each item names its project, stage and due date,
+   and **My forms**, in which a form that is not yet submitted opens to
+   be filled in. bUnit tests.
+4. On the queue of session 53, let a PM cancel an assignment that was
+   not submitted, with a reason. Its link then opens a page that says
+   so, and the person is told by mail. A submitted one is never
+   cancelled: it is corrected, as in session 54. Tests of both.
+
+### Session 62: Projects: search, and back from the archive
+
+1. Register.
+2. On `ProjectsPage`, add a search by name, and show the archived
+   projects apart, only when asked for. Tests.
+3. Make the archive mean something and undo it. An archived project
+   refuses every change to it and to what it holds, and says that it is
+   archived; a PM can **Restore** it, which the page today says cannot
+   be done. Tests in the controllers' tests: a change to an archived
+   project is refused, and is taken after it is restored.
+
+### Session 63: Users and their roles
+
+1. Register.
+2. Open the pages of users that `Dabbler.Security.Blazor` has and Web
+   does not route: the list of users, a new user, a user's roles, the
+   roles, and the audit. Route them, and put right what keeps them
+   shut: the **Security Dashboard** link of the menu, and the role
+   they ask for, where it is not the one Tracker gives its first
+   admin. The library stays as it is, at its pinned version. A browser
+   test signs in as `admin@local.test`, adds a user and gives them a
+   role.
+3. Add what those pages lack and the person asked for, on a page of
+   Tracker's own where the library has no place for it: a search of the
+   users by name and address; for each user, their projects and their
+   roles on them; deactivating a user, who then cannot sign in and
+   keeps their history; and the deletion of personal data, which the
+   Api has and no page offers. Tests for each, with someone who is not
+   an admin refused.
+4. Bring the README up to date where it says that no page gives the
+   role or offers the deletion.
+
+Sessions 56 to 63 answer the list of pages that the person expects of
+Tracker, given on 30 December 2026 after the walk-through: to create,
+edit and delete, to list, to list one's own and to search, for issues,
+requirements, tasks, assignments, projects and users with their roles;
+to change the stage of an item; and to complete and reassign a task.
+Against it Tracker could create an issue or a requirement and list and
+filter a project's items, and little else from a page: the Api moved,
+closed, blocked and deferred items and held tasks, and no page did. No
+item had an assignee, so nothing could be assigned or reassigned. The
+person also asked that the common capabilities of Azure DevOps and
+Microsoft Planner be looked at. Of those that Tracker lacked, the
+assignee and the view of one's own work through all projects are needed
+by the list itself, and the person chose drag and drop on the board and
+due dates as well. Bulk change, export to CSV, saved filters, a
+checklist in a task, charts and following an item are not part of these
+sessions, and sprints, capacity and custom fields stay out, as the
+solution plan says for version 1. To delete means a draft only, which
+the person approved on 30 December 2026: everything else is closed with
+a resolution and keeps its history. The pages of users are the
+library's own, routed, in place of new ones. 0.6.0 (session 64) is a
+proposal for the person to approve with this plan, a minor release: new
+pages and migrations, and nothing that breaks.
+
+### Session 64: Release 0.6.0 (release: 0.6.0)
