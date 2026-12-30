@@ -1,43 +1,46 @@
 @* Shows a form in the pinned renderer, inside an iframe, and hands what the
    person saves or submits to the page around it. That page fetches the form and
-   stores the answers. Ported from form-portal's form-fill page. *@
+   stores the answers. It takes the height that the page leaves in the window,
+   and app.css keeps that page from scrolling. Ported from form-portal's
+   form-fill page. *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@if (!Preview)
-{
-    <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
-        <MudButton Variant="Variant.Outlined"
-                   Disabled="@(!_loaded || _saving)"
-                   OnClick="RequestSaveDraftAsync">Save draft</MudButton>
-        <MudButton Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   Disabled="@(!_loaded || _saving)"
-                   OnClick="@(() => RequestAsync("requestSubmit"))">Submit</MudButton>
-    </MudStack>
-}
+<div class="renderer-host">
+    @if (!Preview)
+    {
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
+            <MudButton Variant="Variant.Outlined"
+                       Disabled="@(!_loaded || _saving)"
+                       OnClick="RequestSaveDraftAsync">Save draft</MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Disabled="@(!_loaded || _saving)"
+                       OnClick="@(() => RequestAsync("requestSubmit"))">Submit</MudButton>
+        </MudStack>
+    }
 
-@if (_draftVersion is not null)
-{
-    <MudAlert Severity="Severity.Warning" Class="mb-2" role="alert" data-testid="version-mismatch">
-        This draft was started on version @_draftVersion of the form, which is now
-        version @_currentVersion. Your saved answers are kept, but answers to fields
-        that no longer exist may not appear, and new required fields may need filling
-        in before you submit.
-    </MudAlert>
-}
+    @if (_draftVersion is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-2" role="alert" data-testid="version-mismatch">
+            This draft was started on version @_draftVersion of the form, which is now
+            version @_currentVersion. Your saved answers are kept, but answers to fields
+            that no longer exist may not appear, and new required fields may need filling
+            in before you submit.
+        </MudAlert>
+    }
 
-@if (_message is not null)
-{
-    <MudAlert Severity="@_severity" Class="mb-2" role="alert" data-testid="renderer-message">@_message</MudAlert>
-}
+    @if (_message is not null)
+    {
+        <MudAlert Severity="@_severity" Class="mb-2" role="alert" data-testid="renderer-message">@_message</MudAlert>
+    }
 
-<iframe @ref="_iframe"
-        title="Form"
-        src="renderer/index.html?embedded=1"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
-        allow="fullscreen"
-        style="width:100%;height:78vh;border:1px solid var(--mud-palette-lines-default);border-radius:4px;background:#fff"></iframe>
+    <iframe @ref="_iframe"
+            title="Form"
+            src="renderer/index.html?embedded=1"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
+            allow="fullscreen"></iframe>
+</div>
 
 @code {
     /// <summary>The form definition, as JSON text.</summary>

@@ -70,6 +70,40 @@ html, body {
     flex: 0 1 200px;
 }
 
+/* What FindItemDialog finds, each a button as wide as the list */
+.found-items {
+    list-style: none;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 0;
+}
+
+    .found-items button {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+        display: block;
+        margin-bottom: 4px;
+        overflow-wrap: anywhere;
+        padding: 8px 12px;
+        text-align: left;
+        width: 100%;
+    }
+
+        .found-items button:hover,
+        .found-items button:focus-visible {
+            background: var(--mud-palette-action-default-hover);
+        }
+
+        .found-items button:focus-visible {
+            outline: 2px solid var(--mud-palette-primary);
+            outline-offset: -2px;
+        }
+
+    .found-items span {
+        color: var(--mud-palette-text-secondary);
+        display: block;
+    }
+
 /* The item page's timeline, and its clarification rounds */
 .timeline {
     display: flex;
@@ -177,6 +211,49 @@ html, body {
         max-height: 240px;
         max-width: 100%;
     }
+
+/* A page with a form in it is as high as the window and does not scroll: the
+   form takes what the rest of the page leaves, and scrolls by itself */
+.mud-main-content:has(.renderer-host) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+    .mud-main-content:has(.renderer-host) > .mud-container {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+.renderer-host {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+    .renderer-host iframe {
+        background: #fff;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+        flex: 1;
+        min-height: 160px;
+        width: 100%;
+    }
+
+/* The one line that a section folds to, and what the assignment page's holds */
+.fold {
+    align-items: center;
+    display: flex;
+    gap: 4px;
+}
+
+.answer-files {
+    max-height: 30vh;
+    overflow-y: auto;
+}
 
 /* What FilePicker shows */
 .file-picker {

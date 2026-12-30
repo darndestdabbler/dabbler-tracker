@@ -43,7 +43,7 @@ any time. Mailpit, where all of Tracker's mail arrives, is at
 4. **Step 1** Ask: verify the baseline.
    Give the addresses of Tracker, of Mailpit and of the baseline.
 5. **Step 2** Ask: report the quoted field.
-   Give the addresses of a new issue and of the baseline.
+   Give the address of a new issue.
 6. Run `walkthrough.ps1 criteria quoted`, `walkthrough.ps1 move quoted Clarify`
    and `walkthrough.ps1 round quoted`.
 7. **Step 3** Ask: approve the quoted field.
@@ -86,7 +86,7 @@ This session builds the second acceptance criterion of
    `walkthrough.ps1 publish Production 1.1 quoted`,
    `walkthrough.ps1 move quoted Done` and `walkthrough.ps1 project`.
 6. **Step 6** Ask: submit the JSON requirement and the blank line.
-   Give the addresses of a new issue or requirement and of the baseline.
+   Give the address of a new issue or requirement.
 7. Run `walkthrough.ps1 move json Clarify`, `walkthrough.ps1 round json` and
    `walkthrough.ps1 criteria blank`.
 8. **Step 7** Ask: ask and answer the questions.

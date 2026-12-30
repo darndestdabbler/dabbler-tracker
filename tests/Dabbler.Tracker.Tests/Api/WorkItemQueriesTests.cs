@@ -61,6 +61,33 @@ public sealed class WorkItemQueriesTests : IDisposable
     public async Task List_ByTags_ReturnsTheItemsThatCarryEveryOne(string query, string expected) =>
         Assert.Equal(expected, await KeysAsync(TrackerApiFactory.Pm, query));
 
+    [Theory]
+    [InlineData("Text=QUOTED", "REQ-5")]
+    [InlineData("Text=%20field%20", "REQ-5 ISS-6")]
+    [InlineData("Text=field&Type=Issue", "ISS-6")]
+    [InlineData("Text=REQ-2", "REQ-2")]
+    [InlineData("Text=iss-3", "ISS-3")]
+    [InlineData("Text=REQ-3", "")]
+    [InlineData("Text=5", "REQ-5 ISS-6")]
+    [InlineData("Text=ISS-4", "")]
+    [InlineData("Text=ISS-4&IncludeDeferred=true", "ISS-4")]
+    [InlineData("Text=50%25", "ISS-6")]
+    [InlineData("Text=%25", "ISS-6")]
+    [InlineData("Text=_", "")]
+    [InlineData("Text=%20", "REQ-1 REQ-2 REQ-5 ISS-3 ISS-6")]
+    public async Task List_ByText_ReturnsWhatHasItInItsTitle_OrAsItsKeyOrNumber(string query, string expected)
+    {
+        _api.Business(db =>
+        {
+            db.AddRange(
+                NewItem(_api.ProjectA, WorkItemType.Requirement, 5, 3, "A quoted field may hold a comma"),
+                NewItem(_api.ProjectA, WorkItemType.Issue, 6, 3, "Only 50% of a field is read"));
+            return db.SaveChanges();
+        });
+
+        Assert.Equal(expected, await KeysAsync(TrackerApiFactory.Pm, query));
+    }
+
     [Fact]
     public async Task List_OfMine_ReturnsWhatThePersonReported()
     {
@@ -206,17 +233,21 @@ public sealed class WorkItemQueriesTests : IDisposable
     private static WorkItem NewItem(
         Project project, WorkItemType type, int number, int rank, int reporterUserId, params string[] tags)
     {
-        var item = WorkItem.Create(
+        var item = NewItem(project, type, number, rank, $"Item {number}", reporterUserId);
+        item.SetTags(tags);
+        return item;
+    }
+
+    private static WorkItem NewItem(
+        Project project, WorkItemType type, int number, int rank, string title, int reporterUserId = TrackerApiFactory.Pm) =>
+        WorkItem.Create(
             project,
             type,
             number,
             rank,
             parent: null,
-            new WorkItemContent($"Item {number}", "", "", []),
+            new WorkItemContent(title, "", "", []),
             reporterUserId,
             DateTime.UtcNow,
             out _)!;
-        item.SetTags(tags);
-        return item;
-    }
 }

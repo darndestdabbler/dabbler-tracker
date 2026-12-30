@@ -29,6 +29,9 @@ public record WorkItemSummaryDto(
 /// </summary>
 public record WorkItemQuery
 {
+    /// <summary>Only the items whose title contains this text, in any case, or whose key or number it is.</summary>
+    public string? Text { get; init; }
+
     /// <summary>Only the items that the person who asks reported.</summary>
     public bool Mine { get; init; }
 

@@ -46,6 +46,16 @@ public class WorkItemsController(TrackerDbContext db) : ControllerBase
         var matching = db.WorkItems.AsNoTracking()
             .Where(i => i.ProjectId == projectId)
             .ApplyGridCompositeFilter(ToFilter(query, userId));
+        if (query.Text?.Trim() is { Length: > 0 } text)
+        {
+            var key = WorkItem.ParseKey(text);
+            var (type, number) = (key?.Type, key?.Number);
+            // SQLite, which the tests use, minds the case unless both sides are lowered.
+            matching = matching.Where(i =>
+                i.Title.ToLower().Contains(text.ToLower())
+                || (i.Number == number && (type == null || i.Type == type)));
+        }
+
         if (query.QuestionsForMe)
         {
             matching = matching.Where(i => db.Comments.Any(

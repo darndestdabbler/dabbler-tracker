@@ -128,6 +128,38 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void TheFiles_AreFoldedToOneLine_ThatOpensAndCloses()
+    {
+        _api.Answer(Get, Assigned(Answers, new FormResponseDto(Saved, null)) with
+        {
+            Attachments = [new(1, "image.png", "image/png", 3, "")]
+        });
+        var page = RenderPage();
+
+        Assert.Equal("Files for your answers (1)", page.Find(".fold").TextContent.Trim());
+        AssertFilesAreOpen(page, false);
+
+        page.Find(".fold").Click();
+        AssertFilesAreOpen(page, true);
+
+        page.Find(".fold").Click();
+        AssertFilesAreOpen(page, false);
+    }
+
+    [Fact]
+    public void AFileThatIsPasted_OpensTheFoldedFiles()
+    {
+        _api.Answer(Get, Assigned(Answers, new FormResponseDto(Saved, null)));
+        _api.Answer(Attach, new AttachmentDto(1, "image.png", "image/png", 3, ""));
+        var page = RenderPage();
+
+        Choose(page, "image.png");
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid=attached] li")));
+        AssertFilesAreOpen(page, true);
+    }
+
+    [Fact]
     public async Task TheFirstFile_IsAttachedOnceTheAnswersSoFarAreSaved()
     {
         _api.Answer(Get, Assigned());
@@ -222,6 +254,12 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
 
     private static void Choose(IRenderedComponent<AssignmentPage> page, string name) =>
         page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("one", name));
+
+    private static void AssertFilesAreOpen(IRenderedComponent<AssignmentPage> page, bool open)
+    {
+        Assert.Equal(open ? "true" : "false", page.Find(".fold").GetAttribute("aria-expanded"));
+        Assert.Equal(!open, page.Find("#answer-files").HasAttribute("hidden"));
+    }
 
     private static RendererHost Host(IRenderedComponent<AssignmentPage> page) =>
         page.FindComponent<RendererHost>().Instance;

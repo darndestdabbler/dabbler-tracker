@@ -74,6 +74,24 @@ public sealed class WorkItemTests
     public void Key_NamesTheTypeAndTheNumber(WorkItemType type, string expected) =>
         Assert.Equal(expected, Create(type, null, out _)!.Key);
 
+    [Theory]
+    [InlineData("REQ-12", WorkItemType.Requirement)]
+    [InlineData("iss-12", WorkItemType.Issue)]
+    [InlineData("TASK-12", WorkItemType.Task)]
+    [InlineData("12", null)]
+    public void ParseKey_ReadsAKeyInAnyCase_OrANumberAlone(string text, WorkItemType? type) =>
+        Assert.Equal((type, 12), WorkItem.ParseKey(text));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("REQ")]
+    [InlineData("REQ-")]
+    [InlineData("-12")]
+    [InlineData("EPIC-12")]
+    [InlineData("REQ-12-1")]
+    [InlineData("99999999999")]
+    public void ParseKey_OfAnythingElse_IsNull(string text) => Assert.Null(WorkItem.ParseKey(text));
+
     [Fact]
     public void CorrelationIdOf_NamesTheProjectTheItemAndTheRevision()
     {

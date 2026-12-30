@@ -41,17 +41,24 @@ public sealed partial class WalkthroughFormTests
         Assert.Equal(Enumerable.Range(1, 10), PlanSteps().Select(step => step.Number));
 
     [Theory]
-    [InlineData(2, "rows/four-fields")]
-    [InlineData(6, "input/one-file")]
-    [InlineData(6, "rows/four-fields")]
-    public void Form_NamesTheRequirementToLinkTo_ByItsTitleInTheBaseline(int step, string inferenceKey)
+    [InlineData(2, "rows/four-fields", "four fields")]
+    [InlineData(6, "input/one-file", "the path")]
+    [InlineData(6, "rows/four-fields", "four fields")]
+    public void Form_FindsTheRequirementToLinkTo_ByAPartOfItsTitleInTheBaseline(int step, string inferenceKey, string typed)
     {
+        // What the person types finds this requirement of the baseline and no other.
         var requirement = JsonNode.Parse(Read("csv-parser-baseline.json"))!["requirements"]!.AsArray()
-            .Single(requirement => (string)requirement!["inferenceKey"]! == inferenceKey)!;
+            .Single(requirement => ((string)requirement!["title"]!).Contains(typed, StringComparison.OrdinalIgnoreCase))!;
+        Assert.Equal(inferenceKey, (string)requirement["inferenceKey"]!);
 
         var instructions = (string)Fields().Single(field => (string)field["fieldId"]! == FieldId(step))["questionHtml"]!;
 
-        Assert.Contains($"type the number of the requirement <strong>{requirement["title"]}</strong>", instructions);
+        Assert.Contains(
+            $"choose <strong>Find item</strong>. Type part of the title of the requirement, <code>{typed}</code>, "
+            + $"and choose <strong>{requirement["title"]}</strong>. Then choose <strong>Add link</strong>.",
+            instructions);
+        Assert.DoesNotContain("number", instructions);
+        Assert.DoesNotContain("Baseline", instructions);
     }
 
     [Theory]

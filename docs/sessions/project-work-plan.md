@@ -63,7 +63,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 49 | The walk-through starts with one command | no | 2026-12-29 |
 | 50 | The walk-through kit after its first whole walk | no | 2026-12-30 |
 | 51 | A build without an address, and what "Access denied" says | no | 2026-12-30 |
-| 52 | Find the item to link, and one scrollbar | — | not declared |
+| 52 | Find the item to link, and one scrollbar | no | 2026-12-30 |
 | 53 | The queue of assignments | — | not declared |
 | 54 | Correct a submitted form | — | not declared |
 | 55 | Release 0.5.0 (release: 0.5.0) | — | not declared |
@@ -414,3 +414,9 @@ Correct the walk-through kit after its first whole walk, changing nothing in Tra
 **Releasable: no.**
 
 Let a deployment be recorded without an address: Url becomes optional in the domain, the contracts and the database, an address that is given is checked as today, and the testing form of a build without one names none. The walk-through kit then sends no address with its builds, because its sample is a console program. AccessDeniedCard tells someone whose sign-in a form link opened that the sign-in is for one form only, links back to that form and offers to sign in to Tracker; everyone else reads what they read today.
+
+### Session 52 — Find the item to link, and one scrollbar
+
+**Releasable: no.**
+
+Let a person find the item to link instead of typing its number, and give the page of a form one vertical scrollbar. The Api's list of a project's items takes a search text that matches part of a title, a key or a number. ItemLinks gets a Find item button that opens a dialog with that search, usable from the keyboard and by a screen reader, in place of the Item number field. The pages that show a form in RendererHost fit the window, the form takes the height that is left, and Files for your answers folds to one line; a browser test in a window of 1280 by 720 proves it. Steps 2 and 6 of the walk-through kit's form, and its session plan where it speaks of them, describe the dialog.

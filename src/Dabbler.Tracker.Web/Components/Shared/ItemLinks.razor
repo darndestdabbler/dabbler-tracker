@@ -1,5 +1,6 @@
 @* The links between a work item and others of its project, which every member adds and removes. *@
 @inject TrackerApiClient Api
+@inject IDialogService Dialogs
 
 <MudPaper Class="pa-4 mb-4">
     @if (_error is not null)
@@ -33,11 +34,10 @@
                     <MudSelectItem T="ItemLinkType" Value="type">@Label(type, true)</MudSelectItem>
                 }
             </MudSelect>
-            <MudNumericField T="int?" @bind-Value="_targetNumber" Label="Item number" HelperText="12 for REQ-12" Min="1"
-                             HideSpinButtons="true" Immediate="true" InputId="link-target" Class="link-field"
-                             Disabled="_busy" />
+            <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="FindAsync" aria-haspopup="dialog">Find item</MudButton>
+            <span class="item-title" role="status" data-testid="link-target">@(_target is null ? "" : $"{_target.Key} {_target.Title}")</span>
             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Primary"
-                       Disabled="@(_busy || _targetNumber is null)">Add link</MudButton>
+                       Disabled="@(_busy || _target is null)">Add link</MudButton>
         </MudStack>
     </form>
 </MudPaper>
@@ -49,7 +49,7 @@
 
     private List<ItemLinkDto> _links = [];
     private ItemLinkType _type = ItemLinkType.RelatesTo;
-    private int? _targetNumber;
+    private WorkItemSummaryDto? _target;
     private string? _error;
     private bool _busy;
 
@@ -57,11 +57,23 @@
 
     protected override Task OnInitializedAsync() => RunAsync();
 
+    private async Task FindAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<FindItemDialog>(
+            "Find item",
+            new DialogParameters<FindItemDialog> { { d => d.ProjectId, ProjectId }, { d => d.Number, Number } },
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
+        if (await dialog.Result is { Canceled: false, Data: WorkItemSummaryDto item })
+        {
+            _target = item;
+        }
+    }
+
     private async Task AddAsync()
     {
-        if (await RunAsync(HttpMethod.Post, Url, new AddItemLinkRequest(_type, _targetNumber!.Value)))
+        if (await RunAsync(HttpMethod.Post, Url, new AddItemLinkRequest(_type, _target!.Number)))
         {
-            _targetNumber = null;
+            _target = null;
         }
     }
 

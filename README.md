@@ -567,6 +567,8 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 
 `MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
 
+`AssignmentPageTests` opens a long form in a window of 1280 by 720 and checks that only the form scrolls. It uses the Api in the same way, and leaves a project named "Long form" and the time behind on each run.
+
 `WalkthroughScriptTests` runs the walk-through's scripts, `scripts/start-walkthrough.ps1` and the kit in `samples/csv-walkthrough/`, against the same Api, with stand-ins for `dabbler`, and for `podman` and `dotnet` where they would start the stack. It needs no browser, but `pwsh` and `git`, and leaves two projects behind on each run. `scripts/check-walkthrough-patches.ps1` checks the kit's patches without the stack: it applies them to a copy of the sample, and runs the sample's tests after each.
 
 `TRACKER_BASE_URL` (default `http://localhost:5010`) and `MAILPIT_URL` (default `http://localhost:8025`) point the tests elsewhere.

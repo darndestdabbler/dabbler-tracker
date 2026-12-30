@@ -63,6 +63,8 @@ public sealed partial class RecordingUploadTests : IDisposable
 
         // Two choices: the recording stays in the browser while the poster is chosen.
         await page.Locator("#comment").FillAsync("This is how it goes");
+        // The page ignores a file until it knows how large one may be, and Playwright does not wait for that.
+        await Assertions.Expect(page.Locator("#files")).ToBeEnabledAsync();
         await page.Locator("#files").SetInputFilesAsync(recording);
         await Assertions.Expect(page.GetByTestId("files")).ToContainTextAsync(".webm");
         await page.Locator("#files").SetInputFilesAsync(poster);

@@ -9,7 +9,7 @@
 
 <PageTitle>@(_form?.FormName ?? "Your form") — Dabbler.Tracker</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8" data-testid="assignment-page">
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-4" data-testid="assignment-page">
     @if (_error is not null)
     {
         <MudAlert Severity="Severity.Error" role="alert" data-testid="error">@_error</MudAlert>
@@ -45,28 +45,37 @@
             }
 
             <section class="mb-4" aria-labelledby="files-heading">
-                <MudText Typo="Typo.h6" HtmlTag="h2" id="files-heading">Files for your answers</MudText>
-                <MudText Typo="Typo.body2">
-                    When the form asks for a screenshot, attach it here and write its name in the form.
-                    To paste one, click outside the form first.
+                <MudText Typo="Typo.h6" HtmlTag="h2" id="files-heading">
+                    <button type="button" class="fold" aria-expanded="@(_filesOpen ? "true" : "false")" aria-controls="answer-files"
+                            @onclick="@(() => _filesOpen = !_filesOpen)">
+                        <MudIcon Icon="@(_filesOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" />
+                        Files for your answers@(_form.Attachments.Count > 0 ? $" ({_form.Attachments.Count})" : "")
+                    </button>
                 </MudText>
-                <FilePicker @ref="_picker" Files="_files" FilesChanged="AttachAsync" Busy="_busy" @bind-Error="_fileError" />
                 @if (_fileError is not null)
                 {
                     <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="file-error">@_fileError</MudAlert>
                 }
-                @if (_form.Attachments.Count > 0)
-                {
-                    <MudText Typo="Typo.body2" Class="mt-2">Attached:</MudText>
-                    <ul class="item-list" data-testid="attached">
-                        @foreach (var file in _form.Attachments)
-                        {
-                            <li @key="file.Id" class="item-title">
-                                <strong>@file.FileName</strong> (@AttachmentDownload.SizeLabel(file.ByteSize))
-                            </li>
-                        }
-                    </ul>
-                }
+                @* Folded, it is still there: a screenshot can be pasted at any time. *@
+                <div id="answer-files" class="answer-files" hidden="@(!_filesOpen)">
+                    <MudText Typo="Typo.body2">
+                        When the form asks for a screenshot, attach it here and write its name in the form.
+                        To paste one, click outside the form first.
+                    </MudText>
+                    <FilePicker @ref="_picker" Files="_files" FilesChanged="AttachAsync" Busy="_busy" @bind-Error="_fileError" />
+                    @if (_form.Attachments.Count > 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-2">Attached:</MudText>
+                        <ul class="item-list" data-testid="attached">
+                            @foreach (var file in _form.Attachments)
+                            {
+                                <li @key="file.Id" class="item-title">
+                                    <strong>@file.FileName</strong> (@AttachmentDownload.SizeLabel(file.ByteSize))
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
             </section>
 
             <RendererHost @ref="_renderer"
@@ -91,6 +100,7 @@
     // Chosen, and not attached yet.
     private List<FilePicker.ChosenFile> _files = [];
     private string? _fileError;
+    private bool _filesOpen;
     private bool _busy;
 
     private string AssignmentUrl => $"{ApiRoutes.FormAssignments}/{AssignmentId}";
@@ -136,10 +146,14 @@
     /// Attaches the chosen files. That takes stored answers, so before the
     /// first one the answers so far are saved, and the files follow.
     /// </summary>
-    private Task AttachAsync(List<FilePicker.ChosenFile> files) =>
-        files.Count == 0 ? Task.CompletedTask
-        : _form!.Response is null ? _renderer!.RequestSaveDraftAsync()
-        : SendFilesAsync();
+    private Task AttachAsync(List<FilePicker.ChosenFile> files)
+    {
+        // A pasted file may arrive while the section is folded.
+        _filesOpen = true;
+        return files.Count == 0 ? Task.CompletedTask
+            : _form!.Response is null ? _renderer!.RequestSaveDraftAsync()
+            : SendFilesAsync();
+    }
 
     private async Task SendFilesAsync()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Dabbler.Tracker.Domain.Projects;
@@ -52,7 +53,7 @@ public class WorkItem
     public int Number { get; private init; }
 
     /// <summary>What people call the item, such as REQ-12 or ISS-40.</summary>
-    public string Key => $"{Prefix}-{Number}";
+    public string Key => $"{PrefixOf(Type)}-{Number}";
 
     public string Title { get; private set; } = "";
 
@@ -135,7 +136,35 @@ public class WorkItem
             ? $"A PM or BA has verified {Key}."
         : null;
 
-    private string Prefix => Type switch
+    /// <summary>
+    /// Reads a key such as REQ-12, in any case, or a number alone, which gives
+    /// no type. Null when the text is neither.
+    /// </summary>
+    public static (WorkItemType? Type, int Number)? ParseKey(string text)
+    {
+        var dash = text.IndexOf('-');
+        if (!int.TryParse(text[(dash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+        {
+            return null;
+        }
+
+        if (dash < 0)
+        {
+            return (null, number);
+        }
+
+        foreach (var type in Enum.GetValues<WorkItemType>())
+        {
+            if (text[..dash].Equals(PrefixOf(type), StringComparison.OrdinalIgnoreCase))
+            {
+                return (type, number);
+            }
+        }
+
+        return null;
+    }
+
+    private static string PrefixOf(WorkItemType type) => type switch
     {
         WorkItemType.Requirement => "REQ",
         WorkItemType.Issue => "ISS",
