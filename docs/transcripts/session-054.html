@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 054 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 054 transcript</h1>
+<p class="stamp">Rendered 2026-12-30T16:56:25.798Z by dabbler-ai-router 4.2.1 at 5605380affb45d791c2ca6bdccd1f6e3b9025f8c.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-30T11:21:26.090-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 54: Correct a submitted form</h3>
+<ol><li>Register.</li><li>Add the correction of a submitted answer. A PM of the project or a SystemAdmin gives the corrected answers and a reason, which is required. The correction is stored beside the answer and signed by the one who made it, with a migration; the person's own signed answers are kept as they were, and a second correction is kept beside the first. It keeps the form's rules as a submission does. It is refused once the round it belongs to is decided, or the testing round signed off, and for an answer that is still a draft. Tests in the domain's and the controller's tests.</li><li>From then on Tracker reads the latest correction wherever it reads an answer: the proposal of a round, the sign-off of a test, and the item's timeline, which shows the correction with its reason and its author, and the answers before it. The person is told by mail that their answers were corrected, by whom and why. A test for each reader.</li><li>On the page of session 53, <strong>Correct answers</strong> opens a submitted form filled in as it was, takes the changes and the reason, and stores them. The person's own page of the form then says that it was corrected, by whom and when. bUnit tests, and one browser test from the submission to the corrected timeline.</li></ol>
+<p>Sessions 50 to 54 answer the first whole walk of the walk-through, by its author, on 30 December 2026. Two things stopped or misled it and were in the kit: a suite that dabbler refused, and a build at an address where nothing is. One was in both: &quot;Access denied&quot; after the form that a link opened, which neither the form nor the page explained. The rest is what the person asked of Tracker on the way: to find an item to link by searching and not by typing its number, one scrollbar on the page of a form, a queue of everyone's assignments, and to correct a form after it was submitted, as when someone calls to say that they meant to answer differently. A submitted answer stays signed and unchanged: a correction is a second signed record with a reason, which the person approved on 30 December 2026 in place of changing the answer or reopening it. The person also asked that everything the Api offers have a page that an admin can see. That is wider than these sessions, and the person then listed the pages they expect, which sessions 56 to 63 build. 0.5.0 (session 55) is a proposal for the person to approve with this plan, a minor release: Tracker gets new pages and a migration, and breaks nothing. It takes the place of 0.4.1, which is not released.</p>
+<h2>Work Plan</h2>
+<p>Let a PM of the project or a SystemAdmin correct a submitted form. A correction is a second signed record beside the person's own signed answers, with the corrected answers, a required reason and its author; the answers stay as they were, and further corrections are kept beside the first. It keeps the form's rules as a submission does, and is refused for a draft and once the form's round is decided or signed off. Every reader of answers then uses the latest correction: a round's proposal, the sign-off of a test, the analyst's check, the drafting of a next round and the spec pack. A proposal made from the answers before a correction is dropped, so it has to be made again. The item's timeline shows the correction with its author, its reason and the answers before it, and the person is told by mail. The page of session 53 gets Correct answers, and the person's own page says that the form was corrected, by whom and when.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/bf8d4e5ad0d9c70d847acead3fcfbf9f8fe872f9"><code>bf8d4e5ad0d9c70d847acead3fcfbf9f8fe872f9</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Domain correction</td><td><p>In Domain, add FormCorrection, a signed record of corrected answers with its number, reason, author and time, and FormResponse.Correct, which adds one to a submitted response and leaves the response's own answers and signature alone. It refuses a draft, a blank or too long reason, and answers that cannot be signed. Add the response's latest answers. Add to RefinementRound what a correction does to it: it is refused once the round is decided, and otherwise drops the proposal made from the earlier answers and counts the correction, so that a decision or a proposal made from a stale copy is refused. Tests in FormResponseTests, FormCorrectionTests and RefinementRoundTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Domain/Forms/FormCorrection.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/Forms/FormResponse.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/FormCorrectionTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/FormResponseTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/RefinementRoundTests.cs</span></td><td>done</td></tr>
+<tr><td>Store corrections</td><td><p>Map corrections in TrackerDbContext, with one of each number for a response and the organization filter, make the round's count of corrections a concurrency token, and add the migration. Tests in TrackerDbContextTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261230162801_AddFormCorrections.Designer.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261230162801_AddFormCorrections.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs</span></td><td>done</td></tr>
+<tr><td>Correct endpoint</td><td><p>Add POST projects/{id}/assignments/{assignmentId}/corrections for a PM of the project or a SystemAdmin. Share the rules of a submission, the form's and the screenshots', between it and FormResponsesController. Refuse a draft, a decided round, and a correction made from answers that were corrected since. The reading of an assignment gives the latest answers, its last correction and whether it can be corrected; the person's own reading gives the last correction too. Tests in the controllers' tests, with a member who is not a PM.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/LastCorrections.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/SubmissionRules.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Forms/FormContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Forms/ProjectAssignmentContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ProjectAssignmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/SubmissionRulesTests.cs</span></td><td>done</td></tr>
+<tr><td>Read latest</td><td><p>Have every reader of submitted answers use the latest correction: RoundAnswers, which the proposal, the sign-off, the testing rounds, the analyst's check and the spec pack read, and RoundDrafter. A test for each reader.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Forms/RoundAnswers.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/RoundDrafter.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AnalystCheckTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/SignOffTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs</span></td><td>done</td></tr>
+<tr><td>Timeline entry</td><td><p>Show each correction in the item's timeline, in the Api and in ItemTimeline.razor: its author, reason, whose form it was, what changed, and the answers before it. Tests in ItemTimelineTests and ItemPageTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/ItemTimelineController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/AnswerReader.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/TimelineContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/TimelineEntryKind.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/ItemTimeline.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AnswerReaderTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ItemTimelineTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Correction mail</td><td><p>Mail the person whose answers were corrected, saying by whom and why, once the correction is stored; a mail that fails undoes nothing. Tests in NotificationTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Notifications/Notifier.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/NotificationTests.cs</span></td><td>done</td></tr>
+<tr><td>Correct page</td><td><p>On AssignmentAnswersPage, add Correct answers, which opens the submitted form filled in as it was, takes the changes and the reason, and stores them. Give RendererHost what it needs for a form that is only submitted, under another label. AssignmentPage says that the form was corrected, by whom and when. bUnit tests in AssignmentAnswersPageTests, RendererHostTests and AssignmentPageTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentAnswersPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentAnswersPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/RendererHostTests.cs</span></td><td>done</td></tr>
+<tr><td>Readme</td><td><p>Describe corrections in the README, where it tells of assignments, of proposals and sign-off, and of what is kept when a person's data is deleted.</p></td><td><span class="mono">README.md</span></td><td>done</td></tr>
+<tr><td>Browser test</td><td><p>Add one browser test, from the submission of a round's form to its correction in the item's timeline. Rebuild the running stack from this session's code, apply the migration to its database, and run the test against it.</p></td><td><span class="mono">tests/Dabbler.Tracker.EndToEnd/AssignmentPageTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:21:26]</span> <span class="muted">run-started</span> session=054 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[16:21:27]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:24:47]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:24:47]</span> <span class="muted">answer-taken</span> seq=1 steps=9</div>
+<div class="line"><span class="at">[16:24:47]</span> <span class="muted">plan-accepted</span> steps=[&quot;domain-correction&quot;,&quot;store-corrections&quot;,&quot;correct-endpoint&quot;,&quot;read-latest&quot;,&quot;timeline-entry&quot;,&quot;correction-mail&quot;,&quot;correct-page&quot;,&quot;readme&quot;,&quot;browser-test&quot;]</div>
+<div class="line"><span class="at">[16:24:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:24:55]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=domain-correction</div>
+<div class="line"><span class="at">[16:26:55]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:26:55]</span> <span class="muted">answer-taken</span> seq=2 step=domain-correction status=done notes=FormCorrection is a second signed record beside the submitted answers; a round drops its proposal and counts each correction</div>
+<div class="line"><span class="at">[16:27:02]</span> <span class="muted">report-accepted</span> seq=2 step=domain-correction files=[&quot;src/Dabbler.Tracker.Domain/Forms/FormCorrection.cs&quot;,&quot;src/Dabbler.Tracker.Domain/Forms/FormResponse.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/FormCorrectionTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/FormResponseTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/RefinementRoundTests.cs&quot;] notes=FormCorrection is a second signed record beside the submitted answers; a round drops its proposal and counts each correction</div>
+<div class="line"><span class="at">[16:27:02]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=store-corrections</div>
+<div class="line"><span class="at">[16:28:58]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:28:58]</span> <span class="muted">answer-taken</span> seq=3 step=store-corrections status=done notes=FormCorrections table with one of each number for a response; CorrectionCount on a round is a concurrency token; migration AddFormCorrections</div>
+<div class="line"><span class="at">[16:29:05]</span> <span class="muted">report-accepted</span> seq=3 step=store-corrections files=[&quot;src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261230162801_AddFormCorrections.Designer.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261230162801_AddFormCorrections.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs&quot;] notes=FormCorrections table with one of each number for a response; CorrectionCount on a round is a concurrency token; migration AddFormCorrections</div>
+<div class="line"><span class="at">[16:29:05]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=correct-endpoint</div>
+<div class="line"><span class="at">[16:32:09]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:32:09]</span> <span class="muted">answer-taken</span> seq=4 step=correct-endpoint status=done notes=POST corrections for a PM or SystemAdmin; SubmissionRules is shared with submitting; both readings of a form carry the last correction</div>
+<div class="line"><span class="at">[16:32:16]</span> <span class="muted">report-accepted</span> seq=4 step=correct-endpoint files=[&quot;src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/LastCorrections.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/SubmissionRules.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Forms/FormContracts.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Forms/ProjectAssignmentContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ProjectAssignmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/SubmissionRulesTests.cs&quot;] notes=POST corrections for a PM or SystemAdmin; SubmissionRules is shared with submitting; both readings of a form carry the last correction</div>
+<div class="line"><span class="at">[16:32:16]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=read-latest</div>
+<div class="line"><span class="at">[16:33:33]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:33:33]</span> <span class="muted">answer-taken</span> seq=5 step=read-latest status=done notes=RoundAnswers and RoundDrafter read the latest correction; a test for the proposal, sign-off, testing round, analyst's check, drafting and spec pack</div>
+<div class="line"><span class="at">[16:33:38]</span> <span class="muted">report-accepted</span> seq=5 step=read-latest files=[&quot;src/Dabbler.Tracker.Api/Forms/RoundAnswers.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/RoundDrafter.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AnalystCheckTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/SignOffTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs&quot;] notes=RoundAnswers and RoundDrafter read the latest correction; a test for the proposal, sign-off, testing round, analyst's check, drafting and spec pack</div>
+<div class="line"><span class="at">[16:33:38]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=timeline-entry</div>
+<div class="line"><span class="at">[16:35:20]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:35:20]</span> <span class="muted">answer-taken</span> seq=6 step=timeline-entry status=done notes=Each correction is an AnswersCorrected entry with its author and reason, what changed, and all answers before it</div>
+<div class="line"><span class="at">[16:35:26]</span> <span class="muted">report-accepted</span> seq=6 step=timeline-entry files=[&quot;src/Dabbler.Tracker.Api/Controllers/ItemTimelineController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/AnswerReader.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/TimelineContracts.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/TimelineEntryKind.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/ItemTimeline.razor&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AnswerReaderTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ItemTimelineTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemPageTests.cs&quot;] notes=Each correction is an AnswersCorrected entry with its author and reason, what changed, and all answers before it</div>
+<div class="line"><span class="at">[16:35:26]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=correction-mail</div>
+<div class="line"><span class="at">[16:36:56]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:36:56]</span> <span class="muted">answer-taken</span> seq=7 step=correction-mail status=done notes=The person who submitted is mailed who corrected their answers and why; a mail that fails undoes nothing</div>
+<div class="line"><span class="at">[16:37:06]</span> <span class="muted">report-accepted</span> seq=7 step=correction-mail files=[&quot;src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Notifications/Notifier.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/NotificationTests.cs&quot;] notes=The person who submitted is mailed who corrected their answers and why; a mail that fails undoes nothing</div>
+<div class="line"><span class="at">[16:37:06]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=correct-page</div>
+<div class="line"><span class="at">[16:39:08]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:39:08]</span> <span class="muted">answer-taken</span> seq=8 step=correct-page status=done notes=Correct answers opens the submitted form editable with a reason; the person's page says who corrected it, when and why</div>
+<div class="line"><span class="at">[16:39:20]</span> <span class="muted">report-accepted</span> seq=8 step=correct-page files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentAnswersPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentAnswersPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/RendererHostTests.cs&quot;] notes=Correct answers opens the submitted form editable with a reason; the person's page says who corrected it, when and why</div>
+<div class="line"><span class="at">[16:39:20]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=readme</div>
+<div class="line"><span class="at">[16:40:09]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:40:09]</span> <span class="muted">answer-taken</span> seq=9 step=readme status=done notes=README: correcting a submitted form, its mail, its Api, and what is kept on deletion</div>
+<div class="line"><span class="at">[16:40:18]</span> <span class="muted">report-accepted</span> seq=9 step=readme files=[&quot;README.md&quot;] notes=README: correcting a submitted form, its mail, its Api, and what is kept on deletion</div>
+<div class="line"><span class="at">[16:40:18]</span> <span class="muted">instruction-issued</span> seq=10 kind=step step=browser-test</div>
+<div class="line"><span class="at">[16:45:57]</span> <span class="muted">run-resumed</span> session=054 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:45:57]</span> <span class="muted">answer-taken</span> seq=10 step=browser-test status=done notes=Browser test from the submission to the corrected timeline and the mail; the stack runs this session's code with the migration applied</div>
+<div class="line"><span class="at">[16:46:07]</span> <span class="muted">report-accepted</span> seq=10 step=browser-test files=[&quot;tests/Dabbler.Tracker.EndToEnd/AssignmentPageTests.cs&quot;] notes=Browser test from the submission to the corrected timeline and the mail; the stack runs this session's code with the migration applied</div>
+<div class="line"><span class="at">[16:46:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:46:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:46:20]</span> <span class="muted">job-started</span> name=verification pid=76588 log=.dabbler/runs/s54/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:48:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s54/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:48:51]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:48:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:48:56]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[16:48:57]</span> <span class="muted">job-started</span> name=run of record: tracker pid=60204 log=.dabbler/runs/s54/driver/jobs/run-of-record-tracker.log usual=0:46</div>
+<div class="line"><span class="at">[16:49:59]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s54/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[16:50:02]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[16:50:03]</span> <span class="muted">job-started</span> name=run of record: e2e pid=20320 log=.dabbler/runs/s54/driver/jobs/run-of-record-e2e.log usual=4:20</div>
+<div class="line"><span class="at">[16:54:41]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s54/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[16:54:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:54:55]</span> <span class="muted">committing</span> subject=Session 54: Correct a submitted form</div>
+<div class="line"><span class="at">[16:55:01]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:55:14]</span> <span class="muted">landed</span> commit=bf8d4e5ad0d9c70d847acead3fcfbf9f8fe872f9</div>
+<div class="line"><span class="at">[16:55:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:55:18]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:55:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:55:23]</span> <span class="muted">job-started</span> name=close pid=52268 log=.dabbler/runs/s54/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:56:25]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s54/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:56:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:56:25]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>50s</td><td>1278</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>265s</td><td>91</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

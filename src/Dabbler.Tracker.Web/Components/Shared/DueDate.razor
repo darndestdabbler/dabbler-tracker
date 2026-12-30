@@ -1,0 +1,16 @@
+@* When an item is due, and in words when that has passed. *@
+@using System.Globalization
+@if (Date is { } date)
+{
+    <span data-testid="due">Due @date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</span>
+}
+@if (IsOverdue)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Error" data-testid="overdue">Overdue</MudChip>
+}
+
+@code {
+    [Parameter, EditorRequired] public DateOnly? Date { get; set; }
+
+    [Parameter, EditorRequired] public bool IsOverdue { get; set; }
+}

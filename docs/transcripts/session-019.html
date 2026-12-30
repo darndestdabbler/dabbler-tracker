@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 019 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 019 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T17:04:39.324Z by dabbler-ai-router 3.47.0 at 02ab6de823888acb3dea440ad1c0033f4eb7dc77.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T11:40:19.480-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 19: Comments, item links and PII deletion</h3>
+<ol><li>Register.</li><li>Add <code>Comment</code> and <code>ItemLink</code> (duplicates, relates-to, blocks) with their Api actions and a migration. A comment can carry attachments: <code>Attachment</code> gets its link to a comment here. Tests in <code>CommentsControllerTests.cs</code> and <code>ItemLinksControllerTests.cs</code>.</li><li>Add the directed question and the timeline. A comment may be addressed to one member of the item's project, which makes it a question; that person's first reply answers it (<code>AnsweredAt</code>). A question gates no stage move and changes nothing on the item: it is the light way to ask one person one thing, where a Clarify form would be too much. Add a &quot;Questions for me&quot; filter to the list. Replace the item page's history with one timeline that merges comments and <code>WorkItemEvent</code>s in time order, each entry labelled with its kind (comment, question, answer, or the event's <code>Kind</code>), served by one Api read endpoint. Comment text is rendered as Markdown. Tests in <code>DirectedQuestionsTests.cs</code> and <code>ItemTimelineTests.cs</code>, with the bUnit tests in <code>ItemPageTests.cs</code> updated.</li><li>Port form-portal's PII deletion as a dedicated Api action. Tests in <code>PiiDeletionTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Add comments, directed questions, links between items, one timeline, and the deletion of a person's personal data. A Comment is Markdown text on a work item, with files if it needs them. Any member of the project adds one; its author edits or deletes it, until it is a question with a reply, or a reply. A comment addressed to one member of the project is a question, and that person's first reply answers it. A question changes nothing on the item, and the list gets a &quot;Questions for me&quot; filter. An ItemLink says that one item duplicates, relates to or blocks another item of the same project, is seen from both, and changes neither. One Api read endpoint gives the item's timeline, which merges comments and events in time order; it replaces the events endpoint, and the item page shows it in place of the history. The item page also gets what is needed to use all this: a form to comment, ask and reply, and the links. PII deletion is ported from form-portal as one Api action, for the person themselves or a SystemAdmin: the name and the address in Dabbler.Security are overwritten, in the tables' history too, sign-in data, form links and unsubmitted drafts are deleted, and signed submissions stay as they are, because changing them would break their signatures.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/8270328696028472148deb393af7a27c46946682"><code>8270328696028472148deb393af7a27c46946682</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Comment and link entities</td><td><p>Add Comment (with whom it is addressed to, when it was answered, and which question it replies to) and ItemLink (duplicates, relates to, blocks) to Domain, and give Attachment its link to a comment. Map them in TrackerDbContext with the organization filter, and add one migration. Tests in CommentTests.cs, ItemLinkTests.cs, AttachmentTests.cs and TrackerDbContextTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.CommentTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.ItemLinkTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.AttachmentTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Comment actions</td><td><p>Add CommentsController: add a comment to an item, for every member of its project; edit or delete one's own. Its files are added below it by its author, are downloaded where the item's files are, and are deleted with it. Tests in CommentsControllerTests.cs, including that nobody reaches a comment across organizations.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~CommentsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~AttachmentsControllerTests</code></td><td>yes</td></tr>
+<tr><td>Item link actions</td><td><p>Add ItemLinksController: link an item to another of its project, list the item's links as seen from it, and remove one, for every member. A link to the item itself, or a second one of the same type between the same two items, is refused. Tests in ItemLinksControllerTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemLinksControllerTests</code></td><td>yes</td></tr>
+<tr><td>Directed questions</td><td><p>Let a comment be addressed to one member of the project, and let members reply to it: the addressed person's first reply answers it. A question gates no stage move and does not change the item. Add &quot;Questions for me&quot; to the item query and to the board and list page. Tests in DirectedQuestionsTests.cs and BoardPageTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DirectedQuestionsTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemQueriesTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~BoardPageTests</code></td><td>yes</td></tr>
+<tr><td>Item timeline</td><td><p>Replace the item's events endpoint with one timeline endpoint that merges comments and events in time order, each entry with its kind: comment, question, answer, or the event's kind. Show it on the item page in place of the history, with comments rendered as Markdown and their files as links. Tests in ItemTimelineTests.cs, ItemPageTests.cs and WorkItemTransitionsTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemTimelineTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTransitionsTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+<tr><td>Comment form</td><td><p>Add the form to the item page's timeline: comment, ask one member a question, reply to a question, and edit or delete one's own comment. Files are chosen or pasted as on the intake page, whose file picker becomes a component that both use. bUnit tests in ItemPageTests.cs and IntakePageTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~IntakePageTests</code></td><td>yes</td></tr>
+<tr><td>Links on the item page</td><td><p>Show an item's links on the item page, with a form to add one and a button to remove one. bUnit tests in ItemPageTests.cs. Then try the item page in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+<tr><td>Pii deletion</td><td><p>Port form-portal's PII deletion as one Api action, for the person themselves or a SystemAdmin. It overwrites the name and the address, in SQL Server's history too, and deletes roles, sign-in data, form links and unsubmitted drafts with their files; signed submissions are kept unchanged. Deleting drafts is shared with DraftPurgeJob. Tests in PiiDeletionTests.cs. Then try it on the compose stack's SQL Server, whose history tables SQLite does not have.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~PiiDeletionTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DraftPurgeJobTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:40:19]</span> <span class="muted">run-started</span> session=019 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[16:40:19]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:42:53]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:42:53]</span> <span class="muted">answer-taken</span> seq=1 steps=8</div>
+<div class="line"><span class="at">[16:42:53]</span> <span class="muted">plan-accepted</span> steps=[&quot;comment-and-link-entities&quot;,&quot;comment-actions&quot;,&quot;item-link-actions&quot;,&quot;directed-questions&quot;,&quot;item-timeline&quot;,&quot;comment-form&quot;,&quot;links-on-the-item-page&quot;,&quot;pii-deletion&quot;]</div>
+<div class="line"><span class="at">[16:42:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:42:54]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=comment-and-link-entities</div>
+<div class="line"><span class="at">[16:44:22]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:44:22]</span> <span class="muted">answer-taken</span> seq=2 step=comment-and-link-entities status=done notes=Comment, ItemLink and the attachment's link to a comment, mapped with one migration</div>
+<div class="line"><span class="at">[16:44:22]</span> <span class="muted">check-started</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.CommentTests&quot;]</div>
+<div class="line"><span class="at">[16:44:28]</span> <span class="muted">check-ended</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.CommentTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:44:28]</span> <span class="muted">check-started</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.ItemLinkTests&quot;]</div>
+<div class="line"><span class="at">[16:44:33]</span> <span class="muted">check-ended</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.ItemLinkTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:44:33]</span> <span class="muted">check-started</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.AttachmentTests&quot;]</div>
+<div class="line"><span class="at">[16:44:38]</span> <span class="muted">check-ended</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.AttachmentTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:44:38]</span> <span class="muted">check-started</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[16:44:44]</span> <span class="muted">check-ended</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[16:44:44]</span> <span class="muted">check-started</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[16:44:47]</span> <span class="muted">check-ended</span> step=comment-and-link-entities argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[16:44:48]</span> <span class="muted">report-accepted</span> seq=2 step=comment-and-link-entities files=[] notes=Comment, ItemLink and the attachment's link to a comment, mapped with one migration</div>
+<div class="line"><span class="at">[16:44:48]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=comment-actions</div>
+<div class="line"><span class="at">[16:45:58]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:45:58]</span> <span class="muted">answer-taken</span> seq=3 step=comment-actions status=done notes=Members add comments; authors edit, delete and attach files to their own</div>
+<div class="line"><span class="at">[16:45:59]</span> <span class="muted">check-started</span> step=comment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CommentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[16:46:07]</span> <span class="muted">check-ended</span> step=comment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~CommentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:46:07]</span> <span class="muted">check-started</span> step=comment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentsControllerTests&quot;]</div>
+<div class="line"><span class="at">[16:46:15]</span> <span class="muted">check-ended</span> step=comment-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~AttachmentsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:46:15]</span> <span class="muted">report-accepted</span> seq=3 step=comment-actions files=[] notes=Members add comments; authors edit, delete and attach files to their own</div>
+<div class="line"><span class="at">[16:46:15]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=item-link-actions</div>
+<div class="line"><span class="at">[16:47:08]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:47:08]</span> <span class="muted">answer-taken</span> seq=4 step=item-link-actions status=done notes=Members link items of one project, see the link from both, and remove it</div>
+<div class="line"><span class="at">[16:47:09]</span> <span class="muted">check-started</span> step=item-link-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemLinksControllerTests&quot;]</div>
+<div class="line"><span class="at">[16:47:17]</span> <span class="muted">check-ended</span> step=item-link-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemLinksControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:47:17]</span> <span class="muted">report-accepted</span> seq=4 step=item-link-actions files=[] notes=Members link items of one project, see the link from both, and remove it</div>
+<div class="line"><span class="at">[16:47:18]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=directed-questions</div>
+<div class="line"><span class="at">[16:48:14]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:48:14]</span> <span class="muted">answer-taken</span> seq=5 step=directed-questions status=done notes=A comment addressed to a member is a question their first reply answers; Questions for me on the board and list</div>
+<div class="line"><span class="at">[16:48:15]</span> <span class="muted">check-started</span> step=directed-questions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DirectedQuestionsTests&quot;]</div>
+<div class="line"><span class="at">[16:48:23]</span> <span class="muted">check-ended</span> step=directed-questions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DirectedQuestionsTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:48:23]</span> <span class="muted">check-started</span> step=directed-questions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemQueriesTests&quot;]</div>
+<div class="line"><span class="at">[16:48:32]</span> <span class="muted">check-ended</span> step=directed-questions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemQueriesTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[16:48:32]</span> <span class="muted">check-started</span> step=directed-questions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~BoardPageTests&quot;]</div>
+<div class="line"><span class="at">[16:48:39]</span> <span class="muted">check-ended</span> step=directed-questions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~BoardPageTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[16:48:40]</span> <span class="muted">report-accepted</span> seq=5 step=directed-questions files=[] notes=A comment addressed to a member is a question their first reply answers; Questions for me on the board and list</div>
+<div class="line"><span class="at">[16:48:40]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=item-timeline</div>
+<div class="line"><span class="at">[16:50:18]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:50:18]</span> <span class="muted">answer-taken</span> seq=6 step=item-timeline status=done notes=One timeline endpoint replaces the events endpoint, and the item page shows it</div>
+<div class="line"><span class="at">[16:50:19]</span> <span class="muted">check-started</span> step=item-timeline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemTimelineTests&quot;]</div>
+<div class="line"><span class="at">[16:50:27]</span> <span class="muted">check-ended</span> step=item-timeline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemTimelineTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:50:27]</span> <span class="muted">check-started</span> step=item-timeline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;]</div>
+<div class="line"><span class="at">[16:50:38]</span> <span class="muted">check-ended</span> step=item-timeline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[16:50:38]</span> <span class="muted">check-started</span> step=item-timeline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[16:50:43]</span> <span class="muted">check-ended</span> step=item-timeline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:50:44]</span> <span class="muted">report-accepted</span> seq=6 step=item-timeline files=[] notes=One timeline endpoint replaces the events endpoint, and the item page shows it</div>
+<div class="line"><span class="at">[16:50:44]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=comment-form</div>
+<div class="line"><span class="at">[16:53:26]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:53:26]</span> <span class="muted">answer-taken</span> seq=7 step=comment-form status=done notes=The item page comments, asks, replies, edits and deletes; the file picker is shared with the intake page</div>
+<div class="line"><span class="at">[16:53:27]</span> <span class="muted">step-file-unchanged</span> step=comment-form file=tests/Dabbler.Tracker.Tests/IntakePageTests.cs</div>
+<div class="line"><span class="at">[16:53:27]</span> <span class="muted">check-started</span> step=comment-form argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[16:53:32]</span> <span class="muted">check-ended</span> step=comment-form argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:53:32]</span> <span class="muted">check-started</span> step=comment-form argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~IntakePageTests&quot;]</div>
+<div class="line"><span class="at">[16:53:37]</span> <span class="muted">check-ended</span> step=comment-form argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~IntakePageTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:53:38]</span> <span class="muted">report-accepted</span> seq=7 step=comment-form files=[] notes=The item page comments, asks, replies, edits and deletes; the file picker is shared with the intake page</div>
+<div class="line"><span class="at">[16:53:38]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=links-on-the-item-page</div>
+<div class="line"><span class="at">[16:57:42]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:57:42]</span> <span class="muted">answer-taken</span> seq=8 step=links-on-the-item-page status=done notes=The item page shows, adds and removes links; the page was tried in Chromium at desktop and phone width</div>
+<div class="line"><span class="at">[16:57:43]</span> <span class="muted">check-started</span> step=links-on-the-item-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[16:57:49]</span> <span class="muted">check-ended</span> step=links-on-the-item-page argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:57:49]</span> <span class="muted">report-accepted</span> seq=8 step=links-on-the-item-page files=[] notes=The item page shows, adds and removes links; the page was tried in Chromium at desktop and phone width</div>
+<div class="line"><span class="at">[16:57:49]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=pii-deletion</div>
+<div class="line"><span class="at">[17:00:53]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:00:53]</span> <span class="muted">answer-taken</span> seq=9 step=pii-deletion status=done notes=One Api action deletes a person's data; tried on SQL Server, where the history tables were cleared and versioning is on again</div>
+<div class="line"><span class="at">[17:00:54]</span> <span class="muted">check-started</span> step=pii-deletion argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PiiDeletionTests&quot;]</div>
+<div class="line"><span class="at">[17:01:03]</span> <span class="muted">check-ended</span> step=pii-deletion argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PiiDeletionTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[17:01:03]</span> <span class="muted">check-started</span> step=pii-deletion argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftPurgeJobTests&quot;]</div>
+<div class="line"><span class="at">[17:01:10]</span> <span class="muted">check-ended</span> step=pii-deletion argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftPurgeJobTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[17:01:10]</span> <span class="muted">report-accepted</span> seq=9 step=pii-deletion files=[] notes=One Api action deletes a person's data; tried on SQL Server, where the history tables were cleared and versioning is on again</div>
+<div class="line"><span class="at">[17:01:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:01:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:01:11]</span> <span class="muted">job-started</span> name=verification pid=56968 log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:03:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:03:49]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[17:03:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[17:03:49]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[17:03:49]</span> <span class="muted">job-started</span> name=run of record: tracker pid=38720 log=.dabbler/runs/s19/driver/jobs/run-of-record-tracker.log usual=0:12</div>
+<div class="line"><span class="at">[17:04:04]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:04:04]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[17:04:05]</span> <span class="muted">job-started</span> name=run of record: e2e pid=25452 log=.dabbler/runs/s19/driver/jobs/run-of-record-e2e.log usual=0:21</div>
+<div class="line"><span class="at">[17:04:27]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[17:04:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[17:04:28]</span> <span class="muted">committing</span> subject=Session 19: Comments, item links and PII deletion</div>
+<div class="line"><span class="at">[17:04:29]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[17:04:31]</span> <span class="muted">landed</span> commit=8270328696028472148deb393af7a27c46946682</div>
+<div class="line"><span class="at">[17:04:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[17:04:31]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[17:04:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[17:04:32]</span> <span class="muted">job-started</span> name=close pid=4800 log=.dabbler/runs/s19/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:04:39]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:04:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[17:04:39]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>16 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `PiiDeletionService.DeleteAsync` skips the entire SQL Server temporal-history purge branch (`if (security.Database.IsSqlServer())`) in all tests because `TrackerApiFactory` runs against in-memory SQLite. As a result, the raw SQL statements in `DeleteHistoryAsync` — including the exact table/history names (`dbo.AppUsersHistory`, `dbo.AppExternalLoginsHistory`, `dbo.AppUserMfaHistory`, `history.AppSensitiveAccessLogHistory`), `ALTER TABLE ... SYSTEM_VERSIONING` syntax, and column predicates — are never exercised by the suite. Verify at least once against the compose SQL Server database that calling `DELETE api/users/{userId}/personal-data` succeeds and leaves zero rows for that user in all four history tables.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Web/Components/Shared/ItemTimeline.razor`, `DeleteAsync` does not clear `_question` when the deleted comment is the one currently selected for reply (`if (_question?.Comment?.Id == comment.Id) _question = null;`). If an author clicks **Reply** on their own unanswered question and then deletes that question, `CommentForm` still displays the deleted question's reply banner until **Do not reply** is clicked.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Web/Components/Pages/ItemPage.razor`, `&lt;div @key=&quot;Number&quot;&gt;` resets `ItemLinks` and `ItemTimeline` when `Number` changes, but would not reset them if navigating directly to the same item number in a different `ProjectId`; `@key=&quot;(ProjectId, Number)&quot;` covers both.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Domain/WorkItems/Comment.cs`, `IsAnsweredBy(Comment reply)` matches on `reply.UserId == AddressedToUserId &amp;&amp; reply.AtUtc == AnsweredAtUtc` without checking `reply.ReplyToCommentId == Id`, and two replies from the asked user within the same clock tick would both be classified as `TimelineEntryKind.Answer` by `ItemTimelineController.KindOf`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** Test case not written in `tests/Dabbler.Tracker.Tests/Api/PiiDeletionTests.cs`:</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Precondition:** `Developer` has a non-null `LastLoginAt` in `security.AppUsers`, and also has a `FormResponse` draft with an attachment in `ProjectB` (`OrganizationB`).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Input:** `DELETE api/users/{Developer}/personal-data` as `Developer` (whose active organization is `OrganizationA`).</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Expectation:** `StoredUser(Developer).LastLoginAt` is `null` (today's test never seeds a non-null `LastLoginAt`, so removing `user.LastLoginAt = null` would still pass), and the draft and its stored file in `OrganizationB` are also deleted (pinning the `IgnoreQueryFilters()` cross-organization behavior).</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit:** Test case not written in `tests/Dabbler.Tracker.Tests/Api/DirectedQuestionsTests.cs` and `tests/Dabbler.Tracker.Tests/Api/ItemTimelineTests.cs`:</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Precondition:** PM asks `Developer` a question on an item, and PM (not `Developer`) posts a reply to that question so `AnsweredAtUtc` remains `null`.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Input:** `PUT`/`DELETE` on the question by PM, and `GET .../timeline` by PM.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Expectation:** Both `PUT` and `DELETE` return `409 Conflict` and `GET .../timeline` reports `CanChange == false` for the question (today's tests only check `409` and `CanChange == false` after the asked person has answered).</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Nit:** Test case not written in `tests/Dabbler.Tracker.Tests/Api/CommentsControllerTests.cs`:</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>**Precondition:** An existing comment created by PM.</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Input:** `PUT {item}/comments/{id}` with `{ &quot;text&quot;: &quot; &quot; }` and `POST {item}/comments` with a 10,001-character string.</td><td>not answered</td></tr>
+<tr><td>15</td><td><strong>minor</strong></td><td>**Expectation:** Both return `400 BadRequest` and leave the stored comment unchanged (today's tests check empty/null text only on `POST`, and neither checks the `StringLength(10000)` bound).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>14s</td><td>596</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

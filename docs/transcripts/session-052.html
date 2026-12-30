@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 052 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 052 transcript</h1>
+<p class="stamp">Rendered 2026-12-30T15:43:57.284Z by dabbler-ai-router 4.2.1 at 9b60ec7ef0b96eddcfeb83c257f737873bb31a23.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-30T10:15:45.506-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 52: Find the item to link, and one scrollbar</h3>
+<ol><li>Register.</li><li>Let the Api's list of a project's items be searched: <code>WorkItemQuery</code> takes a text, and the list holds the items whose title contains it or whose key or number it is. Tests in the controller's tests.</li><li>In <code>ItemLinks</code>, replace the field <strong>Item number</strong> with a button <strong>Find item</strong>, which opens a dialog. The person types part of a title, or a key such as <code>REQ-12</code>, and sees the items that match, each with its key, title, type and stage, without the item they are on. Choosing one closes the dialog and shows the item beside <strong>Add link</strong>. The dialog works from the keyboard and names its parts for a screen reader. Nobody types a number any more. Tests in <code>ItemLinksTests.cs</code> and the dialog's own.</li><li>Give the page of a form one vertical scrollbar. On <code>AssignmentPage</code> and wherever else <code>RendererHost</code> shows a form, the form takes the height that is left in the window and the page around it does not scroll; <strong>Files for your answers</strong> folds to one line that opens. A browser test in <code>Dabbler.Tracker.EndToEnd</code> opens an assignment in a window of 1280 by 720 and finds that the page itself does not scroll.</li><li>Change steps 2 and 6 of the kit's form, and the session plan with them, to the dialog: choose <strong>Find item</strong>, type part of the requirement's title, and choose it. Neither names a number or the <strong>Baseline</strong> page any more.</li></ol>
+<h2>Work Plan</h2>
+<p>Let a person find the item to link instead of typing its number, and give the page of a form one vertical scrollbar. The Api's list of a project's items takes a search text that matches part of a title, a key or a number. ItemLinks gets a Find item button that opens a dialog with that search, usable from the keyboard and by a screen reader, in place of the Item number field. The pages that show a form in RendererHost fit the window, the form takes the height that is left, and Files for your answers folds to one line; a browser test in a window of 1280 by 720 proves it. Steps 2 and 6 of the walk-through kit's form, and its session plan where it speaks of them, describe the dialog.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/1b2f26acba18298a70ddbc6224990983723b9968"><code>1b2f26acba18298a70ddbc6224990983723b9968</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Search items</td><td><p>Add a search text to WorkItemQuery, and have WorkItemsController.List return the items whose title contains it or whose key or number it is, together with whatever else is asked for. Test it in WorkItemQueriesTests.cs, which holds the tests of the controller's list: part of a title in another case, a key, a number, characters that LIKE treats as wildcards, and blank text.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/WorkItemContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WorkItemQueriesTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs</span></td><td>done</td></tr>
+<tr><td>Find item dialog</td><td><p>Add FindItemDialog to Web's shared components: a labelled search field and the matching items as buttons, each with its key, title, type and stage, without the item the person is on. It says when nothing matches or the Api refuses, announces the result to a screen reader, and choosing an item closes it with that item. In ItemLinks, replace the field Item number with the button Find item, which opens the dialog, and show the chosen item beside Add link. Test the dialog in FindItemDialogTests.cs and the links in ItemLinksTests.cs, moving the link tests there from ItemPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/FindItemDialog.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/ItemLinks.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">tests/Dabbler.Tracker.Tests/FindItemDialogTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemLinksTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemPageTests.cs</span></td><td>done</td></tr>
+<tr><td>One scrollbar</td><td><p>Give the page of a form one vertical scrollbar: on AssignmentPage and on the preview of ReviewDraftPage the page fits the window and does not scroll, and RendererHost takes the height that is left. Files for your answers folds to one line that opens. Update AssignmentPageTests.cs, RendererHostTests.cs and ReviewDraftPageTests.cs where they are affected.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Scrollbar browser test</td><td><p>Add a browser test to Dabbler.Tracker.EndToEnd that opens an assignment in the running app in a window of 1280 by 720 and finds that the page itself does not scroll and that the form is in view. Start whatever part of the e2e stack is down, with this session's code, and run the test.</p></td><td><span class="mono">README.md</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/AssignmentPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Kit form</td><td><p>Change steps 2 and 6 of the kit's walkthrough.form.json, and the kit's session-plan.md where it speaks of them, to the dialog: choose Find item, type part of the requirement's title, and choose it. Neither names a number or the Baseline page. Update WalkthroughFormTests.cs, leave the e2e stack running this session's code, and run the test suites.</p></td><td><span class="mono">samples/csv-walkthrough/docs/sessions/session-plan.md</span><br><span class="mono">samples/csv-walkthrough/walkthrough.form.json</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/RecordingUploadTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[15:15:45]</span> <span class="muted">run-started</span> session=052 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[15:15:46]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[15:17:28]</span> <span class="muted">run-resumed</span> session=052 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[15:17:28]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[15:17:28]</span> <span class="muted">plan-accepted</span> steps=[&quot;search-items&quot;,&quot;find-item-dialog&quot;,&quot;one-scrollbar&quot;,&quot;scrollbar-browser-test&quot;,&quot;kit-form&quot;]</div>
+<div class="line"><span class="at">[15:17:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[15:17:34]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=search-items</div>
+<div class="line"><span class="at">[15:19:48]</span> <span class="muted">run-resumed</span> session=052 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:19:48]</span> <span class="muted">answer-taken</span> seq=2 step=search-items status=done notes=WorkItemQuery.Text matches part of a title in any case, a key or a number; WorkItem.ParseKey reads the key</div>
+<div class="line"><span class="at">[15:19:55]</span> <span class="muted">report-accepted</span> seq=2 step=search-items files=[&quot;src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/WorkItem.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/WorkItemContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WorkItemQueriesTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/WorkItemTests.cs&quot;] notes=WorkItemQuery.Text matches part of a title in any case, a key or a number; WorkItem.ParseKey reads the key</div>
+<div class="line"><span class="at">[15:19:55]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=find-item-dialog</div>
+<div class="line"><span class="at">[15:21:48]</span> <span class="muted">run-resumed</span> session=052 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:21:48]</span> <span class="muted">answer-taken</span> seq=3 step=find-item-dialog status=done notes=Find item opens FindItemDialog and the chosen item shows beside Add link; link tests moved to ItemLinksTests.cs. Keyboard use is checked in a browser once the stack runs, in the browser-test step</div>
+<div class="line"><span class="at">[15:21:56]</span> <span class="muted">report-accepted</span> seq=3 step=find-item-dialog files=[&quot;src/Dabbler.Tracker.Web/Components/Shared/FindItemDialog.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/ItemLinks.razor&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;tests/Dabbler.Tracker.Tests/FindItemDialogTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemLinksTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemPageTests.cs&quot;] notes=Find item opens FindItemDialog and the chosen item shows beside Add link; link tests moved to ItemLinksTests.cs. Keyboard use is checked in a browser once the stack runs, in the browser-test step</div>
+<div class="line"><span class="at">[15:21:56]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=one-scrollbar</div>
+<div class="line"><span class="at">[15:23:47]</span> <span class="muted">run-resumed</span> session=052 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:23:47]</span> <span class="muted">answer-taken</span> seq=4 step=one-scrollbar status=done notes=A page with RendererHost in it is as high as the window and the form takes the rest; Files for your answers folds to one line. The layout itself is measured in the browser in the next step</div>
+<div class="line"><span class="at">[15:23:56]</span> <span class="muted">report-accepted</span> seq=4 step=one-scrollbar files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/RendererHost.razor&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs&quot;] notes=A page with RendererHost in it is as high as the window and the form takes the rest; Files for your answers folds to one line. The layout itself is measured in the browser in the next step</div>
+<div class="line"><span class="at">[15:23:56]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=scrollbar-browser-test</div>
+<div class="line"><span class="at">[15:27:32]</span> <span class="muted">run-resumed</span> session=052 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:27:32]</span> <span class="muted">answer-taken</span> seq=5 step=scrollbar-browser-test status=done notes=AssignmentPageTests in EndToEnd passes against the rebuilt stack: at 1280 by 720 only the form scrolls, files folded or open. Checked by hand in the browser too: the preview does not scroll, and the dialog works from the keyboard and gives the focus back</div>
+<div class="line"><span class="at">[15:27:38]</span> <span class="muted">report-accepted</span> seq=5 step=scrollbar-browser-test files=[&quot;README.md&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/AssignmentPageTests.cs&quot;] notes=AssignmentPageTests in EndToEnd passes against the rebuilt stack: at 1280 by 720 only the form scrolls, files folded or open. Checked by hand in the browser too: the preview does not scroll, and the dialog works from the keyboard and gives the focus back</div>
+<div class="line"><span class="at">[15:27:38]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=kit-form</div>
+<div class="line"><span class="at">[15:35:00]</span> <span class="muted">run-resumed</span> session=052 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:35:00]</span> <span class="muted">answer-taken</span> seq=6 step=kit-form status=done notes=Steps 2 and 6 use Find item and name no number or Baseline page. The tracker suite and the patches pass. The e2e suite, run beside them, failed 1 of 88: RecordingUploadTests chose a file before the page knew the size limits, most likely. The test now waits for the input; its class and AssignmentPageTests pass, and the whole e2e suite was not run again</div>
+<div class="line"><span class="at">[15:35:04]</span> <span class="muted">report-accepted</span> seq=6 step=kit-form files=[&quot;samples/csv-walkthrough/docs/sessions/session-plan.md&quot;,&quot;samples/csv-walkthrough/walkthrough.form.json&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/RecordingUploadTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs&quot;] notes=Steps 2 and 6 use Find item and name no number or Baseline page. The tracker suite and the patches pass. The e2e suite, run beside them, failed 1 of 88: RecordingUploadTests chose a file before the page knew the size limits, most likely. The test now waits for the input; its class and AssignmentPageTests pass, and the whole e2e suite was not run again</div>
+<div class="line"><span class="at">[15:35:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[15:35:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[15:35:13]</span> <span class="muted">job-started</span> name=verification pid=23828 log=.dabbler/runs/s52/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:37:01]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s52/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:37:03]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[15:37:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[15:37:05]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[15:37:08]</span> <span class="muted">job-started</span> name=run of record: tracker pid=35032 log=.dabbler/runs/s52/driver/jobs/run-of-record-tracker.log usual=0:46</div>
+<div class="line"><span class="at">[15:38:00]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s52/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[15:38:02]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[15:38:04]</span> <span class="muted">job-started</span> name=run of record: e2e pid=76428 log=.dabbler/runs/s52/driver/jobs/run-of-record-e2e.log usual=3:19</div>
+<div class="line"><span class="at">[15:42:16]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s52/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[15:42:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[15:42:29]</span> <span class="muted">committing</span> subject=Session 52: Find the item to link, and one scrollbar</div>
+<div class="line"><span class="at">[15:42:33]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[15:42:45]</span> <span class="muted">landed</span> commit=1b2f26acba18298a70ddbc6224990983723b9968</div>
+<div class="line"><span class="at">[15:42:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[15:42:49]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[15:42:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[15:42:54]</span> <span class="muted">job-started</span> name=close pid=72272 log=.dabbler/runs/s52/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:43:57]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s52/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:43:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[15:43:57]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `.answer-files { overflow-y: auto; max-height: 30vh; }` can create a second vertical scrollbar when an expanded attachment section overflows. The stated one-scrollbar invariant is fully covered only by folded/minimal attachment cases.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Dialog tests exercise choosing and cancelling by click; a keyboard case could additionally assert Tab-to-result, Enter selection, and Escape cancellation.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>43s</td><td>1210</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>245s</td><td>88</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
