@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 049 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 049 transcript</h1>
+<p class="stamp">Rendered 2026-12-29T18:17:41.561Z by dabbler-ai-router 4.2.1 at 2d87fe9358639b697086391bfc9888a5a1dac91c.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-29T12:53:37.522-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 49: The walk-through starts with one command</h3>
+<ol><li>Register.</li><li>Write <code>scripts/start-walkthrough.ps1</code>, which a person runs once, without arguments, from a VS Code terminal in this repository. It makes a new folder outside this repository with a bare repository beside it as its remote, sets up the dabbler project there, copies the sample and the kit in, copies the form out of the project, and opens the project in VS Code and the form's page in the browser. It takes the place of <code>walkthrough-reset.ps1</code>. Where dabbler says that a session could not start, the script says so and what puts it right. Then session 1 of the kit does the rest of the setup before the baseline: the engine checks what is installed and which keys are set, by name and never by value, writes <code>docker/.env</code> with a generated password only where there is none, starts the stack, applies the Api's migration, and says plainly what only the person can put right.</li><li>Cut the kit's session plan and form to the person's own steps, ten at most, numbered 1 to 10 through all four sessions: verify the baseline; report the quoted field; approve it; test build 1.0, which fails; test build 1.1; submit the JSON requirement and the blank line; ask and answer the questions; approve both; test build 1.2; and correct the baseline. The engine runs every command between them without asking, gives the person the address of each page they need, and reports a failure of its own itself. The form has one short field for each of the ten, and no other. <code>WalkthroughFormTests.cs</code> holds the two together as before, and the script's tests are brought up to date.</li><li>Cut <code>docs/walkthrough.md</code> to one short page: what must be installed, the one command, and to choose <strong>Start Session</strong>. How to send the form back moves to the end of the form. Bring the README up to date.</li></ol>
+<p>This session answers the person's first look at session 48, on 29 December 2026: two documents to follow, setup by hand that an engine could do, and a form of 60 steps of which 13 were theirs. The measure is that a person runs one command, starts four sessions, and follows one form. Where this differs from session 48, this holds. The four sessions, the patches and what they prove stay, and Tracker's own code does not change.</p>
+<h2>Work Plan</h2>
+<p>Make the walk-through start with one command and ask the person for ten steps only. scripts/start-walkthrough.ps1 replaces walkthrough-reset.ps1: without arguments it makes a new folder outside this repository with a bare repository beside it, sets up the dabbler project there, copies the sample and the kit in, copies the form out, says so when dabbler reports that a session could not start and what puts it right, and opens the project in VS Code and the form's page in the browser. The kit gets a script that session 1 runs before the baseline: it checks what is installed and which keys are set, by name only, writes docker/.env with a generated password where there is none, starts the stack and applies the Api's migration. The kit's session plan and form are cut to the person's ten steps, numbered 1 to 10 through the four sessions, with one short field each; the engine runs everything between them without asking, gives the address of each page, and reports its own failures. walkthrough.ps1 gives those addresses, and opens the round that an approval in Clarify needs. docs/walkthrough.md becomes one short page, sending the form back moves to the end of the form, and the README and the tests are brought up to date. The four sessions, the patches and Tracker's own code do not change.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/52fbc53ece8c7ac0cdc74abe0f860d403719d015"><code>52fbc53ece8c7ac0cdc74abe0f860d403719d015</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Start script</td><td><p>Write scripts/start-walkthrough.ps1 in place of scripts/walkthrough-reset.ps1, which is removed, and bring the tests of the old script in tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs up to date with it. The tests put a stand-in for dabbler on the PATH, and open neither VS Code nor a browser.</p></td><td><span class="mono">scripts/start-walkthrough.ps1</span><br><span class="mono">scripts/walkthrough-reset.ps1</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs</span></td><td>done</td></tr>
+<tr><td>Setup script</td><td><p>Write the kit's script that session 1 runs before the baseline: it checks what is installed and which keys are set, by name and never by value, writes docker/.env with a generated password only where there is none, starts the stack, applies the Api's migration, and says plainly what only the person can put right. Test it in WalkthroughScriptTests.cs with stand-ins for podman and dotnet.</p></td><td><span class="mono">samples/csv-walkthrough/scripts/start-tracker.ps1</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs</span></td><td>done</td></tr>
+<tr><td>Addresses</td><td><p>Let the kit's walkthrough.ps1 give the address of each page the person needs, and open a Clarify round for an item, so that the person need not edit an address to approve one. Bring its test in WalkthroughScriptTests.cs up to date.</p></td><td><span class="mono">samples/csv-walkthrough/scripts/walkthrough.ps1</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs</span></td><td>done</td></tr>
+<tr><td>Plan and form</td><td><p>Cut samples/csv-walkthrough/docs/sessions/session-plan.md and walkthrough.form.json to the person's ten steps, numbered 1 to 10 through all four sessions, with one short field for each in the form and no other, and how to send the form back at its end. The engine runs every command between them without asking and reports its own failures. Bring tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs up to date, which holds the two together.</p></td><td><span class="mono">samples/csv-walkthrough/docs/sessions/session-plan.md</span><br><span class="mono">samples/csv-walkthrough/walkthrough.form.json</span><br><span class="mono">tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs</span></td><td>done</td></tr>
+<tr><td>Docs</td><td><p>Cut docs/walkthrough.md to one short page: what must be installed, the one command, and to choose Start Session. Bring the README up to date. Try the start script and the setup script for real, and see that the end-to-end stack is running.</p></td><td><span class="mono">README.md</span><br><span class="mono">docs/walkthrough.md</span><br><span class="mono">scripts/start-walkthrough.ps1</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[17:53:37]</span> <span class="muted">run-started</span> session=049 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[17:53:38]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[17:56:55]</span> <span class="muted">run-resumed</span> session=049 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[17:56:55]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[17:56:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;start-script&quot;,&quot;setup-script&quot;,&quot;addresses&quot;,&quot;plan-and-form&quot;,&quot;docs&quot;]</div>
+<div class="line"><span class="at">[17:57:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[17:57:00]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=start-script</div>
+<div class="line"><span class="at">[17:59:47]</span> <span class="muted">run-resumed</span> session=049 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:59:47]</span> <span class="muted">answer-taken</span> seq=2 step=start-script status=done notes=start-walkthrough.ps1 replaces walkthrough-reset.ps1; its tests use a stand-in for dabbler and open nothing</div>
+<div class="line"><span class="at">[17:59:49]</span> <span class="muted">report-accepted</span> seq=2 step=start-script files=[&quot;scripts/start-walkthrough.ps1&quot;,&quot;scripts/walkthrough-reset.ps1&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=start-walkthrough.ps1 replaces walkthrough-reset.ps1; its tests use a stand-in for dabbler and open nothing</div>
+<div class="line"><span class="at">[17:59:49]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=setup-script</div>
+<div class="line"><span class="at">[18:03:10]</span> <span class="muted">run-resumed</span> session=049 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:03:10]</span> <span class="muted">answer-taken</span> seq=3 step=setup-script status=done notes=The kit's start-tracker.ps1, tested with stand-ins and run for real against the local stack; an SDK later than 10 counts when the .NET 10 runtime is there</div>
+<div class="line"><span class="at">[18:03:13]</span> <span class="muted">report-accepted</span> seq=3 step=setup-script files=[&quot;samples/csv-walkthrough/scripts/start-tracker.ps1&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=The kit's start-tracker.ps1, tested with stand-ins and run for real against the local stack; an SDK later than 10 counts when the .NET 10 runtime is there</div>
+<div class="line"><span class="at">[18:03:13]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=addresses</div>
+<div class="line"><span class="at">[18:05:30]</span> <span class="muted">run-resumed</span> session=049 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:05:30]</span> <span class="muted">answer-taken</span> seq=4 step=addresses status=done notes=walkthrough.ps1 gives the addresses of the project's, the item's and the round's pages, and the new round command opens a Clarify round</div>
+<div class="line"><span class="at">[18:05:38]</span> <span class="muted">report-accepted</span> seq=4 step=addresses files=[&quot;samples/csv-walkthrough/scripts/walkthrough.ps1&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=walkthrough.ps1 gives the addresses of the project's, the item's and the round's pages, and the new round command opens a Clarify round</div>
+<div class="line"><span class="at">[18:05:38]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=plan-and-form</div>
+<div class="line"><span class="at">[18:08:06]</span> <span class="muted">run-resumed</span> session=049 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:08:07]</span> <span class="muted">answer-taken</span> seq=5 step=plan-and-form status=done notes=The plan and the form have the person's ten steps, one one-line field each; sending the form back is the form's footer, and the engine notes its own failures in walkthrough-problems.md. Rendered in the pinned renderer and read</div>
+<div class="line"><span class="at">[18:08:12]</span> <span class="muted">report-accepted</span> seq=5 step=plan-and-form files=[&quot;samples/csv-walkthrough/docs/sessions/session-plan.md&quot;,&quot;samples/csv-walkthrough/walkthrough.form.json&quot;,&quot;tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs&quot;] notes=The plan and the form have the person's ten steps, one one-line field each; sending the form back is the form's footer, and the engine notes its own failures in walkthrough-problems.md. Rendered in the pinned renderer and read</div>
+<div class="line"><span class="at">[18:08:12]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=docs</div>
+<div class="line"><span class="at">[18:10:08]</span> <span class="muted">run-resumed</span> session=049 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:10:08]</span> <span class="muted">answer-taken</span> seq=6 step=docs status=done notes=docs/walkthrough.md is one page and the README is up to date; the start script was run with the real dabbler, the patches apply in what it made, and the stack is running</div>
+<div class="line"><span class="at">[18:10:11]</span> <span class="muted">report-accepted</span> seq=6 step=docs files=[&quot;README.md&quot;,&quot;docs/walkthrough.md&quot;,&quot;scripts/start-walkthrough.ps1&quot;] notes=docs/walkthrough.md is one page and the README is up to date; the start script was run with the real dabbler, the patches apply in what it made, and the stack is running</div>
+<div class="line"><span class="at">[18:10:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:10:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:10:18]</span> <span class="muted">job-started</span> name=verification pid=6740 log=.dabbler/runs/s49/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:12:04]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s49/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:12:04]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:12:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:12:08]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[18:12:10]</span> <span class="muted">job-started</span> name=run of record: tracker pid=43140 log=.dabbler/runs/s49/driver/jobs/run-of-record-tracker.log usual=0:40</div>
+<div class="line"><span class="at">[18:13:00]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s49/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[18:13:01]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[18:13:03]</span> <span class="muted">job-started</span> name=run of record: e2e pid=57512 log=.dabbler/runs/s49/driver/jobs/run-of-record-e2e.log usual=0:55</div>
+<div class="line"><span class="at">[18:16:32]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s49/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[18:16:32]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:16:40]</span> <span class="muted">committing</span> subject=Session 49: The walk-through starts with one command</div>
+<div class="line"><span class="at">[18:16:44]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:16:53]</span> <span class="muted">landed</span> commit=52fbc53ece8c7ac0cdc74abe0f860d403719d015</div>
+<div class="line"><span class="at">[18:16:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:16:54]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:16:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:16:57]</span> <span class="muted">job-started</span> name=close pid=49780 log=.dabbler/runs/s49/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:17:41]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s49/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:17:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:17:41]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>41s</td><td>1167</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>199s</td><td>87</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

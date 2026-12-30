@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 038 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 038 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T12:49:07.333Z by dabbler-ai-router 3.48.0 at 6877e01ee3546a7a2883b1b2f1c117084f2ef4f9.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T07:30:53.758-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 38: The walk-through sample</h3>
+<ol><li>Register.</li><li>Add <code>samples/csv-parser/</code>: the solution, its four projects and its tests copied from <code>D:\Projects\csv-parser-dotnet</code>, with no documents, no README and no dabbler files, so it stands for an application that arrives with nothing written down. It stays out of <code>Dabbler.Tracker.slnx</code> and out of both suites. Two defects are left as found: a trailing blank line fails the whole file, and a quoted field that holds a comma is split. One is planted: a row with an invalid date is skipped without a word, and its test is changed to expect that. Write <code>scripts/walkthrough-reset.ps1</code>, which takes a target folder, refuses one that is not empty, copies the sample into it and commits it as a new git repository. Its check runs it into a scratch folder and confirms <code>dotnet test</code> passes there.</li><li>Add <code>samples/csv-parser-inference.md</code>, the instruction for an agent opened in the sample: read the code and the tests, write requirements at the level of behaviour with their evidence, and post them to the import endpoint with the token in <code>DABBLER_TRACKER_TOKEN</code>. Add <code>samples/csv-parser-baseline.json</code>, the batch such a reading gives, for a walk-through that skips the agent. Add a Playwright test in <code>Dabbler.Tracker.EndToEnd</code>, as <code>BaselineWalkthroughTests.cs</code>: import that batch, confirm one requirement, and mark the skipped-row one Not intended and find its Issue.</li><li>Write <code>docs/walkthrough.md</code>, a script a person finishes in two hours, with a time against each part: start the stack, create the project and its token (10 minutes); reset the sample, infer and import (10); verify the baseline, where the planted defect becomes an Issue (15); the quoted-field Issue through Develop with one failed testing round that goes back to Develop (35); a <code>--format json</code> requirement through a Clarify round, and an optional <code>email</code> column filed with a <code>Changes</code> link (30); the blank-line Issue on the fast track (15). It runs three dabbler sessions in the sample and leaves the other items filed. Finished, it is also the MVP proof in §12 of the solution plan.</li></ol>
+<p>Sessions 35 to 38 let an existing application be brought in with or without documents: what it does is inferred as requirements nobody has verified, so every later issue and change has a requirement to point at, and a defect that inference read as intended is caught at verification rather than recorded as wanted. Inference is a best effort at the level of behaviour and proves no coverage of the code. Verification by a form sent to stakeholders is not planned; the review page comes first. 0.3.0 (session 39) is a proposal for the person to approve with this plan, a minor release: it adds features and breaks nothing.</p>
+<h2>Work Plan</h2>
+<p>Session 38 adds the walk-through sample: samples/csv-parser/, a copy of the csv-parser-dotnet code and tests with no documents, two defects left as found and one planted; scripts/walkthrough-reset.ps1, which puts a fresh copy of it in an empty folder as a new git repository; samples/csv-parser-inference.md, the instruction for an agent that infers its requirements and posts them to the import endpoint; samples/csv-parser-baseline.json, the batch such a reading gives; BaselineWalkthroughTests.cs, a Playwright test that imports that batch, confirms one requirement and marks the skipped-row one Not intended; and docs/walkthrough.md, the two-hour script a person follows. The application's own source does not change, and the sample stays out of Dabbler.Tracker.slnx and both suites.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/46c66a1141cd0e8da68e9f43db5f2a0dee8fde29"><code>46c66a1141cd0e8da68e9f43db5f2a0dee8fde29</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Sample</td><td><p>Copy the solution, its four projects and its tests from D:\Projects\csv-parser-dotnet to samples/csv-parser/, with a .gitignore for build output and no documents, README or dabbler files. Leave the trailing-blank-line and quoted-comma defects as found. Plant one: a row with an invalid date is skipped without a word, and its test expects that. Run its tests.</p></td><td><span class="mono">samples/csv-parser/.gitignore</span><br><span class="mono">samples/csv-parser/CsvParser.Console/CsvParser.Console.csproj</span><br><span class="mono">samples/csv-parser/CsvParser.Console/Program.cs</span><br><span class="mono">samples/csv-parser/CsvParser.Model/CsvParser.Model.csproj</span><br><span class="mono">samples/csv-parser/CsvParser.Model/Person.cs</span><br><span class="mono">samples/csv-parser/CsvParser.Parser/CsvParser.Parser.csproj</span><br><span class="mono">samples/csv-parser/CsvParser.Parser/PersonCsvParser.cs</span><br><span class="mono">samples/csv-parser/CsvParser.Tests/CsvParser.Tests.csproj</span><br><span class="mono">samples/csv-parser/CsvParser.Tests/PersonCsvParserTests.cs</span><br><span class="mono">samples/csv-parser/CsvParser.Tests/PersonTests.cs</span><br><span class="mono">samples/csv-parser/CsvParser.Tests/ProgramTests.cs</span><br><span class="mono">samples/csv-parser/CsvParser.slnx</span></td><td>done</td></tr>
+<tr><td>Reset script</td><td><p>Write scripts/walkthrough-reset.ps1: it takes a target folder, refuses one that is not empty, copies the sample into it without build output and commits it as a new git repository. Run it into a scratch folder, confirm dotnet test passes there, and confirm that a second run into the same folder is refused.</p></td><td><span class="mono">scripts/walkthrough-reset.ps1</span></td><td>done</td></tr>
+<tr><td>Baseline</td><td><p>Add samples/csv-parser-inference.md, the instruction for an agent opened in the sample, and samples/csv-parser-baseline.json, the import batch such a reading gives. The batch reads the planted skipped row as intended. It does not mention the blank line or the quoted field, which the walk-through files as issues against the requirement about rows.</p></td><td><span class="mono">samples/csv-parser-baseline.json</span><br><span class="mono">samples/csv-parser-inference.md</span></td><td>done</td></tr>
+<tr><td>Walkthrough test</td><td><p>Add tests/Dabbler.Tracker.EndToEnd/BaselineWalkthroughTests.cs: import samples/csv-parser-baseline.json with a project token, confirm one requirement on the baseline page, mark the skipped-row one Not intended and find its Issue. Start the stack where it is down and run the test.</p></td><td><span class="mono">tests/Dabbler.Tracker.EndToEnd/BaselineWalkthroughTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj</span></td><td>done</td></tr>
+<tr><td>Walkthrough doc</td><td><p>Write docs/walkthrough.md, the script a person finishes in two hours, with a time against each part as the session plan lists them, checked against the application's real screens, commands and labels. The fast track needs an approved revision, and the application approves one only in a Clarify round, so the blank-line issue takes the shortest route there is: a round that is decided without sending a form. Say so in the document. Link it from the README. Leave the stack running for the run of record.</p></td><td><span class="mono">README.md</span><br><span class="mono">docs/walkthrough.md</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[12:30:53]</span> <span class="muted">run-started</span> session=038 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[12:30:53]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[12:31:30]</span> <span class="muted">run-resumed</span> session=038 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[12:31:30]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[12:31:30]</span> <span class="muted">plan-accepted</span> steps=[&quot;sample&quot;,&quot;reset-script&quot;,&quot;baseline&quot;,&quot;walkthrough-test&quot;,&quot;walkthrough-doc&quot;]</div>
+<div class="line"><span class="at">[12:31:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[12:31:33]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=sample</div>
+<div class="line"><span class="at">[12:32:17]</span> <span class="muted">run-resumed</span> session=038 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:32:17]</span> <span class="muted">answer-taken</span> seq=2 step=sample status=done notes=Sample copied from csv-parser-dotnet with the invalid-date row planted as a silent skip; its 18 tests pass</div>
+<div class="line"><span class="at">[12:32:19]</span> <span class="muted">report-accepted</span> seq=2 step=sample files=[&quot;samples/csv-parser/.gitignore&quot;,&quot;samples/csv-parser/CsvParser.Console/CsvParser.Console.csproj&quot;,&quot;samples/csv-parser/CsvParser.Console/Program.cs&quot;,&quot;samples/csv-parser/CsvParser.Model/CsvParser.Model.csproj&quot;,&quot;samples/csv-parser/CsvParser.Model/Person.cs&quot;,&quot;samples/csv-parser/CsvParser.Parser/CsvParser.Parser.csproj&quot;,&quot;samples/csv-parser/CsvParser.Parser/PersonCsvParser.cs&quot;,&quot;samples/csv-parser/CsvParser.Tests/CsvParser.Tests.csproj&quot;,&quot;samples/csv-parser/CsvParser.Tests/PersonCsvParserTests.cs&quot;,&quot;samples/csv-parser/CsvParser.Tests/PersonTests.cs&quot;,&quot;samples/csv-parser/CsvParser.Tests/ProgramTests.cs&quot;,&quot;samples/csv-parser/CsvParser.slnx&quot;] notes=Sample copied from csv-parser-dotnet with the invalid-date row planted as a silent skip; its 18 tests pass</div>
+<div class="line"><span class="at">[12:32:19]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=reset-script</div>
+<div class="line"><span class="at">[12:33:23]</span> <span class="muted">run-resumed</span> session=038 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:33:23]</span> <span class="muted">answer-taken</span> seq=3 step=reset-script status=done notes=walkthrough-reset.ps1 made a committed repository in a scratch folder, its 18 tests pass there, and a second run into the same folder is refused with exit 1</div>
+<div class="line"><span class="at">[12:33:27]</span> <span class="muted">report-accepted</span> seq=3 step=reset-script files=[&quot;scripts/walkthrough-reset.ps1&quot;] notes=walkthrough-reset.ps1 made a committed repository in a scratch folder, its 18 tests pass there, and a second run into the same folder is refused with exit 1</div>
+<div class="line"><span class="at">[12:33:27]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=baseline</div>
+<div class="line"><span class="at">[12:36:12]</span> <span class="muted">run-resumed</span> session=038 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:36:12]</span> <span class="muted">answer-taken</span> seq=4 step=baseline status=done notes=Inference instruction and a batch of nine requirements, each checked against the running sample; the import itself is tested in the next step</div>
+<div class="line"><span class="at">[12:36:15]</span> <span class="muted">report-accepted</span> seq=4 step=baseline files=[&quot;samples/csv-parser-baseline.json&quot;,&quot;samples/csv-parser-inference.md&quot;] notes=Inference instruction and a batch of nine requirements, each checked against the running sample; the import itself is tested in the next step</div>
+<div class="line"><span class="at">[12:36:15]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=walkthrough-test</div>
+<div class="line"><span class="at">[12:38:56]</span> <span class="muted">run-resumed</span> session=038 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:38:56]</span> <span class="muted">answer-taken</span> seq=5 step=walkthrough-test status=done notes=BaselineWalkthroughTests imports the sample batch with a token, confirms one requirement and finds the skipped row's Issue; it passes against the running stack</div>
+<div class="line"><span class="at">[12:38:59]</span> <span class="muted">report-accepted</span> seq=5 step=walkthrough-test files=[&quot;tests/Dabbler.Tracker.EndToEnd/BaselineWalkthroughTests.cs&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;] notes=BaselineWalkthroughTests imports the sample batch with a token, confirms one requirement and finds the skipped row's Issue; it passes against the running stack</div>
+<div class="line"><span class="at">[12:38:59]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=walkthrough-doc</div>
+<div class="line"><span class="at">[12:44:56]</span> <span class="muted">run-resumed</span> session=038 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:44:56]</span> <span class="muted">answer-taken</span> seq=6 step=walkthrough-doc status=done notes=docs/walkthrough.md, linked from the README; its PowerShell was rehearsed against the running stack from the import to three items at Done, with the AI sessions and the browser clicks replaced by direct calls. The times are estimates, and the fast track is not reachable in the application, which the document says</div>
+<div class="line"><span class="at">[12:45:00]</span> <span class="muted">report-accepted</span> seq=6 step=walkthrough-doc files=[&quot;README.md&quot;,&quot;docs/walkthrough.md&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj&quot;] notes=docs/walkthrough.md, linked from the README; its PowerShell was rehearsed against the running stack from the import to three items at Done, with the AI sessions and the browser clicks replaced by direct calls. The times are estimates, and the fast track is not reachable in the application, which the document says</div>
+<div class="line"><span class="at">[12:45:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[12:45:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[12:45:03]</span> <span class="muted">job-started</span> name=verification pid=29240 log=.dabbler/runs/s38/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:46:32]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s38/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:46:32]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[12:46:32]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[12:46:32]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[12:46:32]</span> <span class="muted">job-started</span> name=run of record: tracker pid=57644 log=.dabbler/runs/s38/driver/jobs/run-of-record-tracker.log usual=0:31</div>
+<div class="line"><span class="at">[12:47:20]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s38/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[12:47:21]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[12:47:21]</span> <span class="muted">job-started</span> name=run of record: e2e pid=53724 log=.dabbler/runs/s38/driver/jobs/run-of-record-e2e.log usual=0:34</div>
+<div class="line"><span class="at">[12:48:15]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s38/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[12:48:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[12:48:23]</span> <span class="muted">committing</span> subject=Session 38: The walk-through sample</div>
+<div class="line"><span class="at">[12:48:28]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[12:48:34]</span> <span class="muted">landed</span> commit=46c66a1141cd0e8da68e9f43db5f2a0dee8fde29</div>
+<div class="line"><span class="at">[12:48:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[12:48:35]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[12:48:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[12:48:37]</span> <span class="muted">job-started</span> name=close pid=35708 log=.dabbler/runs/s38/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:49:07]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s38/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:49:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[12:49:07]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `docs/walkthrough.md` says **“This is not the fast track”** despite Session 38 specifying the blank-line issue on the fast track. No functional fast-track route exists in the current application, but the requirement should be reconciled explicitly rather than left as a contradiction.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** The walkthrough hard-codes work-item numbers 11, 12, and 14 even though agent-generated baseline counts may differ; a user can substitute the numbers shown in item URLs, but the instructions could state that explicitly.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>45s</td><td>1001</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>50s</td><td>77</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

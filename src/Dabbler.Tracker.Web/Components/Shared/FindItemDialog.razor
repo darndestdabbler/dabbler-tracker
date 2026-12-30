@@ -1,0 +1,85 @@
+@* Finds another item of the project, by part of its text or by its key, and
+   closes with the WorkItemSummaryDto that the person chooses. *@
+@inject TrackerApiClient Api
+
+<MudDialog DefaultFocus="DefaultFocus.FirstChild">
+    <DialogContent>
+        <MudTextField T="string" Value="_text" ValueChanged="SearchAsync" Label="Part of the title or the text, or a key such as REQ-12"
+                      Immediate="true" DebounceInterval="300" InputId="find-item-text" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="find-error">@_error</MudAlert>
+        }
+        <MudText Typo="Typo.body2" Class="my-2" role="status" data-testid="found-count">@Found</MudText>
+        @if (_items.Count > 0)
+        {
+            <ul class="found-items" aria-label="Items that match" data-testid="found">
+                @foreach (var item in _items)
+                {
+                    <li @key="item.Number">
+                        <button type="button" @onclick="@(() => Dialog.Close(DialogResult.Ok(item)))">
+                            <strong>@item.Key @item.Title</strong>
+                            <span>@item.Type · @item.Stage</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    /// <summary>The item the person is on, which is never among those found.</summary>
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    private string _text = "";
+    private List<WorkItemSummaryDto> _items = [];
+
+    // Null until a search has been answered.
+    private string? _searched;
+    private string? _error;
+
+    private string? Found => _searched is null ? null : _items.Count switch
+    {
+        0 => $"No other item matches “{_searched}”.",
+        1 => "1 item matches.",
+        var count => $"{count} items match."
+    };
+
+    private async Task SearchAsync(string? text)
+    {
+        _text = text ?? "";
+        List<WorkItemSummaryDto> items = [];
+        string? searched = null;
+        string? error = null;
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            try
+            {
+                items = await Api.GetAsync<List<WorkItemSummaryDto>>(
+                    $"{ApiRoutes.Projects}/{ProjectId}/items?IncludeDeferred=true&Text={Uri.EscapeDataString(text)}");
+                items.RemoveAll(item => item.Number == Number);
+                searched = text.Trim();
+            }
+            catch (TrackerApiException ex)
+            {
+                error = ex.Message;
+            }
+
+            // The person typed on while this search was on its way, and the later one shows what it finds.
+            if (text != _text)
+            {
+                return;
+            }
+        }
+
+        (_items, _searched, _error) = (items, searched, error);
+    }
+}

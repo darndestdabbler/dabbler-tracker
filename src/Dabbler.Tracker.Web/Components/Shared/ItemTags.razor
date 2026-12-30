@@ -1,0 +1,79 @@
+@* An item's tags, and the field to set them all. *@
+@inject TrackerApiClient Api
+
+@if (_original is null)
+{
+    <div class="timeline-head my-2">
+        @foreach (var tag in Item.Tags)
+        {
+            <MudChip @key="tag" T="string" Size="Size.Small" Variant="Variant.Outlined" data-testid="tag">@tag</MudChip>
+        }
+        @if (CanEdit)
+        {
+            <MudButton Size="Size.Small" OnClick="Start">@(Item.Tags.Count == 0 ? "Add tags" : "Edit tags")</MudButton>
+        }
+    </div>
+}
+else
+{
+    <form @onsubmit="SaveAsync" class="my-2" data-testid="tags-form">
+        <MudTextField @bind-Value="_text" Label="Tags, with a comma between them" Disabled="_busy" InputId="item-tags" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="tags-error">@_error</MudAlert>
+        }
+        <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Color="Color.Primary" Disabled="_busy">Save tags</MudButton>
+        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => _original = null)">Cancel</MudButton>
+    </form>
+}
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public WorkItemDto Item { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    // The copy the tags are edited from; null while they are not.
+    private WorkItemDto? _original;
+    private string _text = "";
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnParametersSet()
+    {
+        if (!CanEdit)
+        {
+            _original = null;
+        }
+    }
+
+    private void Start() => (_original, _text, _error) = (Item, string.Join(", ", Item.Tags), null);
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.SendAsync(
+                HttpMethod.Put,
+                $"{ApiRoutes.Projects}/{ProjectId}/items/{_original!.Number}/tags",
+                new SetWorkItemTagsRequest(
+                    _original.RowVersion,
+                    _text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)));
+            await OnSaved.InvokeAsync();
+            _original = null;
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
