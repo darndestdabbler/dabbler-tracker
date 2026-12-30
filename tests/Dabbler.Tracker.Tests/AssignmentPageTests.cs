@@ -75,7 +75,24 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
         var page = RenderPage();
 
         Assert.Contains("23 December 2026 at 14:05 UTC", page.Find("[data-testid=submitted]").TextContent);
+        Assert.Empty(page.FindAll("[data-testid=corrected]"));
         Assert.Empty(page.FindComponents<RendererHost>());
+    }
+
+    [Fact]
+    public void ACorrectedForm_SaysByWhomAndWhen_AndWhy()
+    {
+        _api.Answer(Get, Assigned(Answers, new FormResponseDto(Saved, Saved)) with
+        {
+            LastCorrection = new(1, "Ann", Saved.AddDays(1), "You called")
+        });
+
+        var page = RenderPage();
+
+        var corrected = page.Find("[data-testid=corrected]").TextContent;
+        Assert.Contains("Ann corrected your answers on 24 December 2026 at 14:05 UTC", corrected);
+        Assert.Contains("Reason: You called", corrected);
+        Assert.Contains("You submitted this form", page.Find("[data-testid=submitted]").TextContent);
     }
 
     [Fact]

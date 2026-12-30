@@ -170,6 +170,41 @@ public sealed class FormResponseTests : IDisposable
     }
 
     [Fact]
+    public void Correct_KeepsEachCorrectionBesideTheAnswers_WhichStayAsTheyWereSigned()
+    {
+        var response = Start();
+        response.Submit(Json(Answers), Submitted, _signatures);
+        var signature = response.Signature;
+        Assert.Equal(Answers, response.LatestDataJson);
+
+        Assert.Null(response.Correct(
+            Json("""{"a":1}"""), "They called", 9, "pm@example.test", Submitted.AddDays(1), _signatures));
+        Assert.Null(response.Correct(
+            Json("""{"a":2}"""), "They called again", 9, "pm@example.test", Submitted.AddDays(2), _signatures));
+
+        Assert.Equal(
+            [(1, """{"a":1}""", "They called"), (2, """{"a":2}""", "They called again")],
+            response.Corrections.Select(c => (c.Number, c.DataJson, c.Reason)));
+        Assert.Equal("""{"a":2}""", response.LatestDataJson);
+        Assert.Equal((Answers, signature, Submitted), (response.DataJson, response.Signature, response.SubmittedAtUtc));
+        Assert.True(response.Verify(_signatures));
+    }
+
+    [Fact]
+    public void Correct_IsRefused_ForADraft()
+    {
+        var response = Start();
+        response.SaveDraft(Json(Answers), Saved);
+
+        Assert.Equal(
+            "Only a submitted form can be corrected.",
+            response.Correct(Json("{}"), "They called", 9, "pm@example.test", Submitted, _signatures));
+
+        Assert.Empty(response.Corrections);
+        Assert.Equal(Answers, response.LatestDataJson);
+    }
+
+    [Fact]
     public void AResponse_HasNoPublicSetter()
     {
         Assert.Empty(typeof(FormResponse).GetConstructors());

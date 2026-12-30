@@ -106,6 +106,32 @@ public sealed class SignOffTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACorrectedTest_IsWhatIsSignedOff()
+    {
+        await AnswerAsync(_developer, Fail, Pass);
+        await AnswerAsync(_pm, Pass, Pass);
+
+        await OkAsync(CorrectAsync(null, Pass, Pass));
+
+        Assert.Empty((await RoundAsync()).Findings);
+        Assert.Equal(RefinementOutcome.Accepted, (await SignOffAsync()).Outcome);
+        await AssertRefusedAsync("This round was already decided.", await CorrectAsync(1, Fail, Pass));
+    }
+
+    [Fact]
+    public async Task ATestCorrectedToAFailure_NeedsAScreenshotThatIsAttached_AndSendsTheItemBack()
+    {
+        await AnswerAsync(_developer, Pass, Pass);
+        await AnswerAsync(_pm, Pass, Pass);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await CorrectAsync(null, "other.gif", [Fail, Pass])).StatusCode);
+        await OkAsync(CorrectAsync(null, Fail, Pass));
+
+        Assert.Equal("developer", Assert.Single((await RoundAsync()).Findings).TestedByName);
+        Assert.Equal(RefinementOutcome.SentBack, (await SignOffAsync(FailureDestination.Develop)).Outcome);
+    }
+
+    [Fact]
     public async Task EachFailedCriterion_BecomesALinkedIssue_AndTheBuildIsAccepted()
     {
         await AnswerAsync(_developer, Fail, Fail);
@@ -264,10 +290,34 @@ public sealed class SignOffTests : IAsyncLifetime
     /// <summary>Submits the person's testing form of the latest round, with a result for each criterion.</summary>
     private async Task AnswerAsync(HttpClient client, params string[] results)
     {
-        var name = client == _pm ? "pm" : "developer";
-        var url = $"api/form-assignments/{_sent.Single(s => s.RecipientName == name).Assignment.Id}/response";
+        var url = $"api/form-assignments/{AssignmentOf(client == _pm ? "pm" : "developer")}/response";
+        var answers = await FormAsync("screen.gif", results);
+        var saved = await OkAsync(client.PostAsJsonAsync(url + "/save-draft", new SaveFormResponseRequest(answers, null)));
+        using var image = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(Encoding.ASCII.GetBytes("GIF89a")), "file", "screen.gif" }
+        };
+        await OkAsync(client.PostAsync(url + "/attachments", image));
+        var lastSaved = (await saved.Content.ReadFromJsonAsync<FormResponseDto>())!.SavedAtUtc;
+        await OkAsync(client.PostAsJsonAsync(url + "/submit", new SaveFormResponseRequest(answers, lastSaved)));
+    }
+
+    private int AssignmentOf(string name) => _sent.Single(s => s.RecipientName == name).Assignment.Id;
+
+    /// <summary>As the PM, corrects the developer's testing form, whose last correction is this one.</summary>
+    private Task<HttpResponseMessage> CorrectAsync(int? last, params string[] results) =>
+        CorrectAsync(last, "screen.gif", results);
+
+    private async Task<HttpResponseMessage> CorrectAsync(int? last, string screenshot, string[] results) =>
+        await _pm.PostAsJsonAsync(
+            $"{Project}/assignments/{AssignmentOf("developer")}/corrections",
+            new CorrectFormRequest(await FormAsync(screenshot, results), "They called", last));
+
+    /// <summary>A testing form with a result for each criterion, and what each needs that did not pass.</summary>
+    private async Task<JsonElement> FormAsync(string screenshot, string[] results)
+    {
         var criteria = (await _pm.GetFromJsonAsync<WorkItemDto>(Item))!.CurrentRevision.AcceptanceCriteria;
-        var answers = JsonSerializer.SerializeToElement(new
+        return JsonSerializer.SerializeToElement(new
         {
             sections = criteria.Zip(results).Select((answered, index) => new
             {
@@ -278,18 +328,10 @@ public sealed class SignOffTests : IAsyncLifetime
                     {
                         Field(ResultFieldId(answered.First.Id), answered.Second),
                         Field(NotesFieldId(answered.First.Id), "It stops"),
-                        Field(ScreenshotFieldId(answered.First.Id), "screen.gif")
+                        Field(ScreenshotFieldId(answered.First.Id), screenshot)
                     }
             })
         });
-        var saved = await OkAsync(client.PostAsJsonAsync(url + "/save-draft", new SaveFormResponseRequest(answers, null)));
-        using var image = new MultipartFormDataContent
-        {
-            { new ByteArrayContent(Encoding.ASCII.GetBytes("GIF89a")), "file", "screen.gif" }
-        };
-        await OkAsync(client.PostAsync(url + "/attachments", image));
-        var lastSaved = (await saved.Content.ReadFromJsonAsync<FormResponseDto>())!.SavedAtUtc;
-        await OkAsync(client.PostAsJsonAsync(url + "/submit", new SaveFormResponseRequest(answers, lastSaved)));
 
         static object Field(string id, string value) => new { fieldId = id, value };
     }

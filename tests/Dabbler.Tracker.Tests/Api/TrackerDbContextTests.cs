@@ -2,7 +2,9 @@ using System.Text.Json;
 using Dabbler.Security.Authorization;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Attachments;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
+using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -295,6 +297,71 @@ public sealed class TrackerDbContextTests(TrackerDbFixture fixture) : IClassFixt
         Assert.Equal(criterion.Id, Assert.Single(stored.Proposal.AcceptanceCriteria).CriterionId);
         var revision = await again.WorkItemRevisions.SingleAsync(r => r.Id == stored.ProposedRevisionId);
         Assert.Equal((2, "New"), (revision.RevisionNumber, revision.SpecificationMarkdown));
+    }
+
+    [Fact]
+    public async Task RefinementRounds_DecidedOrProposedFromACopyBeforeACorrection_AreRefused()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var third = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var round = await OpenRoundAsync(first);
+        var toDecide = await second.RefinementRounds.SingleAsync();
+        var toPropose = await third.RefinementRounds.SingleAsync();
+        var item = await third.WorkItems.Include(i => i.Revisions).SingleAsync();
+
+        Assert.Null(round.CorrectAnswers());
+        await first.SaveChangesAsync();
+        Assert.Null(toDecide.Decide(RefinementOutcome.NoChangeNeeded, 10, DateTime.UtcNow));
+        Assert.Null(toPropose.Propose(item, new RevisionProposal(1, null, [], [])));
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => third.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task FormCorrections_AreSeenInTheirOrganizationOnly_AndOneOfTwoAtOnceIsRefused()
+    {
+        using var own = new TrackerDbFixture();
+        using var first = own.CreateContext(TrackerDbFixture.OrganizationA);
+        using var second = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var response = await first.FormResponses.Include(r => r.Corrections).SingleAsync();
+        Assert.Null(response.Submit(Draft("Own"), DateTime.UtcNow, new Unsigned()));
+        await first.SaveChangesAsync();
+        var stale = await second.FormResponses.Include(r => r.Corrections).SingleAsync();
+
+        Assert.Null(Correct(response, "First"));
+        await first.SaveChangesAsync();
+        Assert.Null(Correct(stale, "At once"));
+        await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
+        Assert.Null(Correct(response, "Second"));
+        await first.SaveChangesAsync();
+
+        using var again = own.CreateContext(TrackerDbFixture.OrganizationA);
+        var stored = await again.FormResponses.Include(r => r.Corrections).SingleAsync();
+        Assert.Equal([(1, "First"), (2, "Second")], stored.Corrections.Select(c => (c.Number, c.Reason)));
+        Assert.Equal(Draft("Second").GetRawText(), stored.LatestDataJson);
+        Assert.Equal(Draft("Own").GetRawText(), stored.DataJson);
+        using var inB = own.CreateContext(TrackerDbFixture.OrganizationB);
+        Assert.Empty(await inB.FormCorrections.ToListAsync());
+
+        static string? Correct(FormResponse response, string reason) => response.Correct(
+            Draft(reason), reason, 10, "pm@example.test", DateTime.UtcNow, new Unsigned());
+    }
+
+    /// <summary>For answers whose signature does not matter.</summary>
+    private sealed class Unsigned : ISignatureService
+    {
+        public string ActiveKeyId => "none";
+
+        public string Sign(ReadOnlySpan<byte> data) => "";
+
+        public bool Verify(ReadOnlySpan<byte> data, string signature, string keyId) => false;
+
+        public SigningJwk GetActivePublicKeyJwk() => throw new NotSupportedException();
+
+        public IReadOnlyList<SigningJwk> GetPublishedPublicKeyJwks() => [];
     }
 
     private static JsonElement Draft(string title) => JsonSerializer.SerializeToElement(new

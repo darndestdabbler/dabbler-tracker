@@ -96,6 +96,36 @@ public sealed class ApproveRevisionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACorrectedAnswer_DropsTheProposal_AndIsWhatTheNextOneIsMadeFrom()
+    {
+        await SucceedAsync(ProposeAsync());
+
+        await SucceedAsync(CorrectAsync("JSON"));
+
+        Assert.Null((await GetProposalAsync()).Proposal);
+        await AssertRefusedAsync("There is no proposed revision to approve.", ApproveAsync());
+        await SucceedAsync(ProposeAsync());
+        Assert.Equal("JSON", Assert.Single(_api.Synthesizer.Requests[1].Answers).Answer);
+        Assert.Equal("JSON", (await GetProposalAsync()).Proposal!.Specification[1].Answers[0].Answer);
+    }
+
+    [Fact]
+    public async Task AnAnswerCorrectedWhileTheRevisionIsProposed_DropsWhatWasProposed()
+    {
+        _api.Synthesizer.Synthesize = request =>
+        {
+            // The client's own thread waits for the proposal.
+            SucceedAsync(CorrectAsync("JSON")).WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+            return new(Proposal(request), null);
+        };
+
+        await AssertRefusedAsync(
+            "The round changed while the revision was being proposed. Reload the page to see it.", ProposeAsync());
+
+        Assert.Null((await GetProposalAsync()).Proposal);
+    }
+
+    [Fact]
     public async Task Approve_OfTheProposalAsItIs_SavesAndApprovesTheRevision_AndClosesTheRound()
     {
         await SucceedAsync(ProposeAsync());
@@ -355,6 +385,10 @@ public sealed class ApproveRevisionTests : IAsyncLifetime
     private static Task<HttpResponseMessage> AnswerAsync(HttpClient client, int assignmentId, string answer) =>
         client.PostAsJsonAsync(
             $"api/form-assignments/{assignmentId}/response/submit", new SaveFormResponseRequest(Form(answer), null));
+
+    private Task<HttpResponseMessage> CorrectAsync(string answer) => _pm.PostAsJsonAsync(
+        $"api/projects/{_api.ProjectA.Id}/assignments/{_assignmentIds[0]}/corrections",
+        new CorrectFormRequest(Form(answer), "They called", null));
 
     private Task SaveDraftAnswerAsync() => SucceedAsync(_pm.PostAsJsonAsync(
         $"api/form-assignments/{_assignmentIds[1]}/response/save-draft",

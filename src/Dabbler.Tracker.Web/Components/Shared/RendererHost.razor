@@ -10,13 +10,16 @@
     @if (!Preview && !ReadOnly)
     {
         <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
-            <MudButton Variant="Variant.Outlined"
-                       Disabled="@(!_loaded || _saving)"
-                       OnClick="RequestSaveDraftAsync">Save draft</MudButton>
+            @if (SubmitOnlyAs is null)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           Disabled="@(!_loaded || _saving)"
+                           OnClick="RequestSaveDraftAsync">Save draft</MudButton>
+            }
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
                        Disabled="@(!_loaded || _saving)"
-                       OnClick="@(() => RequestAsync("requestSubmit"))">Submit</MudButton>
+                       OnClick="@(() => RequestAsync("requestSubmit"))">@(SubmitOnlyAs ?? "Submit")</MudButton>
         </MudStack>
     }
 
@@ -51,6 +54,9 @@
 
     /// <summary>Shows the form as it was filled in: nothing in it can be changed.</summary>
     [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>What the button to submit says on a form of which no draft is kept; null for one with drafts.</summary>
+    [Parameter] public string? SubmitOnlyAs { get; set; }
 
     /// <summary>The draft to resume, as JSON text; null for a blank form.</summary>
     [Parameter] public string? DraftJson { get; set; }

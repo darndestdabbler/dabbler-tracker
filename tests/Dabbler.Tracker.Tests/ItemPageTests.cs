@@ -132,6 +132,32 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void TheTimeline_ShowsACorrection_WithWhatChanged_AndTheAnswersBeforeIt()
+    {
+        var page = RenderPage(Requirement, new TimelineEntryDto(
+            TimelineEntryKind.AnswersCorrected, 10, "Ann", Morning, "Bob called", null, null, null,
+            new("Export questions", "Bob",
+            [
+                new("Which format?", "The list", "CSV", "JSON"),
+                new("How often?", null, "Daily", "Daily"),
+                new("For whom?", null, null, "Sales")
+            ])));
+
+        Assert.Equal(
+            ["AnswersCorrected|Ann|24 Dec 2026, 09:05 UTC|what Bob answered in “Export questions”|Bob called"],
+            Timeline(page));
+        var changed = page.Find("[data-testid=corrected]");
+        Assert.Equal(
+            ["Which format? (about the step “The list”)", "For whom?"],
+            changed.QuerySelectorAll("dt").Select(question => question.TextContent));
+        Assert.Equal(["CSV"], changed.QuerySelectorAll("del").Select(before => before.TextContent));
+        Assert.Equal(["JSON", "Sales"], changed.QuerySelectorAll("ins").Select(after => after.TextContent));
+        Assert.Equal(
+            ["CSV", "Daily"],
+            page.FindAll("[data-testid=answers-before] dd").Select(before => before.TextContent));
+    }
+
+    [Fact]
     public void TheTimeline_ShowsCommentsAmongTheEvents_AndWhetherAQuestionIsAnswered()
     {
         var page = RenderPage(

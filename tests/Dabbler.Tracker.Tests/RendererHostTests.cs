@@ -65,6 +65,20 @@ public sealed class RendererHostTests : BunitContext
     }
 
     [Fact]
+    public async Task AFormWithoutDrafts_HasOneButton_ThatSubmitsIt()
+    {
+        var host = Render<RendererHost>(parameters => parameters
+            .Add(p => p.DefinitionJson, Definition)
+            .Add(p => p.SubmitOnlyAs, "Store the correction"));
+        await host.InvokeAsync(() => host.Instance.FormLoaded(null, null));
+
+        Assert.Equal("Store the correction", Assert.Single(host.FindAll("button")).TextContent.Trim());
+        await Button(host, "Store the correction").ClickAsync(new());
+
+        _bridge.VerifyInvoke("requestSubmit");
+    }
+
+    [Fact]
     public async Task RendererReady_LoadsTheFormAndTheDraft()
     {
         var host = Render<RendererHost>(parameters => parameters

@@ -151,6 +151,63 @@ namespace Dabbler.Tracker.Api.Migrations
                             }));
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormCorrection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CorrectedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FormResponseId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("KeyId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UserEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("FormResponseId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("FormCorrections");
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormDefinition", b =>
                 {
                     b.Property<int>("Id")
@@ -804,6 +861,10 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int>("BaseRevisionId")
                         .HasColumnType("int");
 
+                    b.Property<int>("CorrectionCount")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("DecidedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -1200,6 +1261,15 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasForeignKey("RefinementRoundId");
                 });
 
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormCorrection", b =>
+                {
+                    b.HasOne("Dabbler.Tracker.Domain.Forms.FormResponse", null)
+                        .WithMany("Corrections")
+                        .HasForeignKey("FormResponseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormDefinition", b =>
                 {
                     b.HasOne("Dabbler.Tracker.Domain.Projects.Project", null)
@@ -1422,6 +1492,11 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasForeignKey("WorkItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Dabbler.Tracker.Domain.Forms.FormResponse", b =>
+                {
+                    b.Navigation("Corrections");
                 });
 
             modelBuilder.Entity("Dabbler.Tracker.Domain.WorkItems.Comment", b =>

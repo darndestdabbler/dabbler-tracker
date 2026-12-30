@@ -65,7 +65,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 51 | A build without an address, and what "Access denied" says | no | 2026-12-30 |
 | 52 | Find the item to link, and one scrollbar | no | 2026-12-30 |
 | 53 | The queue of assignments | no | 2026-12-30 |
-| 54 | Correct a submitted form | — | not declared |
+| 54 | Correct a submitted form | no | 2026-12-30 |
 | 55 | Release 0.5.0 (release: 0.5.0) | — | not declared |
 | 56 | Edit, move and close an item from its page | — | not declared |
 | 57 | An assignee and a due date | — | not declared |
@@ -426,3 +426,9 @@ Let a person find the item to link instead of typing its number, and give the pa
 **Releasable: no.**
 
 Give a PM of a project, and a SystemAdmin, the queue of the project's form assignments. The Api gets the list of a project's assignments (form name, whether it asks questions or for a test, item and round, whom it asks, when it was sent, its state and since when), narrowed by person and by state, and the reading of one assignment with its answers and files; everyone else is refused both. Web gets the page /projects/{id}/assignments, reached from the project's page by those who may see it, with the two filters, and each row opens the assignment as its person filled it in, in the pinned renderer, where nothing can be changed. No migration, and the renderer itself is not changed. Tests: the controllers' tests with a member who is not a PM, bUnit tests for the pages, and one browser test.
+
+### Session 54 — Correct a submitted form
+
+**Releasable: no.**
+
+Let a PM of the project or a SystemAdmin correct a submitted form. A correction is a second signed record beside the person's own signed answers, with the corrected answers, a required reason and its author; the answers stay as they were, and further corrections are kept beside the first. It keeps the form's rules as a submission does, and is refused for a draft and once the form's round is decided or signed off. Every reader of answers then uses the latest correction: a round's proposal, the sign-off of a test, the analyst's check, the drafting of a next round and the spec pack. A proposal made from the answers before a correction is dropped, so it has to be made again. The item's timeline shows the correction with its author, its reason and the answers before it, and the person is told by mail. The page of session 53 gets Correct answers, and the person's own page says that the form was corrected, by whom and when.

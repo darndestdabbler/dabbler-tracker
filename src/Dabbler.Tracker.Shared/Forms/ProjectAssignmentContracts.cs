@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dabbler.Tracker.Shared.Attachments;
 
@@ -37,14 +39,31 @@ public record AssignmentRoundDto(RoundKind Kind, int Number);
 /// <summary>
 /// An assignment with its form, for someone who may read it but not answer it.
 /// DefinitionJson is the blank form, and AnswersJson that form as its person
-/// last saved it, or null while there are no answers. Attachments are the files
-/// they added.
+/// last saved it, or as it was last corrected since; null while there are no
+/// answers. Attachments are the files they added. CanCorrect says that the form
+/// is submitted and nothing was decided from it yet. LastCorrection is null
+/// while nobody corrected it.
 /// </summary>
 public record ProjectAssignmentAnswersDto(
     ProjectAssignmentDto Assignment,
     string DefinitionJson,
     string? AnswersJson,
-    IReadOnlyList<AttachmentDto> Attachments);
+    IReadOnlyList<AttachmentDto> Attachments,
+    bool CanCorrect = false,
+    FormCorrectionDto? LastCorrection = null);
+
+/// <summary>
+/// Corrects a submitted form. Data is the whole form as it is to be, and
+/// LastCorrectionNumber that of the answers it was made from, or null when they
+/// were the person's own.
+/// </summary>
+public record CorrectFormRequest(
+    JsonElement Data,
+    [Required, StringLength(CorrectFormRequest.MaxReasonLength)] string Reason,
+    int? LastCorrectionNumber)
+{
+    public const int MaxReasonLength = 1000;
+}
 
 /// <summary>Which of a project's assignments to list, sent as the request's query string.</summary>
 public record ProjectAssignmentQuery

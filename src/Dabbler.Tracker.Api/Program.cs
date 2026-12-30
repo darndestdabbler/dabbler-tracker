@@ -67,6 +67,7 @@ builder.Services.AddOptions<SigningOptions>()
 builder.Services.AddSingleton<ISignatureService, SignatureService>();
 
 builder.Services.AddSingleton<FormValidator>();
+builder.Services.AddScoped<SubmissionRules>();
 
 builder.Services.AddOptions<DraftOptions>()
     .BindConfiguration("Drafts")

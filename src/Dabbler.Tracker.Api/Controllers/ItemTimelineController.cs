@@ -1,5 +1,6 @@
 using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
+using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Attachments;
@@ -16,7 +17,7 @@ namespace Dabbler.Tracker.Api.Controllers;
 [Route(ApiRoutes.Projects + "/{projectId:int}/items/{number:int}/timeline")]
 public class ItemTimelineController(TrackerDbContext db, DabblerSecurityDbContext security) : ControllerBase
 {
-    /// <summary>The item's events and comments as one list, first to last.</summary>
+    /// <summary>The item's events and comments, and the corrections of forms about it, as one list, first to last.</summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<TimelineEntryDto>>> List(
         int projectId, int number, CancellationToken ct)
@@ -38,9 +39,20 @@ public class ItemTimelineController(TrackerDbContext db, DabblerSecurityDbContex
                 a => a.CommentId!.Value,
                 a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.ByteSize, a.Sha256));
 
+        var corrected = await (
+            from assignment in db.FormAssignments
+            join version in db.FormVersions on assignment.FormVersionId equals version.Id
+            join form in db.FormDefinitions on version.FormDefinitionId equals form.Id
+            join response in db.FormResponses.Include(r => r.Corrections) on assignment.Id equals response.FormAssignmentId
+            where assignment.WorkItemId == item.Id && response.Corrections.Any()
+            select new { form.Name, version.DefinitionJson, Response = response })
+            .AsNoTracking()
+            .ToListAsync(ct);
+
         var userIds = item.Events.Select(e => e.UserId)
             .Concat(comments.Values.Select(c => c.UserId))
             .Concat(comments.Values.Select(c => c.AddressedToUserId).OfType<int>())
+            .Concat(corrected.SelectMany(c => c.Response.Corrections.Select(made => made.UserId).Append(c.Response.UserId)))
             .Distinct()
             .ToList();
         var names = await security.AppUsers.AsNoTracking()
@@ -73,7 +85,26 @@ public class ItemTimelineController(TrackerDbContext db, DabblerSecurityDbContex
                 c.ReplyToCommentId,
                 c.UserId == User.UserId() && c.ReasonToKeep is null,
                 attachments[c.Id].ToList())));
-        return events.Concat(said).OrderBy(entry => entry.AtUtc).ToList();
+        var corrections =
+            from form in corrected
+            let made = form.Response.Corrections
+            from correction in made
+            let before = made.LastOrDefault(earlier => earlier.Number < correction.Number)?.DataJson ?? form.Response.DataJson
+            select new TimelineEntryDto(
+                TimelineEntryKind.AnswersCorrected,
+                correction.UserId,
+                names[correction.UserId],
+                correction.CorrectedAtUtc,
+                correction.Reason,
+                null,
+                null,
+                null,
+                new AnswersCorrectionDto(
+                    form.Name,
+                    names[form.Response.UserId],
+                    AnswerReader.Compare(form.DefinitionJson, before, correction.DataJson)
+                        .Select(a => new CorrectedAnswerDto(a.Question, a.Step, a.Before, a.After)).ToList()));
+        return events.Concat(said).Concat(corrections).OrderBy(entry => entry.AtUtc).ToList();
     }
 
     private static TimelineEntryKind KindOf(Comment comment, Dictionary<int, Comment> comments) =>

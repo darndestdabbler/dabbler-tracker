@@ -3,6 +3,7 @@ using System.Net.Mail;
 using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -11,8 +12,8 @@ using Microsoft.Extensions.Options;
 namespace Dabbler.Tracker.Api.Notifications;
 
 /// <summary>
-/// Mails a project's people what happened to an item that they need to act on.
-/// It is called once that is saved, so a mail that fails is only logged, and
+/// Mails a project's people what happened to an item that they need to act on,
+/// and a person that their answers were corrected. It is called once that is saved, so a mail that fails is only logged, and
 /// the caller going away does not stop the rest.
 /// </summary>
 public sealed class Notifier(
@@ -48,6 +49,31 @@ public sealed class Notifier(
         path: "",
         "Open the item");
 
+    /// <summary>
+    /// Tells the person who submitted the form that their answers were
+    /// corrected, by whom and why. The last correction is the one that is told.
+    /// </summary>
+    public async Task AnswersCorrectedAsync(FormResponse response, string formName)
+    {
+        var correction = response.Corrections[^1];
+        var correctedBy = await security.AppUsers.Where(user => user.Id == correction.UserId)
+            .Select(user => user.DisplayName).SingleAsync();
+        var html = $"""
+            <p>{WebUtility.HtmlEncode(correctedBy)} corrected the answers that you submitted in
+            <strong>{WebUtility.HtmlEncode(formName)}</strong>. This is why:</p>
+            <blockquote style="white-space: pre-wrap">{WebUtility.HtmlEncode(correction.Reason)}</blockquote>
+            <p>What you submitted is kept as you signed it. If the correction is not what you meant,
+            tell {WebUtility.HtmlEncode(correctedBy)}.</p>
+            <p><a href="{WebUtility.HtmlEncode(UrlOf($"/assignments/{response.FormAssignmentId}"))}">Open the form</a></p>
+            """;
+        await SendAsync(
+            await FindEmailsAsync(response.OrganizationId, [response.UserId]),
+            "Your answers were corrected",
+            html,
+            $"the form assignment {response.FormAssignmentId}",
+            response.ProjectId);
+    }
+
     private async Task MailAsync(
         WorkItem item,
         ProjectRole[] roles,
@@ -58,14 +84,22 @@ public sealed class Notifier(
         string path,
         string linkText)
     {
-        var url = $"{options.Value.WebBaseUrl.TrimEnd('/')}/projects/{item.ProjectId}/items/{item.Number}{path}";
+        var url = UrlOf($"/projects/{item.ProjectId}/items/{item.Number}{path}");
         var html = $"""
             <p><strong>{WebUtility.HtmlEncode($"{item.Key} {item.Title}")}</strong></p>
             <p>{introduction}</p>
             <blockquote style="white-space: pre-wrap">{WebUtility.HtmlEncode(details)}</blockquote>
             <p><a href="{WebUtility.HtmlEncode(url)}">{linkText}</a></p>
             """;
-        foreach (var email in await FindEmailsAsync(item, roles, exceptUserId))
+        await SendAsync(
+            await FindEmailsAsync(item, roles, exceptUserId), subject, html, item.Key, item.ProjectId);
+    }
+
+    private string UrlOf(string path) => options.Value.WebBaseUrl.TrimEnd('/') + path;
+
+    private async Task SendAsync(List<string> emails, string subject, string html, string about, int projectId)
+    {
+        foreach (var email in emails)
         {
             try
             {
@@ -73,7 +107,7 @@ public sealed class Notifier(
             }
             catch (SmtpException ex)
             {
-                logger.LogWarning(ex, "A notification about {Item} of project {ProjectId} was not mailed.", item.Key, item.ProjectId);
+                logger.LogWarning(ex, "A notification about {About} of project {ProjectId} was not mailed.", about, projectId);
             }
         }
     }
@@ -88,12 +122,16 @@ public sealed class Notifier(
             .Where(m => m.UserId != exceptUserId && m.ActingRoles(members).Intersect(roles).Any())
             .Select(m => m.UserId)
             .ToList();
-        return await security.AppUsers.AsNoTracking()
+        return await FindEmailsAsync(item.OrganizationId, userIds);
+    }
+
+    /// <summary>The addresses of those of these people who are still active in the organization.</summary>
+    private Task<List<string>> FindEmailsAsync(int organizationId, List<int> userIds) =>
+        security.AppUsers.AsNoTracking()
             .Where(user => userIds.Contains(user.Id) && user.IsActive && user.DeletedAt == null
                 && user.OrganizationMemberships.Any(m =>
-                    m.OrganizationId == item.OrganizationId && m.IsActive && m.DeletedAt == null))
+                    m.OrganizationId == organizationId && m.IsActive && m.DeletedAt == null))
             .OrderBy(user => user.Id)
             .Select(user => user.Email)
             .ToListAsync();
-    }
 }

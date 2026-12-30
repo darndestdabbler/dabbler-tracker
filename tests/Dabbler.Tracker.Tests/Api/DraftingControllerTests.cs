@@ -95,6 +95,27 @@ public sealed class DraftingControllerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Draft_GivesTheDrafterAnEarlierAnswer_AsItWasCorrected()
+    {
+        _api.Drafter.Draft = new FormDraft(Form("By AI"), null);
+        AnswerFirstRound(submitted: true, decide: false);
+        _api.Business(db =>
+        {
+            var response = db.FormResponses.IgnoreQueryFilters().Include(r => r.Corrections).Single();
+            Assert.Null(response.Correct(
+                JsonElement.Parse("""{"sections":[{"sectionId":"corrected"}]}"""), "They called", TrackerApiFactory.Pm,
+                "pm@example.test", DateTime.UtcNow, _api.Services.GetRequiredService<ISignatureService>()));
+            return db.SaveChanges();
+        });
+        await OpenRoundAsync("The scope changed");
+
+        AssertStatus(HttpStatusCode.OK, await _pm.PostAsync(DraftOf(2), null));
+
+        var earlier = Assert.Single(Assert.Single(_api.Drafter.Requests).EarlierRounds);
+        Assert.Equal("""[{"sectionId":"corrected"}]""", Assert.Single(earlier.Answers).GetRawText());
+    }
+
+    [Fact]
     public async Task Draft_GivesTheDrafterTheWalkthroughOfTheDraft_OrElseOfTheLatestEarlierForm()
     {
         _api.Drafter.Draft = new FormDraft(Form("By AI"), null);

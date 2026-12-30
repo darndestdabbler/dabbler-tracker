@@ -8,6 +8,9 @@ namespace Dabbler.Tracker.Api.Forms;
 /// </summary>
 public sealed record AnsweredQuestion(string FieldId, string Question, string Answer, string? Step = null);
 
+/// <summary>A question as it was answered before and after a correction; null where it had no answer.</summary>
+public sealed record ComparedAnswer(string Question, string? Step, string? Before, string? After);
+
 /// <summary>Reads the answers of a Clarify or a testing form, whose sections are all standard ones.</summary>
 public static class AnswerReader
 {
@@ -44,6 +47,21 @@ public static class AnswerReader
             field.TryGetProperty("aboutStep", out var step) && step.ValueKind == JsonValueKind.Object
                 ? steps[(Text(step, "fieldId"), Text(step, "stepId"))].FirstOrDefault()
                 : null;
+    }
+
+    /// <summary>The questions that have an answer in either, in form order.</summary>
+    public static IReadOnlyList<ComparedAnswer> Compare(string definitionJson, string beforeJson, string afterJson)
+    {
+        var before = Read(definitionJson, beforeJson).ToDictionary(a => a.FieldId);
+        var after = Read(definitionJson, afterJson).ToDictionary(a => a.FieldId);
+        using var definition = JsonDocument.Parse(definitionJson);
+        return (
+            from id in FieldsOf(definition.RootElement).Select(field => Text(field, "fieldId")).OfType<string>()
+            let was = before.GetValueOrDefault(id)
+            let became = after.GetValueOrDefault(id)
+            let either = was ?? became
+            where either is not null
+            select new ComparedAnswer(either.Question, either.Step, was?.Answer, became?.Answer)).ToList();
     }
 
     private static string Describe(JsonElement value, JsonElement field) => value.ValueKind switch

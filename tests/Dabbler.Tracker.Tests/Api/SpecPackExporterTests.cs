@@ -82,6 +82,19 @@ public sealed class SpecPackExporterTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Export_HasAnAnswerAsItWasCorrected()
+    {
+        var assignmentId = _api.Business(db => db.FormAssignments.IgnoreQueryFilters().Single().Id);
+        await SucceedAsync(_pm.PostAsJsonAsync(
+            $"{ApiRoutes.Projects}/{_api.ProjectA.Id}/assignments/{assignmentId}/corrections",
+            new CorrectFormRequest(Form("CSV, with a header"), "They called", null)));
+        await ApproveProposalAsync();
+        await SucceedAsync(MoveAsync(Item, WorkItemStage.Develop));
+
+        Assert.Equal("CSV, with a header", Assert.Single((await ExportAsync(Item)).Answers).Answer);
+    }
+
+    [Fact]
     public async Task Export_LinksTheFilesOfTheItemAndOfTheAnswers_WhichOpenWithoutSigningIn()
     {
         await ApproveProposalAsync();

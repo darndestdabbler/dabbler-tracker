@@ -22,6 +22,32 @@ public sealed class AnswerReaderTests
         """;
 
     [Fact]
+    public void Compare_GivesEachQuestionAnsweredBeforeOrAfter_InFormOrder()
+    {
+        var compared = AnswerReader.Compare(
+            Definition,
+            """
+            { "sections": [ { "fields": [
+              { "fieldId": "format", "value": "csv" }, { "fieldId": "rows", "value": 500 },
+              { "fieldId": "who", "value": "Sales" } ] } ] }
+            """,
+            """
+            { "sections": [ { "fields": [
+              { "fieldId": "who", "value": "Sales" }, { "fieldId": "format", "value": "xlsx" },
+              { "fieldId": "daily", "value": true } ] } ] }
+            """);
+
+        Assert.Equal(
+            [
+                new("Which format?", null, "CSV", "Excel"),
+                new("Every day?", null, null, "Yes"),
+                new("How many rows?", null, "500", null),
+                new("Who uses it?", null, "Sales", "Sales")
+            ],
+            compared);
+    }
+
+    [Fact]
     public void Read_GivesEachAnswerInTheWordsOfTheStoredForm()
     {
         var answers = AnswerReader.Read(Definition, """

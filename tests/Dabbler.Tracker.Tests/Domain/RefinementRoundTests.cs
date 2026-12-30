@@ -253,6 +253,32 @@ public sealed class RefinementRoundTests
     }
 
     [Fact]
+    public void CorrectAnswers_DropsTheProposal_AndCountsTheCorrection()
+    {
+        var (item, round) = Proposed();
+
+        Assert.Null(round.CorrectAnswers());
+        Assert.Null(round.CorrectAnswers());
+
+        Assert.Null(round.Proposal);
+        Assert.Equal(2, round.CorrectionCount);
+        Assert.Equal("There is no proposed revision to approve.", round.ReasonToRefuseApproval(item));
+        Assert.Null(round.Propose(item, Proposal()));
+    }
+
+    [Fact]
+    public void CorrectAnswers_IsRefused_OnceTheRoundIsDecided()
+    {
+        var (_, round) = Proposed();
+        round.Decide(RefinementOutcome.Abandoned, 10, Now);
+
+        Assert.Equal("This round was already decided.", round.CorrectAnswers());
+
+        Assert.NotNull(round.Proposal);
+        Assert.Equal(0, round.CorrectionCount);
+    }
+
+    [Fact]
     public void SaveDraft_IsRefused_OnceTheRoundIsDecided()
     {
         var round = Open();

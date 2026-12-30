@@ -1236,14 +1236,14 @@
         "contextSizeUsed": "engine default"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "df7e94005b4ea84acc8f9c60414a6784c235c2eb",
-      "frameworkVersion": "4.2.1",
       "verification": {
         "rounds": 1,
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
       },
+      "frameworkVersion": "4.2.1",
+      "startCommit": "df7e94005b4ea84acc8f9c60414a6784c235c2eb",
       "outcome": {
         "finished": true,
         "passed": true,
@@ -1255,11 +1255,26 @@
     {
       "number": 54,
       "title": "Correct a submitted form",
-      "status": "not-started",
-      "startedAt": null,
+      "status": "in-progress",
+      "startedAt": "2026-12-30T11:20:30.629000-05:00",
       "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "startCommit": "9998611c65b9665062dd29b1b7be2a868624c46b",
+      "frameworkVersion": "4.2.1",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      }
     },
     {
       "number": 55,
@@ -1353,7 +1368,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "8bb73d1c4e2a7ba990558d6a012ded6515db74df",
+    "lookedAt": "9998611c65b9665062dd29b1b7be2a868624c46b",
     "commits": []
   }
 }

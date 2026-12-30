@@ -37,6 +37,7 @@ public sealed class RoundDrafter(TrackerDbContext db, IFormDrafter drafter, IAtt
             .ToListAsync(ct);
         var assignmentIds = earlier.SelectMany(r => r.Assignments).Select(a => a.Id).ToList();
         var responses = await db.FormResponses.AsNoTracking()
+            .Include(r => r.Corrections)
             .Where(r => assignmentIds.Contains(r.FormAssignmentId) && r.SubmittedAtUtc != null)
             .OrderBy(r => r.Id)
             .ToListAsync(ct);
@@ -68,7 +69,7 @@ public sealed class RoundDrafter(TrackerDbContext db, IFormDrafter drafter, IAtt
                 r.Reason,
                 r.Outcome,
                 responses.Where(response => r.Assignments.Any(a => a.Id == response.FormAssignmentId))
-                    .Select(response => SectionsOf(response.DataJson))
+                    .Select(response => SectionsOf(response.LatestDataJson))
                     .ToList())).ToList(),
             files,
             await FindWalkthroughsAsync(round, earlier, ct));

@@ -12,10 +12,13 @@ public enum FormResponseStatus
 
 /// <summary>
 /// One person's answer to one assignment: a draft until it is submitted, and
-/// signed and unchangeable from then on.
+/// signed and unchangeable from then on. What is corrected afterwards is kept
+/// beside it.
 /// </summary>
 public class FormResponse
 {
+    private readonly List<FormCorrection> _corrections = [];
+
     private FormResponse()
     {
     }
@@ -58,6 +61,15 @@ public class FormResponse
     /// <summary>The key the signature was made with; null for a draft.</summary>
     public string? KeyId { get; private set; }
 
+    /// <summary>What was corrected since, first to last, when the response was loaded with it.</summary>
+    public IReadOnlyList<FormCorrection> Corrections => _corrections.OrderBy(c => c.Number).ToList();
+
+    /// <summary>
+    /// What everyone goes by: the answers as last corrected, or the person's
+    /// own. Needs the corrections loaded.
+    /// </summary>
+    public string LatestDataJson => _corrections.MaxBy(c => c.Number)?.DataJson ?? DataJson;
+
     /// <summary>An empty draft, to be saved or submitted next.</summary>
     public static FormResponse Start(
         FormAssignment assignment, FormVersion version, FormDefinition form, string userEmail) => new()
@@ -96,30 +108,40 @@ public class FormResponse
             return reason;
         }
 
-        byte[] signedBytes;
-        try
+        if (TrySign(data, () => SignedBytes(data, submittedAtUtc), signatures, out var signature) is { } unsigned)
         {
-            if (HasUnconfirmedAnswer(data))
-            {
-                return "Some suggested answers still need to be confirmed.";
-            }
-
-            signedBytes = SignedBytes(data, submittedAtUtc);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or JsonException)
-        {
-            // A repeated property name, or text that is not valid Unicode, which
-            // the serializer reports as a JsonException.
-            return $"The answers cannot be signed: {ex.Message}";
+            return unsigned;
         }
 
-        Signature = signatures.Sign(signedBytes);
+        Signature = signature;
         KeyId = signatures.ActiveKeyId;
         Status = FormResponseStatus.Submitted;
         DataJson = data.GetRawText();
         SavedAtUtc = submittedAtUtc;
         SubmittedAtUtc = submittedAtUtc;
         return null;
+    }
+
+    /// <summary>
+    /// Adds a signed correction of the submitted answers, which stay as they
+    /// were. Needs the corrections loaded. Returns why not, or null when it did.
+    /// </summary>
+    public string? Correct(
+        JsonElement data, string reason, int userId, string userEmail, DateTime atUtc, ISignatureService signatures)
+    {
+        if (Status != FormResponseStatus.Submitted)
+        {
+            return "Only a submitted form can be corrected.";
+        }
+
+        var correction = FormCorrection.Create(
+            this, _corrections.Count + 1, data, reason, userId, userEmail, atUtc, signatures, out var error);
+        if (correction is not null)
+        {
+            _corrections.Add(correction);
+        }
+
+        return error;
     }
 
     /// <summary>Whether this is a submitted response that still is what was signed.</summary>
@@ -136,8 +158,37 @@ public class FormResponse
 
     private string? ReasonToRefuse(JsonElement data) =>
         Status == FormResponseStatus.Submitted ? "This form was already submitted."
-        : data.ValueKind != JsonValueKind.Object ? "The answers must be a JSON object."
-        : null;
+        : ReasonToRefuseData(data);
+
+    internal static string? ReasonToRefuseData(JsonElement data) =>
+        data.ValueKind != JsonValueKind.Object ? "The answers must be a JSON object." : null;
+
+    /// <summary>Signs what the signature of these final answers covers. Returns why not, or null when it did.</summary>
+    internal static string? TrySign(
+        JsonElement data, Func<byte[]> signedBytes, ISignatureService signatures, out string signature)
+    {
+        signature = "";
+        try
+        {
+            if (HasUnconfirmedAnswer(data))
+            {
+                return "Some suggested answers still need to be confirmed.";
+            }
+
+            signature = signatures.Sign(signedBytes());
+            return null;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or JsonException)
+        {
+            // A repeated property name, or text that is not valid Unicode, which
+            // the serializer reports as a JsonException.
+            return $"The answers cannot be signed: {ex.Message}";
+        }
+    }
+
+    /// <summary>A time as signatures cover it.</summary>
+    internal static string SignedTime(DateTime utc) =>
+        utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Whether a field still has the flag that the renderer takes away when the
@@ -165,7 +216,7 @@ public class FormResponse
             formVersion = FormVersionNumber,
             organizationId = OrganizationId,
             projectId = ProjectId,
-            submittedAtUtc = submittedAtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture),
+            submittedAtUtc = SignedTime(submittedAtUtc),
             userEmail = UserEmail,
             userId = UserId,
             workItemId = WorkItemId

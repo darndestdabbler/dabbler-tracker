@@ -61,6 +61,35 @@
                 {
                     <div class="item-title" data-testid="text">@entry.Reason</div>
                 }
+                @if (entry.Correction is { } correction)
+                {
+                    <dl class="corrected" data-testid="corrected">
+                        @foreach (var answer in correction.Answers.Where(a => a.Before != a.After))
+                        {
+                            <dt>@QuestionOf(answer)</dt>
+                            <dd class="diff-change">
+                                @if (answer.Before is not null)
+                                {
+                                    <del class="diff-text">@answer.Before</del>
+                                }
+                                @if (answer.After is not null)
+                                {
+                                    <ins class="diff-text">@answer.After</ins>
+                                }
+                            </dd>
+                        }
+                    </dl>
+                    <details data-testid="answers-before">
+                        <summary>All answers before this correction</summary>
+                        <dl class="corrected">
+                            @foreach (var answer in correction.Answers.Where(a => a.Before is not null))
+                            {
+                                <dt>@QuestionOf(answer)</dt>
+                                <dd>@answer.Before</dd>
+                            }
+                        </dl>
+                    </details>
+                }
             </MudPaper>
         </li>
     }
@@ -144,6 +173,9 @@
 
     private static string Anchor(int commentId) => $"comment-{commentId}";
 
+    private static string QuestionOf(CorrectedAnswerDto answer) =>
+        answer.Step is null ? answer.Question : $"{answer.Question} (about the step “{answer.Step}”)";
+
     /// <summary>What there is to say about an entry beside its kind; null when that says it all.</summary>
     private static string? About(TimelineEntryDto entry) => entry switch
     {
@@ -151,6 +183,7 @@
         { Kind: TimelineEntryKind.Question, Comment: { } question } =>
             $"to {question.AddressedToName}, {(question.AnsweredAtUtc is null ? "not answered yet" : "answered")}"
                 + (question.EditedAtUtc is null ? "" : ", edited"),
+        { Correction: { } correction } => $"what {correction.PersonName} answered in “{correction.FormName}”",
         { Comment.EditedAtUtc: not null } => "edited",
         _ => null
     };

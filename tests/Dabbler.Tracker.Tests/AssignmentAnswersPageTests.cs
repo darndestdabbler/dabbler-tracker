@@ -1,4 +1,5 @@
 using System.Net;
+using AngleSharp.Dom;
 using Bunit;
 using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Forms;
@@ -15,6 +16,8 @@ namespace Dabbler.Tracker.Tests;
 public sealed class AssignmentAnswersPageTests : BunitContext, IAsyncLifetime
 {
     private const string Get = "GET api/projects/7/assignments/5";
+    private const string Post = "POST api/projects/7/assignments/5/corrections";
+    private const string Corrected = """{"formTitle":"Export questions","n":2}""";
     private const string Definition = """{"formTitle":"Export questions"}""";
     private const string Answers = """{"formTitle":"Export questions","n":1.0}""";
 
@@ -73,6 +76,61 @@ public sealed class AssignmentAnswersPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public async Task CorrectAnswers_OpensTheFormAsItWas_AndStoresTheChangesWithTheReason()
+    {
+        _api.Answer(Get, Submitted());
+        _api.Answer(Post, status: HttpStatusCode.NoContent);
+        var page = RenderPage();
+
+        Button(page, "Correct answers").Click();
+
+        var host = page.FindComponent<RendererHost>().Instance;
+        Assert.Equal((Answers, false), (host.DraftJson, host.ReadOnly));
+        page.Find("#correction-reason").Input("Bob called");
+        _api.Answer(Get, Submitted(Corrected, new(1, "Ann", Saved.AddDays(1), "Bob called")));
+        await page.InvokeAsync(() => host.Submitted(Corrected));
+
+        Assert.Equal(
+            [Get, $$"""{{Post}} {"data":{{Corrected}},"reason":"Bob called","lastCorrectionNumber":null}""", Get],
+            _api.Requests);
+        var alert = page.Find("[data-testid=corrected]").TextContent;
+        Assert.Contains("Corrected by Ann on 31 Dec 2026, 14:05 UTC", alert);
+        Assert.Contains("Reason: Bob called", alert);
+        var shown = page.FindComponent<RendererHost>().Instance;
+        Assert.NotSame(host, shown);
+        Assert.Equal((Corrected, true), (shown.DraftJson, shown.ReadOnly));
+
+        // The next one is made from this one.
+        Button(page, "Correct answers").Click();
+        page.Find("#correction-reason").Input("Again");
+        await page.InvokeAsync(() => page.FindComponent<RendererHost>().Instance.Submitted(Answers));
+        Assert.Contains("\"lastCorrectionNumber\":1", _api.Requests[^2]);
+    }
+
+    [Fact]
+    public async Task ACorrection_WithoutAReason_OrThatIsRefused_KeepsTheFormAndSaysWhy()
+    {
+        _api.Answer(Get, Submitted());
+        _api.Refuse(Post, HttpStatusCode.Conflict, new { detail = "This round was already decided." });
+        var page = RenderPage();
+        Button(page, "Correct answers").Click();
+        var host = page.FindComponent<RendererHost>().Instance;
+
+        await page.InvokeAsync(() => host.Submitted(Corrected));
+        Assert.Contains("Say why the answers are corrected.", page.Find("[data-testid=not-stored]").TextContent);
+        Assert.Equal([Get], _api.Requests);
+
+        page.Find("#correction-reason").Input("Bob called");
+        await page.InvokeAsync(() => host.Submitted(Corrected));
+        Assert.Contains("This round was already decided.", page.Find("[data-testid=not-stored]").TextContent);
+        Assert.Same(host, page.FindComponent<RendererHost>().Instance);
+
+        Button(page, "Cancel").Click();
+        var shown = page.FindComponent<RendererHost>().Instance;
+        Assert.Equal((Answers, true), (shown.DraftJson, shown.ReadOnly));
+    }
+
+    [Fact]
     public void WhenTheApiRefuses_ThePageShowsOnlyTheReason()
     {
         _api.Refuse(Get, HttpStatusCode.Forbidden, new { detail = "Only a PM can." });
@@ -82,6 +140,13 @@ public sealed class AssignmentAnswersPageTests : BunitContext, IAsyncLifetime
         Assert.Contains("Only a PM can.", page.Find("[data-testid=error]").TextContent);
         Assert.Empty(page.FindComponents<RendererHost>());
     }
+
+    private static ProjectAssignmentAnswersDto Submitted(string answers = Answers, FormCorrectionDto? correction = null) => new(
+        new(5, "Export questions", false, null, null, new(11, "Bob"), Sent, AssignmentState.Submitted, new(Saved, Saved)),
+        Definition, answers, [], CanCorrect: true, correction);
+
+    private static IElement Button(IRenderedComponent<AssignmentAnswersPage> page, string label) =>
+        page.FindAll("button").Single(button => button.TextContent.Trim() == label);
 
     private IRenderedComponent<AssignmentAnswersPage> RenderPage(string query = "")
     {

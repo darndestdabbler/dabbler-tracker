@@ -25,9 +25,17 @@
         @if (_form.Response?.SubmittedAtUtc is { } submittedAt)
         {
             <MudAlert Severity="Severity.Success" role="status" data-testid="submitted">
-                You submitted this form on @Format(submittedAt). Your answers are stored
-                and can no longer be changed.
+                You submitted this form on @Format(submittedAt). Your answers are stored,
+                and you can no longer change them.
             </MudAlert>
+            @if (_form.LastCorrection is { } correction)
+            {
+                <MudAlert Severity="Severity.Info" Class="mt-2" data-testid="corrected">
+                    @correction.CorrectedByName corrected your answers on @Format(correction.CorrectedAtUtc).
+                    <div class="item-title">Reason: @correction.Reason</div>
+                    What you submitted is kept as well.
+                </MudAlert>
+            }
         }
         else
         {

@@ -39,6 +39,8 @@ public class TrackerDbContext(
 
     public DbSet<FormResponse> FormResponses => Set<FormResponse>();
 
+    public DbSet<FormCorrection> FormCorrections => Set<FormCorrection>();
+
     public DbSet<WorkItem> WorkItems => Set<WorkItem>();
 
     public DbSet<WorkItemRevision> WorkItemRevisions => Set<WorkItemRevision>();
@@ -164,10 +166,25 @@ public class TrackerDbContext(
             // replace a newer one, or a submitted response.
             response.Property(r => r.SavedAtUtc).IsConcurrencyToken();
             response.HasOne<FormAssignment>().WithMany().HasForeignKey(r => r.FormAssignmentId);
+            response.HasMany(r => r.Corrections).WithOne().HasForeignKey(c => c.FormResponseId);
             response.HasIndex(r => r.FormAssignmentId).IsUnique();
             response.HasIndex(r => r.OrganizationId);
             response.HasQueryFilter(r =>
                 SeesAllOrganizations || r.OrganizationId == ActiveOrganizationId);
+        });
+
+        // No history: a correction never changes.
+        modelBuilder.Entity<FormCorrection>(correction =>
+        {
+            correction.Property(c => c.Reason).HasMaxLength(FormCorrection.MaxReasonLength);
+            correction.Property(c => c.UserEmail).HasMaxLength(320);
+            correction.Property(c => c.Signature).HasMaxLength(100);
+            correction.Property(c => c.KeyId).HasMaxLength(20);
+            // Of two people who correct the same answers at once, one is refused.
+            correction.HasIndex(c => new { c.FormResponseId, c.Number }).IsUnique();
+            correction.HasIndex(c => c.OrganizationId);
+            correction.HasQueryFilter(c =>
+                SeesAllOrganizations || c.OrganizationId == ActiveOrganizationId);
         });
 
         modelBuilder.Entity<WorkItem>(item =>
@@ -262,6 +279,8 @@ public class TrackerDbContext(
             round.Property(r => r.Reason).HasMaxLength(RefinementRound.MaxReasonLength);
             // A round decided from a copy that was still open is refused.
             round.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            // So is one decided, or proposed, from answers that were corrected since.
+            round.Property(r => r.CorrectionCount).IsConcurrencyToken();
             // Drafting takes a while: a draft saved meanwhile is not overwritten.
             round.Property(r => r.DraftDefinitionJson).IsConcurrencyToken();
             round.Property(r => r.Proposal).HasConversion(

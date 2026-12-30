@@ -1,7 +1,8 @@
 @* One assignment as its person filled it in, for a PM of the project or a
-   SystemAdmin to read. The person's own page is AssignmentPage. *@
+   SystemAdmin to read, and to correct once it is submitted. The person's own page is AssignmentPage. *@
 @page "/projects/{ProjectId:int}/assignments/{AssignmentId:int}"
 @attribute [DabblerPageAuthorize("/projects")]
+@using System.Text.Json
 @inject TrackerApiClient Api
 @inject NavigationManager Navigation
 
@@ -35,6 +36,15 @@ else
         @assignment.Progress(). @(assignment.State == AssignmentState.NotOpened ? "The form below is blank." : "")
     </MudAlert>
 
+    @if (_form.LastCorrection is { } last)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-2" data-testid="corrected">
+            Corrected by @last.CorrectedByName on @AssignmentLabels.Format(last.CorrectedAtUtc). The form below has the
+            corrected answers.@(assignment.Item is null ? "" : " The item's timeline has those before.")
+            <div class="item-title">Reason: @last.Reason</div>
+        </MudAlert>
+    }
+
     @if (_form.Attachments.Count > 0)
     {
         <section aria-labelledby="files-heading" class="mb-2">
@@ -52,7 +62,39 @@ else
         </section>
     }
 
-    <RendererHost DefinitionJson="@_form.DefinitionJson" DraftJson="@_form.AnswersJson" ReadOnly="true" />
+    @if (_correcting)
+    {
+        <section aria-labelledby="correct-heading" class="mb-2">
+            <MudText Typo="Typo.h6" HtmlTag="h2" id="correct-heading">Correct answers</MudText>
+            <MudText Typo="Typo.body2">
+                Change the form below. What @assignment.Assignee.Name submitted is kept beside your correction, and they
+                are mailed that you corrected it and why.
+            </MudText>
+            @if (_refusal is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="my-2" role="alert" data-testid="not-stored">
+                    The correction was not stored. @_refusal
+                </MudAlert>
+            }
+            <MudTextField @bind-Value="_reason" Label="Reason for the correction" Required="true" Immediate="true"
+                          MaxLength="CorrectFormRequest.MaxReasonLength" InputId="correction-reason" Class="mb-2" />
+            <MudButton Size="Size.Small" OnClick="@(() => _correcting = false)">Cancel</MudButton>
+        </section>
+    }
+    else if (_form.CanCorrect)
+    {
+        <div class="mb-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="StartCorrecting">Correct answers</MudButton>
+        </div>
+    }
+
+    @* The renderer loads a form once, so another state of it is another renderer. *@
+    <RendererHost @key="(_correcting, _form.LastCorrection?.Number)"
+                  DefinitionJson="@_form.DefinitionJson"
+                  DraftJson="@_form.AnswersJson"
+                  ReadOnly="@(!_correcting)"
+                  SubmitOnlyAs="Store the correction"
+                  OnSubmitted="StoreAsync" />
 }
 
 @code {
@@ -63,12 +105,49 @@ else
     private ProjectAssignmentAnswersDto? _form;
     private string? _error;
 
-    protected override async Task OnInitializedAsync()
+    private bool _correcting;
+    private string _reason = "";
+    private string? _refusal;
+
+    private string AssignmentUrl => $"{ApiRoutes.Projects}/{ProjectId}/assignments/{AssignmentId}";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private void StartCorrecting() => (_correcting, _reason, _refusal) = (true, "", null);
+
+    /// <summary>On a refusal the form stays as it is filled in.</summary>
+    private async Task StoreAsync(string answersJson)
+    {
+        _refusal = null;
+        if (string.IsNullOrWhiteSpace(_reason))
+        {
+            _refusal = "Say why the answers are corrected.";
+            return;
+        }
+
+        try
+        {
+            using var answers = JsonDocument.Parse(answersJson);
+            await Api.SendAsync(
+                HttpMethod.Post,
+                AssignmentUrl + "/corrections",
+                new CorrectFormRequest(answers.RootElement, _reason, _form!.LastCorrection?.Number));
+        }
+        catch (TrackerApiException ex)
+        {
+            _refusal = ex.Message;
+            return;
+        }
+
+        await LoadAsync();
+        _correcting = false;
+    }
+
+    private async Task LoadAsync()
     {
         try
         {
-            _form = await Api.GetAsync<ProjectAssignmentAnswersDto>(
-                $"{ApiRoutes.Projects}/{ProjectId}/assignments/{AssignmentId}");
+            _form = await Api.GetAsync<ProjectAssignmentAnswersDto>(AssignmentUrl);
         }
         catch (TrackerApiException ex)
         {

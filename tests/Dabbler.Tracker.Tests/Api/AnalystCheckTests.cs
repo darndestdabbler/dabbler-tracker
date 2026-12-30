@@ -149,6 +149,20 @@ public sealed class AnalystCheckTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACorrectedCheck_IsWhatIsClosed()
+    {
+        var sent = await RequestAsync();
+        await AnswerAsync(sent, Wrong, LooksRight);
+
+        await OkAsync(_pm.PostAsJsonAsync(
+            $"{Project}/assignments/{sent.Assignment.Id}/corrections",
+            new CorrectFormRequest(await FormAsync(LooksRight, LooksRight), "They called", null)));
+
+        Assert.Empty((await CheckAsync()).Findings);
+        Assert.Equal(RefinementOutcome.Accepted, (await CloseAsync()).Outcome);
+    }
+
+    [Fact]
     public async Task AChangeRequest_OpensAClarifyRound_ForTheAnalyst()
     {
         await AnswerAsync(await RequestAsync(), Wrong, ChangeRequest);
@@ -237,10 +251,15 @@ public sealed class AnalystCheckTests : IAsyncLifetime
     private async Task<WorkItemDto> ItemAsync() => (await _pm.GetFromJsonAsync<WorkItemDto>(Item))!;
 
     /// <summary>Submits the analyst's form, with a result for each criterion and notes where they are required.</summary>
-    private async Task AnswerAsync(SentFormDto sent, params string[] results)
+    private async Task AnswerAsync(SentFormDto sent, params string[] results) =>
+        await OkAsync(_ba.PostAsJsonAsync(
+            $"api/form-assignments/{sent.Assignment.Id}/response/submit",
+            new SaveFormResponseRequest(await FormAsync(results), null)));
+
+    private async Task<JsonElement> FormAsync(params string[] results)
     {
         var criteria = (await ItemAsync()).CurrentRevision.AcceptanceCriteria;
-        var answers = JsonSerializer.SerializeToElement(new
+        return JsonSerializer.SerializeToElement(new
         {
             sections = criteria.Zip(results).Select((answered, index) => new
             {
@@ -254,8 +273,6 @@ public sealed class AnalystCheckTests : IAsyncLifetime
                     }
             })
         });
-        await OkAsync(_ba.PostAsJsonAsync(
-            $"api/form-assignments/{sent.Assignment.Id}/response/submit", new SaveFormResponseRequest(answers, null)));
 
         static object Field(string id, string value) => new { fieldId = id, value };
     }

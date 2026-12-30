@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.Projects;
+using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -85,6 +86,47 @@ public sealed class AssignmentPageTests : IDisposable
         await Assertions.Expect(rows).ToHaveCountAsync(1);
     }
 
+    [Fact]
+    public async Task ASubmittedForm_IsCorrected_AndTheItemsTimelineShowsIt()
+    {
+        var project = await CreateProjectAsync("Correction");
+        var assignmentId = await AskAboutANewItemAsync(project);
+        await using var app = await RunningApp.OpenAsync();
+        var page = await app.NewPageAsync();
+        await app.SignInAsync(page);
+        await RunningApp.GoToAsync(page, $"/assignments/{assignmentId}");
+        await page.FrameLocator("iframe").GetByLabel("Question 1").FillAsync("Every week");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Submit" }).ClickAsync();
+        await Assertions.Expect(page.GetByTestId("submitted")).ToBeVisibleAsync();
+
+        await RunningApp.GoToAsync(page, $"/projects/{project.Id}/assignments");
+        await page.GetByTestId("assignments").GetByRole(AriaRole.Link, new() { Name = "Questions" }).ClickAsync();
+        var answer = page.FrameLocator("iframe").GetByLabel("Question 1");
+        await Assertions.Expect(answer).ToBeDisabledAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Correct answers" }).ClickAsync();
+        await Assertions.Expect(answer).ToBeEnabledAsync();
+        await Assertions.Expect(answer).ToHaveValueAsync("Every week");
+        await answer.FillAsync("Every month");
+        await page.Locator("#correction-reason").FillAsync("They called");
+        var previous = await app.NewestMessageIdAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Store the correction" }).ClickAsync();
+
+        await Assertions.Expect(page.GetByTestId("corrected")).ToContainTextAsync("Reason: They called");
+        await Assertions.Expect(answer).ToHaveValueAsync("Every month");
+        await Assertions.Expect(answer).ToBeDisabledAsync();
+        Assert.Contains("They called", await app.ReadMailAsync(previous));
+
+        await page.GetByTestId("about").GetByRole(AriaRole.Link).ClickAsync();
+        var entry = page.GetByTestId("timeline").Locator("li", new() { HasText = "AnswersCorrected" });
+        await Assertions.Expect(entry).ToContainTextAsync("They called");
+        await Assertions.Expect(entry.Locator("del")).ToHaveTextAsync("Every week");
+        await Assertions.Expect(entry.Locator("ins")).ToHaveTextAsync("Every month");
+
+        // Only text is left on this page, and nothing in it marks it as ready for input.
+        await page.GotoAsync($"{RunningApp.BaseUrl}/assignments/{assignmentId}");
+        await Assertions.Expect(page.GetByTestId("corrected")).ToContainTextAsync("corrected your answers on");
+    }
+
     private static async Task AssertOnlyTheFormScrollsAsync(IPage page, float leastHeight)
     {
         Assert.Equal(WindowHeight, await page.EvaluateAsync<int>("() => document.scrollingElement.scrollHeight"));
@@ -114,10 +156,31 @@ public sealed class AssignmentPageTests : IDisposable
         return assignment.Id;
     }
 
+    /// <summary>Asks the admin three questions in a Clarify round of a new requirement. Returns the assignment's id.</summary>
+    private async Task<int> AskAboutANewItemAsync(ProjectDto project)
+    {
+        var items = $"api/projects/{project.Id}/items";
+        var item = await PostAsync<WorkItemDto>(items, new CreateWorkItemRequest(
+            WorkItemType.Requirement, null, "Export the list", "", "As a CSV file.", []));
+        var url = $"{items}/{item.Number}";
+        await OkAsync(_api.PostAsJsonAsync(
+            url + "/transition", new TransitionWorkItemRequest(item.RowVersion, WorkItemStage.Clarify, null, null)));
+        await OkAsync(_api.PostAsJsonAsync(url + "/rounds", new RequestClarificationRequest([1])));
+        await OkAsync(_api.PutAsJsonAsync(url + "/rounds/1/draft", new SubmitFormDraftRequest(FormOf(3))));
+        var sent = await PostAsync<List<SentFormDto>>(url + "/rounds/1/send", new SendRoundRequest(FormOf(3)));
+        return Assert.Single(sent).Assignment.Id;
+    }
+
+    private static async Task<HttpResponseMessage> OkAsync(Task<HttpResponseMessage> sending)
+    {
+        var response = await sending;
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return response;
+    }
+
     private async Task<T> PostAsync<T>(string url, object body)
     {
-        var response = await _api.PostAsJsonAsync(url, body);
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var response = await OkAsync(_api.PostAsJsonAsync(url, body));
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 

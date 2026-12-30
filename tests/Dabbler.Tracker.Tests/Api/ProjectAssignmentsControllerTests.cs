@@ -2,13 +2,16 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Dabbler.Tracker.Domain.Forms;
+using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using FormPurpose = Dabbler.Tracker.Domain.Forms.FormPurpose;
+using RefinementOutcome = Dabbler.Tracker.Domain.WorkItems.RefinementOutcome;
 using WorkItemStage = Dabbler.Tracker.Shared.WorkItems.WorkItemStage;
 using WorkItemType = Dabbler.Tracker.Shared.WorkItems.WorkItemType;
 
@@ -71,12 +74,7 @@ public sealed class ProjectAssignmentsControllerTests : IDisposable
     public async Task List_NamesTheItemAndTheRound_AndWhetherItAsksForATest(
         RefinementKind kind, FormPurpose purpose, bool isTest)
     {
-        var items = $"api/projects/{_api.ProjectA.Id}/items";
-        var created = await _pm.PostAsJsonAsync(items, new CreateWorkItemRequest(
-            WorkItemType.Requirement, null, "Export", "", "As a file", []));
-        var item = (await created.Content.ReadFromJsonAsync<WorkItemDto>())!;
-        (await _pm.PostAsJsonAsync($"{items}/1/transition", new TransitionWorkItemRequest(
-            item.RowVersion, WorkItemStage.Clarify, null, null))).EnsureSuccessStatusCode();
+        await CreateItemInClarifyAsync();
         _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
         SendInSecondRound(kind, purpose);
 
@@ -195,6 +193,140 @@ public sealed class ProjectAssignmentsControllerTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Correct_StoresASecondSignedRecord_AndKeepsThePersonsOwnAnswers()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await StoreAsync(_developer, assignment, "submit");
+        var own = await GetAsync(assignment);
+        Assert.True(own.CanCorrect);
+        Assert.Null(own.LastCorrection);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await CorrectAsync(_pm, assignment, """{"a":2}""")).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NoContent, (await CorrectAsync(_pm, assignment, """{"a":3}""", "Again", 1)).StatusCode);
+
+        var corrected = await GetAsync(assignment);
+        Assert.Equal("""{"a":3}""", corrected.AnswersJson);
+        Assert.Equal(
+            (2, "pm", "Again"),
+            (corrected.LastCorrection!.Number, corrected.LastCorrection.CorrectedByName, corrected.LastCorrection.Reason));
+        Assert.Equal(own.Assignment, corrected.Assignment);
+        var seenByThePerson = (await _developer.GetFromJsonAsync<AssignedFormDto>($"api/form-assignments/{assignment.Id}"))!;
+        Assert.Equal(corrected.LastCorrection, seenByThePerson.LastCorrection);
+        Assert.Equal("""{"a":3}""", seenByThePerson.AnswersJson);
+
+        var stored = Response(assignment);
+        Assert.Equal("""{"a":1}""", stored.DataJson);
+        Assert.Equal(
+            [(1, """{"a":2}""", "They called", "pm@example.test"), (2, """{"a":3}""", "Again", "pm@example.test")],
+            stored.Corrections.Select(c => (c.Number, c.DataJson, c.Reason, c.UserEmail)));
+        var signatures = _api.Services.GetRequiredService<ISignatureService>();
+        Assert.True(stored.Verify(signatures));
+        Assert.All(stored.Corrections, correction => Assert.True(correction.Verify(stored, signatures)));
+    }
+
+    [Fact]
+    public async Task Correct_FromAnswersThatWereCorrectedSince_Is409()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await StoreAsync(_developer, assignment, "submit");
+        await CorrectAsync(_pm, assignment, """{"a":2}""");
+
+        await AssertConflictAsync(
+            "This form was corrected, or its round decided, since you opened it. Reload the page to continue from there.",
+            await CorrectAsync(_pm, assignment, """{"a":3}"""));
+
+        Assert.Single(Response(assignment).Corrections);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("save-draft")]
+    public async Task Correct_AFormThatIsNotSubmitted_Is409(string? action)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        if (action is not null)
+        {
+            await StoreAsync(_developer, assignment, action);
+        }
+
+        Assert.False((await GetAsync(assignment)).CanCorrect);
+        await AssertConflictAsync(
+            "Only a submitted form can be corrected.", await CorrectAsync(_pm, assignment, """{"a":2}"""));
+    }
+
+    [Theory]
+    [InlineData(RefinementKind.Clarify, FormPurpose.Clarify)]
+    [InlineData(RefinementKind.Verify, FormPurpose.Verify)]
+    [InlineData(RefinementKind.Check, FormPurpose.Verify)]
+    public async Task Correct_OnceTheRoundIsDecided_Is409(RefinementKind kind, FormPurpose purpose)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await StoreAsync(_developer, assignment, "submit");
+        await CreateItemInClarifyAsync();
+        SendInSecondRound(kind, purpose);
+        Assert.Equal(HttpStatusCode.NoContent, (await CorrectAsync(_pm, assignment, """{"a":2}""")).StatusCode);
+        _api.Business(db => db.RefinementRounds.IgnoreQueryFilters().ExecuteUpdate(
+            set => set.SetProperty(r => r.Outcome, RefinementOutcome.Accepted)));
+
+        Assert.False((await GetAsync(assignment)).CanCorrect);
+        await AssertConflictAsync(
+            "This round was already decided.", await CorrectAsync(_pm, assignment, """{"a":3}""", last: 1));
+
+        Assert.Single(Response(assignment).Corrections);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public async Task Correct_WithoutAReason_Is400(string? reason)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await StoreAsync(_developer, assignment, "submit");
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest, (await CorrectAsync(_pm, assignment, """{"a":2}""", reason!)).StatusCode);
+
+        Assert.Empty(Response(assignment).Corrections);
+    }
+
+    [Fact]
+    public async Task Correct_IsForAPmOrASystemAdmin_NotForThePersonThemselves()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await StoreAsync(_developer, assignment, "submit");
+        using var admin = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        using var pmInB = _api.CreateClientFor(TrackerApiFactory.PmInB);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await CorrectAsync(_developer, assignment, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(admin, assignment, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(pmInB, assignment, "{}")).StatusCode);
+        Assert.Empty(Response(assignment).Corrections);
+
+        _api.MakeSystemAdmin(TrackerApiFactory.NotOnTheProject);
+        Assert.Equal(HttpStatusCode.NoContent, (await CorrectAsync(admin, assignment, "{}")).StatusCode);
+        Assert.Equal("other", (await GetAsync(assignment)).LastCorrection!.CorrectedByName);
+        var inB = _api.AssignForm(_api.ProjectB, TrackerApiFactory.PmInB);
+        Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(_pm, inB, "{}")).StatusCode);
+    }
+
+    private Task<HttpResponseMessage> CorrectAsync(
+        HttpClient client, FormAssignment assignment, string json, string reason = "They called", int? last = null) =>
+        client.PostAsJsonAsync(
+            $"{Assignments}/{assignment.Id}/corrections",
+            new CorrectFormRequest(JsonElement.Parse(json), reason, last));
+
+    private FormResponse Response(FormAssignment assignment) => _api.Business(db => db.FormResponses
+        .IgnoreQueryFilters().Include(r => r.Corrections).Single(r => r.FormAssignmentId == assignment.Id));
+
+    private static async Task AssertConflictAsync(string reason, HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(reason, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+    }
+
     private async Task<ProjectAssignmentsDto> ListAsync(HttpClient client, string query = "") =>
         (await client.GetFromJsonAsync<ProjectAssignmentsDto>(Assignments + query))!;
 
@@ -209,6 +341,16 @@ public sealed class ProjectAssignmentsControllerTests : IDisposable
             new SaveFormResponseRequest(answers.RootElement, LastSavedAtUtc: null));
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<FormResponseDto>())!;
+    }
+
+    private async Task CreateItemInClarifyAsync()
+    {
+        var items = $"api/projects/{_api.ProjectA.Id}/items";
+        var created = await _pm.PostAsJsonAsync(items, new CreateWorkItemRequest(
+            WorkItemType.Requirement, null, "Export", "", "As a file", []));
+        var item = (await created.Content.ReadFromJsonAsync<WorkItemDto>())!;
+        (await _pm.PostAsJsonAsync($"{items}/1/transition", new TransitionWorkItemRequest(
+            item.RowVersion, WorkItemStage.Clarify, null, null))).EnsureSuccessStatusCode();
     }
 
     /// <summary>

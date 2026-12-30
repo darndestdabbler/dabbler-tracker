@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Dabbler.Tracker.Shared.Forms;
 using Dabbler.Tracker.Shared.WorkItems;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Dabbler.Tracker.Tests.Api;
@@ -56,6 +59,58 @@ public sealed class ItemTimelineTests : IDisposable
             (WorkItemStage.Backlog, WorkItemStage.Clarify, "Asked for often"),
             (timeline[3].FromStage, timeline[3].ToStage, timeline[3].Reason));
         Assert.All(timeline.Skip(4), reply => Assert.Equal(question, reply.Comment!.ReplyToCommentId));
+    }
+
+    [Fact]
+    public async Task List_HasEachCorrectionOfAFormAboutTheItem_WithTheAnswersBeforeIt()
+    {
+        const string definition = """
+            { "formTitle": "Export", "sections": [ { "sectionId": "s", "sectionType": "standard", "fields": [
+              { "fieldId": "q1", "fieldLabel": "Which format?", "fieldType": "text" },
+              { "fieldId": "q2", "fieldLabel": "How often?", "fieldType": "text" } ] } ] }
+            """;
+        var item = await CreateItemAsync();
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer, definitionJson: definition);
+        _api.Business(db => db.FormAssignments.IgnoreQueryFilters().ExecuteUpdate(
+            set => set.SetProperty(a => a.WorkItemId, db.WorkItems.IgnoreQueryFilters().Single().Id)));
+        (await _developer.PostAsJsonAsync(
+            $"api/form-assignments/{assignment.Id}/response/submit",
+            new SaveFormResponseRequest(Answers("CSV", "Daily"), null))).EnsureSuccessStatusCode();
+        await CorrectAsync("JSON", "They called", null);
+        await CorrectAsync("XML", "They called again", 1);
+
+        // Every member sees it, as the rest of the timeline.
+        var corrections = (await ListAsync(_developer, item)).Where(e => e.Correction is not null).ToList();
+
+        Assert.Equal(
+            [
+                (TimelineEntryKind.AnswersCorrected, "pm", "They called"),
+                (TimelineEntryKind.AnswersCorrected, "pm", "They called again")
+            ],
+            corrections.Select(e => (e.Kind, e.UserName, e.Reason)));
+        Assert.All(corrections, e => Assert.Equal(
+            ("Feedback", "developer"), (e.Correction!.FormName, e.Correction.PersonName)));
+        Assert.Equal(
+            [new("Which format?", null, "CSV", "JSON"), new("How often?", null, "Daily", "Daily")],
+            corrections[0].Correction!.Answers);
+        Assert.Equal(new("Which format?", null, "JSON", "XML"), corrections[1].Correction!.Answers[0]);
+        Assert.DoesNotContain(await ListAsync(_pm, await CreateItemAsync()), e => e.Correction is not null);
+
+        async Task CorrectAsync(string format, string reason, int? last) => (await _pm.PostAsJsonAsync(
+            $"api/projects/{_api.ProjectA.Id}/assignments/{assignment.Id}/corrections",
+            new CorrectFormRequest(Answers(format, "Daily"), reason, last))).EnsureSuccessStatusCode();
+
+        static JsonElement Answers(string format, string frequency) => JsonSerializer.SerializeToElement(new
+        {
+            sections = new[]
+            {
+                new
+                {
+                    sectionId = "s",
+                    fields = new[] { new { fieldId = "q1", value = format }, new { fieldId = "q2", value = frequency } }
+                }
+            }
+        });
     }
 
     [Fact]

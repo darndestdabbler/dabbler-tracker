@@ -64,6 +64,12 @@ public class RefinementRound
     /// <summary>What was last proposed from the answers; null until there is something.</summary>
     public RevisionProposal? Proposal { get; private set; }
 
+    /// <summary>
+    /// How often answers of the round were corrected. What is proposed or
+    /// decided from a copy with an earlier count is refused.
+    /// </summary>
+    public int CorrectionCount { get; private set; }
+
     /// <summary>The item's revision that the approved proposal became; null until one is approved.</summary>
     public int? ProposedRevisionId { get; private set; }
 
@@ -295,6 +301,23 @@ public class RefinementRound
         Outcome is not null ? AlreadyDecided
         : item.Stage != WorkItemStage.Clarify ? "A round is decided only while the item is in Clarify."
         : null;
+
+    /// <summary>
+    /// Takes note that one of the round's answers was corrected, which drops
+    /// what was proposed from the answers before. Returns why the answers cannot
+    /// be corrected any more, or null when it did.
+    /// </summary>
+    public string? CorrectAnswers()
+    {
+        if (Outcome is not null)
+        {
+            return AlreadyDecided;
+        }
+
+        Proposal = null;
+        CorrectionCount++;
+        return null;
+    }
 
     /// <summary>
     /// Keeps the proposal, in place of an earlier one. Returns why not, or null

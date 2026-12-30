@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace Dabbler.Tracker.Shared.WorkItems;
 
 /// <summary>
-/// What an entry of an item's timeline is. The first three are comments; the
+/// What an entry of an item's timeline is. The first three are comments, and
+/// AnswersCorrected is a correction of a submitted form about the item; the
 /// others are what happened to the item, which Domain's WorkItemEventKind
 /// has by the same names.
 /// </summary>
@@ -13,6 +14,7 @@ public enum TimelineEntryKind
     Comment,
     Question,
     Answer,
+    AnswersCorrected,
     Created,
     Transitioned,
     Blocked,

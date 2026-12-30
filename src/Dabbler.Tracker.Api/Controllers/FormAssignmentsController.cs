@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Domain.Forms;
@@ -14,7 +15,10 @@ namespace Dabbler.Tracker.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/forms/{formId:int}/versions/{versionNumber:int}/assignments")]
 public class FormAssignmentsController(
-    TrackerDbContext db, FormLinkService links, WalkthroughMedia media) : ControllerBase
+    TrackerDbContext db,
+    DabblerSecurityDbContext security,
+    FormLinkService links,
+    WalkthroughMedia media) : ControllerBase
 {
     /// <summary>
     /// Asks one member of the project to fill the version in, and mails them
@@ -95,7 +99,7 @@ public class FormAssignmentsController(
     /// The caller's own assignment, while they are on its project, with the
     /// form it asks for, stamped with what it was issued for and with links to
     /// the files its walkthroughs show, and what they have saved or submitted,
-    /// with its files.
+    /// with its files and with what was corrected since.
     /// </summary>
     [HttpGet("/" + ApiRoutes.FormAssignments + "/{assignmentId:int}")]
     public async Task<ActionResult<AssignedFormDto>> Get(int assignmentId, CancellationToken ct)
@@ -125,7 +129,8 @@ public class FormAssignmentsController(
                     db.Attachments.Where(a => response != null && a.FormResponseId == response.Id)
                         .OrderBy(a => a.Id)
                         .Select(a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.ByteSize, a.Sha256))
-                        .ToList())
+                        .ToList(),
+                    null)
             }).SingleOrDefaultAsync(ct);
         if (assigned is null)
         {
@@ -139,6 +144,12 @@ public class FormAssignmentsController(
             assigned.VersionNumber,
             User.FindFirstValue(ClaimTypes.Email)!);
         var definition = await media.LinkAsync(assigned.ProjectId, assigned.Form.DefinitionJson, ct);
-        return assigned.Form with { DefinitionJson = stamp.ApplyTo(definition) };
+        var corrected = await db.FindLastCorrectionAsync(security, assignmentId, ct);
+        return assigned.Form with
+        {
+            DefinitionJson = stamp.ApplyTo(definition),
+            AnswersJson = corrected?.AnswersJson ?? assigned.Form.AnswersJson,
+            LastCorrection = corrected?.Correction
+        };
     }
 }

@@ -130,7 +130,7 @@ A PM who is ill or has left still counts as the project's PM, so its developers 
 2. They are now a PM like any other, and keep any other roles they had there. On the project's page they can make someone else PM, and take the absent one off the project.
 3. When that is done, they can leave the project again.
 
-Until they step in, a SystemAdmin has no more rights on a project than anyone else, except that they can read its [assignments](#who-was-asked-and-who-answered).
+Until they step in, a SystemAdmin has no more rights on a project than anyone else, except that they can read its [assignments](#who-was-asked-and-who-answered) and correct the submitted ones.
 
 **Have two people who are SystemAdmin**, so that this does not hang on one person either. Only the seeded admin is one at first. No page of Tracker gives the role yet: it is a row in Dabbler.Security's `AppUserRoles` table, for the person's `UserId` and the `RoleId` of `SystemAdmin`, without an `OrganizationMembershipId`. The person also has to be in the organization whose projects they step in on.
 
@@ -138,13 +138,25 @@ Until they step in, a SystemAdmin has no more rights on a project than anyone el
 
 **Assignments** on the project's page (`/projects/{projectId}/assignments`) lists every form that someone was asked to fill in on the project, last sent first: whether it asks for answers or for a test, its item and round, the person, when it was sent, and whether it is not opened, a draft or submitted, and since when. Narrow it to one person, to one state, or to both. "Not opened" means that no answers were saved: Tracker does not record that someone only looked at a form, and a draft that was deleted for its age shows as not opened again.
 
-Choose a form to see it as its person filled it in, with the files they attached. Nothing in it can be changed. Drafts can be read too, before the person has submitted them.
+Choose a form to see it as its person filled it in, with the files they attached. Nothing in it can be changed there, except by [a correction](#correcting-a-submitted-form). Drafts can be read too, before the person has submitted them.
 
 A PM of the project sees this, and a SystemAdmin does for every project of their active organization, without stepping in: from the project's page, or from the **Projects** page for a project that they are not on. Everyone else opens only the forms that they were asked to fill in themselves.
 
+### Correcting a submitted form
+
+When someone calls to say that they meant to answer differently, a PM of the project or a SystemAdmin opens their form from **Assignments** and chooses **Correct answers**. The form opens filled in as it was. Change it, give the reason, and choose **Store the correction**.
+
+- **What was submitted stays.** The person's own answers are kept as they signed them. The correction is a record beside them, with its reason, signed by whoever made it, and so is each one after it.
+- **From then on Tracker goes by the last correction**, wherever it reads an answer: for a proposed revision, a sign-off, an analyst's check, the draft of a next round and a spec pack. A revision that was proposed from the answers before is dropped, so have it proposed again.
+- **Everyone can see it.** The item's timeline shows the correction with its author, its reason, what changed and the answers before it. The person is mailed who corrected their answers and why, and their own page of the form says so too.
+- **It keeps the form's rules**, as submitting does. In a testing form, a criterion that is corrected to Fail or Change request needs notes and the name of an image that the person attached. A correction cannot add an image, so when there is none, have the build tested again.
+- **It is too late once the round is decided**, or the testing round signed off. A draft is not corrected either: its person can still change it.
+
+On the Api it is `POST api/projects/{projectId}/assignments/{assignmentId}/corrections` with `{"data": <the whole filled-in form>, "reason": "They called", "lastCorrectionNumber": null}`. `lastCorrectionNumber` is that of the correction that the data was made from, as `GET` on the assignment gives it, or null for the first: a correction made from older answers is refused.
+
 ## Business database migrations
 
-Tracker's own tables (projects, members, API tokens, forms, form links, form responses, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
+Tracker's own tables (projects, members, API tokens, forms, form links, form responses with their corrections, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:
 
 ```bash
 # Once per clone: install the pinned dotnet-ef
@@ -190,7 +202,7 @@ The drafting actions are on the Api, at `api/projects/{projectId}/items/{number}
 
 ### Proposed revisions and approval
 
-Once someone has answered a round, a PM or BA opens it from the item page. Claude works out what the submitted answers change in the specification and the acceptance criteria, and the page shows each change with the answers behind it, and the step of the walkthrough that a question was about. The person approves the proposal, edits it first, or records that no change is needed. Only that decision changes the item: it approves the revision and closes the round. When the item was edited while people were answering, the answers are kept and the revision is proposed again, on the newer one.
+Once someone has answered a round, a PM or BA opens it from the item page. Claude works out what the submitted answers change in the specification and the acceptance criteria, and the page shows each change with the answers behind it, and the step of the walkthrough that a question was about. The person approves the proposal, edits it first, or records that no change is needed. Only that decision changes the item: it approves the revision and closes the round. When the item was edited while people were answering, the answers are kept and the revision is proposed again, on the newer one. When an answer is [corrected](#correcting-a-submitted-form) after the revision was proposed, it is proposed again too.
 
 An item goes from Clarify to Develop only when every form of its undecided rounds is submitted, and its current revision is approved and has at least one acceptance criterion. An edit after the approval needs a new approval.
 
@@ -365,7 +377,7 @@ Once everyone who was asked has answered, a PM or BA signs the round off with `P
 | A Fail, with `"LinkedIssues"` | makes an issue of each failed criterion, linked to the item, and accepts the round |
 | A Change request | sends the item to Clarify, and opens a round there for the people who asked for the change; failures go back with it, or to their issues |
 
-Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others.
+Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others. An answer that was not meant can be [corrected](#correcting-a-submitted-form) until the round is signed off.
 
 ## Importing what an application already does
 
@@ -441,8 +453,9 @@ The Api mails people what they need to act on, through the SMTP server of `Dabbl
 | A dabbler session raised a clarification request | the project's PMs and BAs, or its BAs and developers when it has no PM, with the question and a link to the draft form |
 | Someone was asked to fill in a form | that person, with their own link to it |
 | A sign-off, or the closing of an analyst's check, sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who did that, with what was found |
+| Someone's submitted answers [were corrected](#correcting-a-submitted-form) | that person, with who corrected them, why, and a link to the form |
 
-Only people who are still active and on the project are mailed. A mail that cannot be sent is logged, and undoes nothing. A form link can be mailed again; the other two are not repeated, but the item page shows the same.
+Only people who are still active are mailed, and only those on the project, except about a correction. A mail that cannot be sent is logged, and undoes nothing. A form link can be mailed again; the others are not repeated, but the item page shows the same.
 
 ## Deleting a person's data
 
@@ -450,7 +463,7 @@ Only people who are still active and on the project are mailed. A mail that cann
 
 - **Overwritten:** their name and address in Dabbler.Security, in the tables' history too. They can no longer sign in, and everything they wrote stays, by "Deleted user".
 - **Deleted:** their roles, sign-in codes, external logins and MFA, their form links, and the drafts they never submitted, with the files.
-- **Kept:** submitted forms, with the address they were signed with, because a change would make the signature invalid; and their project memberships. If they were a project's only PM, give someone else the role first, or have a SystemAdmin [step in](#when-a-pm-is-away-or-has-left).
+- **Kept:** submitted forms, with the address they were signed with, because a change would make the signature invalid; the corrections they made, for the same reason; and their project memberships. If they were a project's only PM, give someone else the role first, or have a SystemAdmin [step in](#when-a-pm-is-away-or-has-left).
 
 The Api's database user needs the `ALTER` permission on the Dabbler.Security tables for this, because SQL Server deletes from a history table only while its table keeps no history.
 
@@ -575,7 +588,7 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 
 `MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
 
-`AssignmentPageTests` opens a long form in a window of 1280 by 720 and checks that only the form scrolls. It uses the Api in the same way, and leaves a project named "Long form" and the time behind on each run.
+`AssignmentPageTests` opens a long form in a window of 1280 by 720 and checks that only the form scrolls. It uses the Api in the same way, and leaves projects named "Long form", "Queue" and "Correction" and the time behind on each run.
 
 `WalkthroughScriptTests` runs the walk-through's scripts, `scripts/start-walkthrough.ps1` and the kit in `samples/csv-walkthrough/`, against the same Api, with stand-ins for `dabbler`, and for `podman` and `dotnet` where they would start the stack. It needs no browser, but `pwsh` and `git`, and leaves two projects behind on each run. `scripts/check-walkthrough-patches.ps1` checks the kit's patches without the stack: it applies them to a copy of the sample, and runs the sample's tests after each.
 

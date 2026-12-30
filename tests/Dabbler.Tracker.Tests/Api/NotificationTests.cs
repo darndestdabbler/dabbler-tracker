@@ -156,6 +156,30 @@ public sealed class NotificationTests : IAsyncLifetime
         Assert.True(_api.Business(db => db.FormAssignments.IgnoreQueryFilters().Any(a => a.Id == assignment.Id)));
     }
 
+    [Fact]
+    public async Task ACorrection_IsMailedToThePersonWhoAnswered_WithItsAuthorAndItsReason()
+    {
+        var assignmentId = await SubmitAndCorrectAsync();
+
+        var mail = Assert.Single(_api.Notifications.Sent);
+        Assert.Equal((Developer, "Your answers were corrected"), (mail.Email, mail.Subject));
+        Assert.Contains("pm corrected", mail.Html);
+        Assert.Contains("<strong>Feedback</strong>", mail.Html);
+        Assert.Contains("They called &amp; said &lt;b&gt;no&lt;/b&gt;", mail.Html);
+        Assert.Contains($"href=\"http://localhost:5010/assignments/{assignmentId}\"", mail.Html);
+    }
+
+    [Fact]
+    public async Task ACorrection_Stands_WhenItsMailFails()
+    {
+        _api.Notifications.Failing.Add(Developer);
+
+        await SubmitAndCorrectAsync();
+
+        Assert.Empty(_api.Notifications.Sent);
+        Assert.Equal(1, _api.Business(db => db.FormCorrections.IgnoreQueryFilters().Count()));
+    }
+
     [Theory]
     [InlineData(Fail, "Develop", "Failed: Exports every row (It stops)")]
     [InlineData(ChangeRequest, "Clarify", "Change request: Exports every row (It stops)")]
@@ -233,6 +257,19 @@ public sealed class NotificationTests : IAsyncLifetime
         var response = await OkAsync(_pm.PostAsJsonAsync(
             $"{Project}/forms/{formId}/versions/1/assignments", new AssignFormRequest(TrackerApiFactory.Developer)));
         return (await response.Content.ReadFromJsonAsync<FormAssignmentDto>())!;
+    }
+
+    /// <summary>The developer submits a form, and the PM corrects it. Returns the assignment's id.</summary>
+    private async Task<int> SubmitAndCorrectAsync()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await OkAsync(_developer.PostAsJsonAsync(
+            $"{ApiRoutes.FormAssignments}/{assignment.Id}/response/submit",
+            new SaveFormResponseRequest(JsonElement.Parse("{}"), null)));
+        await OkAsync(_pm.PostAsJsonAsync(
+            $"{Project}/assignments/{assignment.Id}/corrections",
+            new CorrectFormRequest(JsonElement.Parse("""{"a":1}"""), "They called & said <b>no</b>", null)));
+        return assignment.Id;
     }
 
     /// <summary>Brings the item to Verify, where the developer answers its one testing round with this result.</summary>

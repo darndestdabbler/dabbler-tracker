@@ -126,6 +126,26 @@ html, body {
     overflow-wrap: anywhere;
 }
 
+/* A correction in the timeline: each question with its answers */
+.corrected {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+    .corrected dt {
+        font-weight: 500;
+    }
+
+    .corrected dd {
+        margin: 4px 0 8px;
+        white-space: pre-wrap;
+    }
+
+    /* The lines between its two texts are not part of them. */
+    .corrected dd.diff-change {
+        white-space: normal;
+    }
+
 /* The question that a reply is being written to */
 .reply-to {
     border-left: 4px solid var(--mud-palette-warning);
