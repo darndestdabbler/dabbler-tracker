@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 033 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 033 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T07:03:42.708Z by dabbler-ai-router 3.47.0 at aa5e4ef4dd2330af94697234ac79450a2ab88661.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T22:20:35.568-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 33: Mid-session clarification and notifications</h3>
+<ol><li>Register.</li><li>Add the action a dabbler session uses to raise a clarification request: it flags the item Blocked and drafts a Clarify form for a PM or BA to review. Tests in <code>ClarificationRequestTests.cs</code>.</li><li>Add email notifications for a clarification request, a new assignment and a failed sign-off. Tests in <code>NotificationTests.cs</code>.</li></ol>
+<p>Not planned until the person settles it: CI, because the CI service is not said; a session is inserted once it is named. Archiving form-portal (Q5) happens in that repository, after session 19 has ported the last of its code.</p>
+<h2>Work Plan</h2>
+<p>Let a dabbler session raise a requirement question it cannot settle, and mail people what they need to act on. A new action under api/dabbler, for a requirement or an issue of the token's project that is in Develop, takes the question and the correlation id of the spec pack. It flags the item Blocked with the question as the reason, opens a Clarify round on the revision being developed, and has the form drafted as for any other round. The item stays in Develop, so the board shows where it is stuck: a PM or BA reviews the draft, and moves the item to Clarify to send it, or unblocks it when the question needs no round. The person who reported the item is the one to ask, or the project's PMs and BAs when that person has left the project. A draft that fails does not undo the request, because the PM or BA can draft it again on the page. Notifications go by email through the SMTP server that form links use: a clarification request to the project's PMs and BAs, a form assignment to the person who is asked, and a sign-off that sends an item back to the project's PMs, BAs and developers, except the person who signed off. A mail that fails is logged and undoes nothing. No table changes.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/b380d06962c4ac215803908a38cb0af3889fbf77"><code>b380d06962c4ac215803908a38cb0af3889fbf77</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Round from develop</td><td><p>In Domain, let a RefinementRound be opened from Develop by a question: it blocks the item with the question as the reason and bases the round on the revision to develop. It is refused for a task, outside Develop, and when the item is blocked already, and then changes nothing.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundTests</code></td><td>yes</td></tr>
+<tr><td>Round drafter</td><td><p>Move what DraftingController does to have a round's form drafted, which is gathering what the drafter needs and calling it, into a RoundDrafter service that a second controller can use. Behaviour stays as it is, and DraftingControllerTests prove it.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DraftingControllerTests</code></td><td>yes</td></tr>
+<tr><td>Clarification request</td><td><p>Add the action with which a dabbler session raises a clarification request on an item of its token's project. It refuses an outdated revision with 409, saves the blocked item and the round, then has the form drafted and answers with the round's number and whether there is a draft. Describe it in the README.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests</code></td><td>yes</td></tr>
+<tr><td>Review link</td><td><p>On the item page, show a PM or BA the link to review an unsent round's form in every stage, not only in Clarify, because a session's request leaves the item in Develop.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+<tr><td>Notifications</td><td><p>Mail notifications: a clarification request to the project's PMs and BAs with a link to the draft, a new form assignment to the person who is asked with their form link, and a sign-off that sends an item back to the project's PMs, BAs and developers but for the person who signed off. Take the SMTP sending out of FormLinkMailer so that both kinds of mail share it. A mail that fails is logged and undoes nothing. Describe the notifications in the README.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Tests.Api</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[03:20:35]</span> <span class="muted">run-started</span> session=033 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[03:20:35]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[03:22:27]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[03:22:27]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[03:22:28]</span> <span class="muted">plan-accepted</span> steps=[&quot;round-from-develop&quot;,&quot;round-drafter&quot;,&quot;clarification-request&quot;,&quot;review-link&quot;,&quot;notifications&quot;]</div>
+<div class="line"><span class="at">[03:22:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[03:22:30]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=round-from-develop</div>
+<div class="line"><span class="at">[03:23:18]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:23:18]</span> <span class="muted">answer-taken</span> seq=2 step=round-from-develop status=done notes=A question raised in Develop blocks the item and opens a Clarify round on the revision to develop</div>
+<div class="line"><span class="at">[03:23:21]</span> <span class="muted">check-started</span> step=round-from-develop argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;]</div>
+<div class="line"><span class="at">[03:23:29]</span> <span class="muted">check-ended</span> step=round-from-develop argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[03:23:30]</span> <span class="muted">report-accepted</span> seq=2 step=round-from-develop files=[] notes=A question raised in Develop blocks the item and opens a Clarify round on the revision to develop</div>
+<div class="line"><span class="at">[03:23:30]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=round-drafter</div>
+<div class="line"><span class="at">[03:24:07]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:24:07]</span> <span class="muted">answer-taken</span> seq=3 step=round-drafter status=done notes=Drafting a round's form moved to RoundDrafter; behaviour unchanged</div>
+<div class="line"><span class="at">[03:24:10]</span> <span class="muted">check-started</span> step=round-drafter argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;]</div>
+<div class="line"><span class="at">[03:24:20]</span> <span class="muted">check-ended</span> step=round-drafter argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[03:24:21]</span> <span class="muted">report-accepted</span> seq=3 step=round-drafter files=[] notes=Drafting a round's form moved to RoundDrafter; behaviour unchanged</div>
+<div class="line"><span class="at">[03:24:21]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=clarification-request</div>
+<div class="line"><span class="at">[03:28:12]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:28:12]</span> <span class="muted">answer-taken</span> seq=4 step=clarification-request status=done notes=Dabbler raises a question with POST clarification-requests: the item is blocked and a round is drafted for a PM or BA to review</div>
+<div class="line"><span class="at">[03:28:14]</span> <span class="muted">check-started</span> step=clarification-request argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests&quot;]</div>
+<div class="line"><span class="at">[03:28:25]</span> <span class="muted">check-ended</span> step=clarification-request argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[03:28:25]</span> <span class="muted">report-accepted</span> seq=4 step=clarification-request files=[] notes=Dabbler raises a question with POST clarification-requests: the item is blocked and a round is drafted for a PM or BA to review</div>
+<div class="line"><span class="at">[03:28:25]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=review-link</div>
+<div class="line"><span class="at">[03:28:55]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:28:55]</span> <span class="muted">answer-taken</span> seq=5 step=review-link status=done notes=The item page links a PM or BA to an unsent round's form in every stage</div>
+<div class="line"><span class="at">[03:28:56]</span> <span class="muted">check-started</span> step=review-link argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[03:29:02]</span> <span class="muted">check-ended</span> step=review-link argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[03:29:03]</span> <span class="muted">report-accepted</span> seq=5 step=review-link files=[] notes=The item page links a PM or BA to an unsent round's form in every stage</div>
+<div class="line"><span class="at">[03:29:03]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=notifications</div>
+<div class="line"><span class="at">[03:32:32]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:32:32]</span> <span class="muted">answer-taken</span> seq=6 step=notifications status=done notes=Mails a clarification request, a new form assignment and a sign-off that sends an item back; a failed mail is logged and undoes nothing</div>
+<div class="line"><span class="at">[03:32:33]</span> <span class="muted">check-started</span> step=notifications argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Tests.Api&quot;]</div>
+<div class="line"><span class="at">[03:32:57]</span> <span class="muted">check-ended</span> step=notifications argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Tests.Api&quot;] outcome=<span class="good">passed</span> seconds=24</div>
+<div class="line"><span class="at">[03:32:58]</span> <span class="muted">report-accepted</span> seq=6 step=notifications files=[] notes=Mails a clarification request, a new form assignment and a sign-off that sends an item back; a failed mail is logged and undoes nothing</div>
+<div class="line"><span class="at">[03:32:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[03:32:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[03:32:58]</span> <span class="muted">job-started</span> name=verification pid=59136 log=.dabbler/runs/s33/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:34:57]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s33/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:34:57]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[03:34:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[03:34:57]</span> <span class="muted">instruction-issued</span> seq=7 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[03:35:36]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[03:35:36]</span> <span class="muted">answer-taken</span> seq=7 round=1 dispositions=2</div>
+<div class="line"><span class="at">[03:35:36]</span> <span class="muted">dispute-recorded</span> round=1 finding=0</div>
+<div class="line"><span class="at">[03:35:36]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[1] reject=[0] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;reject&quot;,&quot;reason&quot;:&quot;EF Core does not translate a null parameter to `UserId &lt;&gt; NULL`. Its relational providers keep C# null semantics unless UseRelationalNulls is set, which this repository never does: for a non-nullable column compared with a null parameter, the condition is always true and is left out. Printed with ToQueryString on EF Core 10.0.15 with UseSqlServer, `m.ProjectId == 1 &amp;&amp; m.UserId != except` gives `WHERE [m].[ProjectId] = 1` when except is null, and `WHERE [m].[ProjectId] = 1 AND [m].[UserId] &lt;&gt; @except` when it is 10. The acceptance criterion is already met by a passing test that runs this query against a relational database: AClarificationRequest_IsMailedToThePmsAndBas_WithALinkToItsForm asserts that exactly the PM and the BA are mailed, which could not pass if no rows were selected.&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[03:35:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[03:35:37]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] owner=round-from-develop</div>
+<div class="line"><span class="at">[03:35:44]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] owner=round-from-develop outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[03:35:44]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;] owner=round-drafter</div>
+<div class="line"><span class="at">[03:35:56]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;] owner=round-drafter outcome=<span class="good">passed</span> seconds=12</div>
+<div class="line"><span class="at">[03:35:56]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests&quot;] owner=clarification-request</div>
+<div class="line"><span class="at">[03:36:08]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests&quot;] owner=clarification-request outcome=<span class="good">passed</span> seconds=12</div>
+<div class="line"><span class="at">[03:36:08]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] owner=review-link</div>
+<div class="line"><span class="at">[03:36:16]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] owner=review-link outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[03:36:16]</span> <span class="muted">check-started</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Tests.Api&quot;] owner=notifications</div>
+<div class="line"><span class="at">[03:36:44]</span> <span class="muted">check-ended</span> step=reading argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Tests.Api&quot;] owner=notifications outcome=<span class="good">passed</span> seconds=28</div>
+<div class="line"><span class="at">[03:36:44]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[03:37:09]</span> <span class="muted">run-resumed</span> session=033 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[03:37:09]</span> <span class="muted">answer-taken</span> seq=8 step=fix-round-1 status=done notes=Added a test that a sign-off stands, and the others are mailed, when one mail fails</div>
+<div class="line"><span class="at">[03:37:10]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] owner=round-from-develop</div>
+<div class="line"><span class="at">[03:37:15]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] owner=round-from-develop outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[03:37:15]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;] owner=round-drafter</div>
+<div class="line"><span class="at">[03:37:26]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;] owner=round-drafter outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[03:37:26]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests&quot;] owner=clarification-request</div>
+<div class="line"><span class="at">[03:37:37]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClarificationRequestTests|FullyQualifiedName~DabblerEndpointsTests&quot;] owner=clarification-request outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[03:37:37]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] owner=review-link</div>
+<div class="line"><span class="at">[03:37:44]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] owner=review-link outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[03:37:44]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Tests.Api&quot;] owner=notifications</div>
+<div class="line"><span class="at">[03:38:11]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Tests.Api&quot;] owner=notifications outcome=<span class="good">passed</span> seconds=26</div>
+<div class="line"><span class="at">[03:38:12]</span> <span class="muted">report-accepted</span> seq=8 step=fix-round-1 files=[] notes=Added a test that a sign-off stands, and the others are mailed, when one mail fails</div>
+<div class="line"><span class="at">[03:38:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[03:38:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[03:38:13]</span> <span class="muted">job-started</span> name=verification pid=45788 log=.dabbler/runs/s33/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:39:24]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s33/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:39:24]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[03:39:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[03:39:25]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[03:39:25]</span> <span class="muted">job-started</span> name=run of record: tracker pid=51036 log=.dabbler/runs/s33/driver/jobs/run-of-record-tracker.log usual=0:29</div>
+<div class="line"><span class="at">[03:40:00]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s33/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[03:40:00]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[03:40:00]</span> <span class="muted">job-started</span> name=run of record: e2e pid=52968 log=.dabbler/runs/s33/driver/jobs/run-of-record-e2e.log usual=0:32</div>
+<div class="line"><span class="at">[03:40:37]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s33/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[03:40:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[07:03:06]</span> <span class="muted">committing</span> subject=Session 33: Mid-session clarification and notifications</div>
+<div class="line"><span class="at">[07:03:17]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[07:03:24]</span> <span class="muted">landed</span> commit=b380d06962c4ac215803908a38cb0af3889fbf77</div>
+<div class="line"><span class="at">[07:03:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[07:03:26]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[07:03:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[07:03:27]</span> <span class="muted">job-started</span> name=close pid=64864 log=.dabbler/runs/s33/driver/jobs/close.log</div>
+<div class="line"><span class="at">[07:03:42]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s33/driver/jobs/close.log</div>
+<div class="line"><span class="at">[07:03:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[07:03:42]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Clarification notifications are filtered out when no user is excluded**</td><td>disputed — EF Core does not translate a null parameter to `UserId &lt;&gt; NULL`. Its relational providers keep C# null semantics unless UseRelationalNulls is set, which this repository never does: for a non-nullable column compared with a null parameter, the condition is always true and is left out. Printed with ToQueryString on EF Core 10.0.15 with UseSqlServer, `m.ProjectId == 1 &amp;&amp; m.UserId != except` gives `WHERE [m].[ProjectId] = 1` when except is null, and `WHERE [m].[ProjectId] = 1 AND [m].[UserId] &lt;&gt; @except` when it is 10. The acceptance criterion is already met by a passing test that runs this query against a relational database: AClarificationRequest_IsMailedToThePmsAndBas_WithALinkToItsForm asserts that exactly the PM and the BA are mailed, which could not pass if no rows were selected.</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Add a sign-off case where the SMTP stub throws for one recipient and assert the sign-off still succeeds and later recipients receive mail; that failure-invariant is implemented but only currently asserted for clarification mail.</td><td>fixed — Added a test that a sign-off stands, and the others are mailed, when one mail fails</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>33s</td><td>925</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>35s</td><td>76</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

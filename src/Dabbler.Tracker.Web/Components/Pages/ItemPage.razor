@@ -1,0 +1,248 @@
+@* One work item: what it asks for now, what happened to it, and what was said about it. *@
+@page "/projects/{ProjectId:int}/items/{Number:int}"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+
+<PageTitle>@(_item is null ? "Work item" : $"{_item.Key} {_item.Title}") — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}/board")">All work items</MudLink>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+else if (_item is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the work item" />
+}
+else
+{
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4 item-title">@_item.Key @_item.Title</MudText>
+    <MudText Typo="Typo.subtitle1" data-testid="facts">@string.Join(" · ", Facts(_item))</MudText>
+    @if (_item.ParentNumber is { } parent)
+    {
+        <MudLink Href="@($"/projects/{ProjectId}/items/{parent}")" data-testid="parent">Part of item @parent</MudLink>
+    }
+
+    <ItemAssignment @key="@($"assignment-{Number}")" ProjectId="ProjectId" Item="_item"
+                    CanEdit="@(_actions.CanAssign && !_isEditing)" OnSaved="LoadAsync" />
+
+    <ItemTags @key="@($"tags-{Number}")" ProjectId="ProjectId" Item="_item" CanEdit="@(_actions.CanEdit && !_isEditing)"
+              OnSaved="LoadAsync" />
+
+    @if (_item.BlockedReason is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="blocked">Blocked: @_item.BlockedReason</MudAlert>
+    }
+    @if (_item.DeferredReason is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-2" data-testid="deferred">Deferred: @_item.DeferredReason</MudAlert>
+    }
+
+    <MudPaper Class="pa-4 mb-4">
+        @if (_isEditing)
+        {
+            <ItemEditor ProjectId="ProjectId" Item="_item" OnSaved="EditedAsync" OnCancelled="@(() => _isEditing = false)" />
+        }
+        else
+        {
+            <ItemContent Item="_item" />
+
+            <MudText Typo="Typo.caption" Class="d-block mt-4" data-testid="revision">
+                Revision @_item.CurrentRevision.RevisionNumber, @Format(_item.CurrentRevision.CreatedAtUtc)
+            </MudText>
+            @if (_deleteError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="delete-error">@_deleteError</MudAlert>
+            }
+            <div class="timeline-head mt-2">
+                @if (_actions.CanEdit)
+                {
+                    <MudButton Variant="Variant.Outlined" Disabled="_deleting" OnClick="@(() => _isEditing = true)">Edit</MudButton>
+                }
+                @if (_actions.CanDelete)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="_deleting" OnClick="DeleteAsync">Delete</MudButton>
+                }
+            </div>
+        }
+    </MudPaper>
+
+    @if (_canApprove && !_isEditing)
+    {
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Approval</MudText>
+        <MudPaper Class="pa-4 mb-4" data-testid="approval">
+            @if (_approvalError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="approval-error">@_approvalError</MudAlert>
+            }
+            @if (_item.IsApproved)
+            {
+                <MudText>Revision @_item.CurrentRevision.RevisionNumber is approved, so this can go straight to Develop, with a reason.</MudText>
+            }
+            else if (_item.CurrentRevision.AcceptanceCriteria.Count == 0)
+            {
+                <MudText>This has no acceptance criterion yet. It can be approved once it has one.</MudText>
+            }
+            else
+            {
+                <MudText Class="mb-2">If this is clear enough to build without asking anyone, approve it. It can then skip Clarify.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_approving"
+                           OnClick="ApproveAsync">Approve</MudButton>
+            }
+        </MudPaper>
+    }
+
+    @if (!_isEditing)
+    {
+        <ItemMoves @key="@($"moves-{Number}")" ProjectId="ProjectId" Item="_item" Actions="_actions" OnMoved="LoadAsync" />
+    }
+
+    @if (_attachments.Count > 0)
+    {
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Attachments</MudText>
+        <MudPaper Class="pa-4 mb-4">
+            <AttachmentList ProjectId="ProjectId" Number="Number" Attachments="_attachments" />
+        </MudPaper>
+    }
+
+    @* The key gives another item its own links and forms, without what was written for this one. *@
+    <div @key="Number">
+        @* Another stage asks for other things of it, so it starts again. *@
+        <RefinementRounds @key="_item.Stage" ProjectId="ProjectId" Number="Number" InClarify="@(_item.Stage == WorkItemStage.Clarify)" />
+
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Links</MudText>
+        <ItemLinks ProjectId="ProjectId" Number="Number" />
+
+        <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Timeline</MudText>
+        <ItemTimeline ProjectId="ProjectId" Number="Number" Entries="_timeline" OnChanged="LoadAsync" />
+    </div>
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [Parameter] public int Number { get; set; }
+
+    private WorkItemDto? _item;
+    private List<TimelineEntryDto> _timeline = [];
+    private List<AttachmentDto> _attachments = [];
+    private string? _error;
+
+    // What the person may do on the item, as the Api says.
+    private WorkItemActionsDto _actions = null!;
+
+    // While the item is edited, nothing else on the page changes it.
+    private bool _isEditing;
+    private int _number;
+
+    private bool _deleting;
+    private string? _deleteError;
+
+    // Whether the item can be approved here, once it has a criterion, and the person may do that.
+    private bool _canApprove;
+    private bool _approving;
+    private string? _approvalError;
+
+    private string Url => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}";
+
+    // Not once only: the link to a task's parent stays on this page.
+    protected override Task OnParametersSetAsync()
+    {
+        if (_number != Number)
+        {
+            (_number, _isEditing) = (Number, false);
+        }
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var item = await Api.GetAsync<WorkItemDto>(Url);
+            _timeline = await Api.GetAsync<List<TimelineEntryDto>>($"{Url}/timeline");
+            _attachments = await Api.GetAsync<List<AttachmentDto>>($"{Url}/attachments");
+            _actions = await Api.GetAsync<WorkItemActionsDto>($"{Url}/actions");
+            _canApprove = item.Stage == WorkItemStage.Backlog && item.Type != WorkItemType.Task
+                && (await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}"))
+                    .MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+            (_item, _error, _approvalError, _deleteError) = (item, null, null, null);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task EditedAsync()
+    {
+        await LoadAsync();
+        _isEditing = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        var item = _item!;
+        if (await Dialogs.ShowMessageBoxAsync(
+            $"Delete {item.Key}?",
+            "Its comments, its files and its links are deleted with it. This cannot be undone.",
+            yesText: "Delete",
+            cancelText: "Cancel") != true)
+        {
+            return;
+        }
+
+        _deleting = true;
+        try
+        {
+            await Api.SendAsync(HttpMethod.Delete, $"{Url}?rowVersion={item.RowVersion}");
+            Navigation.NavigateTo($"/projects/{ProjectId}/board");
+        }
+        catch (TrackerApiException ex)
+        {
+            _deleteError = ex.Message;
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+
+    private async Task ApproveAsync()
+    {
+        _approving = true;
+        try
+        {
+            await Api.SendAsync(HttpMethod.Post, $"{Url}/approve", new ApproveWorkItemRequest(_item!.RowVersion));
+            await LoadAsync();
+        }
+        catch (TrackerApiException ex)
+        {
+            _approvalError = ex.Message;
+        }
+        finally
+        {
+            _approving = false;
+        }
+    }
+
+    private static IEnumerable<string> Facts(WorkItemDto item)
+    {
+        yield return item.Type.ToString();
+        yield return item.Resolution is { } resolution ? $"{item.Stage}: {resolution.Label().ToLowerInvariant()}" : item.Stage.ToString();
+        if (item.PriorityRank is { } rank)
+        {
+            yield return $"Priority {rank}";
+        }
+        if (RequirementLabels.Describe(item.Origin, item.Verification) is { } origin)
+        {
+            yield return origin;
+        }
+    }
+
+    private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
+}
