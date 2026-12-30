@@ -1,0 +1,68 @@
+@* Edits what an item asks for, which saves its next revision. *@
+@inject TrackerApiClient Api
+
+<form @onsubmit="SaveAsync" data-testid="item-editor">
+    <MudTextField @bind-Value="_title" Label="Title" MaxLength="200" Immediate="true" Disabled="_busy"
+                  InputId="item-title" Class="mb-4" />
+    <MudTextField @bind-Value="_summary" Label="Summary" Sizing="InputSizing.Auto" Lines="1" Disabled="_busy"
+                  InputId="item-summary" Class="mb-4" />
+    <RevisionEditor Edits="_edits" Disabled="_busy" IdPrefix="item-" />
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mt-4" role="alert" data-testid="edit-error">@_error</MudAlert>
+    }
+    <div class="timeline-head mt-4">
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">Save</MudButton>
+        <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="OnCancelled">Discard edits</MudButton>
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public WorkItemDto Item { get; set; } = null!;
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    [Parameter] public EventCallback OnCancelled { get; set; }
+
+    // The copy the edit is made from: the page may read the item again meanwhile.
+    private WorkItemDto _original = null!;
+    private RevisionEdits _edits = null!;
+    private string _title = "";
+    private string _summary = "";
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _original = Item;
+        _edits = RevisionEdits.Of(Item.CurrentRevision);
+        (_title, _summary) = (Item.Title, Item.CurrentRevision.Summary);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.SendAsync(
+                HttpMethod.Put,
+                $"{ApiRoutes.Projects}/{ProjectId}/items/{_original.Number}",
+                new EditWorkItemRequest(
+                    _original.RowVersion, _title, _summary, _edits.Specification, _edits.CriteriaToSave()));
+            await OnSaved.InvokeAsync();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

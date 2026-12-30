@@ -1,0 +1,133 @@
+@* The tasks of a requirement or an issue, with what the person may do on each, and the form to add one, which every member may. *@
+@inject TrackerApiClient Api
+
+<MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Tasks</MudText>
+<MudPaper Class="pa-4 mb-4">
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="tasks-error">@_error</MudAlert>
+    }
+    @if (_tasks.Count > 0)
+    {
+        <MudText Class="mb-2" role="status" data-testid="tasks-done">
+            @_tasks.Count(task => task.Item.Stage == WorkItemStage.Done) of @_tasks.Count done
+        </MudText>
+        <ul class="item-list mb-2" data-testid="tasks">
+            @foreach (var (item, moves) in _tasks)
+            {
+                <li @key="item.Number" class="item-title">
+                    <MudLink Href="@($"/projects/{ProjectId}/items/{item.Number}")">@item.Key @item.Title</MudLink>
+                    (<span data-testid="task-stage">@Stage(item)</span>)
+                    <ItemAssignment ProjectId="ProjectId" Item="item" CanEdit="CanAssign" OnSaved="@(() => RunAsync(LoadAsync))" />
+                    @foreach (var (to, _) in moves)
+                    {
+                        var label = ItemMoves.LabelOf(item.Type, to);
+                        <MudButton @key="to" Variant="Variant.Outlined" Size="Size.Small" Disabled="_busy"
+                                   OnClick="@(() => MoveAsync(item, to))" aria-label="@($"{label} {item.Key}")">@label</MudButton>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (_isAdding)
+    {
+        <form @onsubmit="AddAsync" data-testid="add-task">
+            <MudTextField @bind-Value="_title" Label="Title" MaxLength="200" Immediate="true" AutoFocus="true"
+                          Disabled="_busy" InputId="task-title" Class="mb-2" />
+            <MudTextField @bind-Value="_description" Label="Description" HelperText="Markdown works here." Lines="4"
+                          Disabled="_busy" InputId="task-description" Class="mb-2" />
+            @if (CanAssign)
+            {
+                <AssignmentFields Members="_members" @bind-AssigneeUserId="_assigneeUserId" @bind-DueDate="_dueDate"
+                                  Disabled="_busy" DueDateId="task-due-date" />
+            }
+            <div class="timeline-head mt-2">
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_title))">Add task</MudButton>
+                <MudButton Disabled="_busy" OnClick="@(() => (_isAdding, _error) = (false, null))">Cancel</MudButton>
+            </div>
+        </form>
+    }
+    else
+    {
+        <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="StartAddingAsync">Add task</MudButton>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    /// <summary>The number of the requirement or the issue.</summary>
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    /// <summary>Whether the person may say who is to see to an item of the project, and by when.</summary>
+    [Parameter] public bool CanAssign { get; set; }
+
+    /// <summary>After a task is added: an item that has one cannot be deleted.</summary>
+    [Parameter] public EventCallback OnAdded { get; set; }
+
+    private List<ItemTaskDto> _tasks = [];
+    private List<ProjectMemberDto> _members = [];
+    private bool _isAdding;
+    private string _title = "";
+    private string _description = "";
+    private int? _assigneeUserId;
+    private DateOnly? _dueDate;
+    private string? _error;
+    private bool _busy;
+
+    private string ItemsUrl => $"{ApiRoutes.Projects}/{ProjectId}/items";
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync() =>
+        _tasks = await Api.GetAsync<List<ItemTaskDto>>($"{ItemsUrl}/{Number}/tasks");
+
+    private Task StartAddingAsync() => RunAsync(async () =>
+    {
+        if (CanAssign)
+        {
+            _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");
+        }
+
+        (_title, _description, _assigneeUserId, _dueDate) = ("", "", null, null);
+        _isAdding = true;
+    });
+
+    private Task AddAsync() => RunAsync(async () =>
+    {
+        await Api.SendAsync(HttpMethod.Post, ItemsUrl, new CreateWorkItemRequest(
+            WorkItemType.Task, Number, _title, "", _description, [], _assigneeUserId, _dueDate));
+        _isAdding = false;
+        await LoadAsync();
+        await OnAdded.InvokeAsync();
+    });
+
+    private Task MoveAsync(WorkItemDto task, WorkItemStage to) => RunAsync(async () =>
+    {
+        await Api.SendAsync(HttpMethod.Post, $"{ItemsUrl}/{task.Number}/transition", new TransitionWorkItemRequest(
+            task.RowVersion, to, Resolution: null, Reason: null));
+        await LoadAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Stage(WorkItemDto item) =>
+        $"{item.Stage}{(item.BlockedReason is null ? "" : ", blocked")}{(item.DeferredReason is null ? "" : ", deferred")}";
+}
