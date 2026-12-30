@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
+using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -84,6 +85,49 @@ public sealed class WorkItemQueriesTests : IDisposable
                 NewItem(_api.ProjectA, WorkItemType.Issue, 6, 3, "Only 50% of a field is read"));
             return db.SaveChanges();
         });
+
+        Assert.Equal(expected, await KeysAsync(TrackerApiFactory.Pm, query));
+    }
+
+    [Theory]
+    [InlineData("Text=semicolon", "REQ-5")]
+    [InlineData("Text=NEWLINE", "REQ-5")]
+    [InlineData("Text=tab", "")]
+    public async Task List_ByText_LooksInTheSummaryAndTheSpecification_AsTheyAreNow(string query, string expected)
+    {
+        _api.Business(db =>
+        {
+            var item = NewItem(_api.ProjectA, WorkItemType.Requirement, 5, 3, "Separators");
+            item.Edit(new("Separators", "A tab splits", "Or a tab", []), TrackerApiFactory.Pm, DateTime.UtcNow);
+            item.Edit(new("Separators", "A semicolon splits", "Or a newline", []), TrackerApiFactory.Pm, DateTime.UtcNow);
+            db.Add(item);
+            return db.SaveChanges();
+        });
+
+        Assert.Equal(expected, await KeysAsync(TrackerApiFactory.Pm, query));
+    }
+
+    [Fact]
+    public async Task List_ByReporter_ReturnsWhatThatPersonReported()
+    {
+        Assert.Equal("ISS-3", await KeysAsync(TrackerApiFactory.Pm, $"ReporterUserId={TrackerApiFactory.Developer}"));
+        Assert.Equal("", await KeysAsync(
+            TrackerApiFactory.Pm, $"ReporterUserId={TrackerApiFactory.Developer}&Mine=true"));
+    }
+
+    [Theory]
+    [InlineData("ReportedFrom=2020-03-10&ReportedTo=2020-03-10", "REQ-5")]
+    [InlineData("ReportedTo=2020-03-11", "REQ-5 REQ-6")]
+    [InlineData("ReportedTo=2020-03-09", "")]
+    [InlineData("ReportedFrom=2020-03-11", "REQ-1 REQ-2 REQ-6 ISS-3")]
+    [InlineData("ReportedTo=9999-12-31", "REQ-1 REQ-2 REQ-5 REQ-6 ISS-3")]
+    [InlineData("ChangedFrom=2020-03-20&ChangedTo=2020-03-20", "REQ-5")]
+    [InlineData("ChangedFrom=2020-03-25&ChangedTo=2020-03-25", "REQ-6")]
+    [InlineData("ChangedTo=2020-03-24", "REQ-5")]
+    [InlineData("ChangedFrom=2020-03-21", "REQ-1 REQ-2 REQ-6 ISS-3")]
+    public async Task List_ByDates_ReturnsWhatWasReportedOrLastChangedOnThoseDays(string query, string expected)
+    {
+        AddOld();
 
         Assert.Equal(expected, await KeysAsync(TrackerApiFactory.Pm, query));
     }
@@ -220,12 +264,90 @@ public sealed class WorkItemQueriesTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Number", "REQ-1 REQ-2 ISS-3 REQ-5 REQ-6", "REQ-6 REQ-5 ISS-3 REQ-2 REQ-1")]
+    [InlineData("Title", "REQ-5 ISS-3 REQ-1 REQ-2 REQ-6", "REQ-6 REQ-2 REQ-1 ISS-3 REQ-5")]
+    [InlineData("Stage", "REQ-1 REQ-2 REQ-5 REQ-6 ISS-3", "ISS-3 REQ-1 REQ-2 REQ-5 REQ-6")]
+    [InlineData("Priority", "REQ-1 ISS-3 REQ-2 REQ-5 REQ-6", "REQ-6 REQ-5 REQ-2 REQ-1 ISS-3")]
+    [InlineData("DueDate", "REQ-2 REQ-1 REQ-5 REQ-6 ISS-3", "REQ-1 REQ-2 REQ-5 REQ-6 ISS-3")]
+    public async Task List_IsSorted_InEitherDirection_WithWhatHasNoValueLast(
+        string sort, string ascending, string descending)
+    {
+        AddOld();
+        Change(items =>
+        {
+            items[1].SetDueDate(new(2027, 1, 9), TrackerApiFactory.Pm, DateTime.UtcNow);
+            items[2].SetDueDate(new(2027, 1, 8), TrackerApiFactory.Pm, DateTime.UtcNow);
+        });
+        SetTitles((5, "a comma"), (3, "Be brief"));
+
+        Assert.Equal(ascending, await KeysAsync(TrackerApiFactory.Pm, $"Sort={sort}"));
+        Assert.Equal(descending, await KeysAsync(TrackerApiFactory.Pm, $"Sort={sort}&Descending=true"));
+    }
+
+    [Fact]
+    public async Task List_ByLastChange_CountsTheEditsAndTheEvents()
+    {
+        AddOld();
+        Change(items => items[3].Block("No answer", TrackerApiFactory.Pm, DateTime.UtcNow.AddMinutes(1)));
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        var items = await client.GetFromJsonAsync<List<WorkItemSummaryDto>>($"{ItemsUrl}?Sort=LastChange");
+
+        Assert.Equal(["REQ-5", "REQ-6"], items!.Take(2).Select(i => i.Key));
+        Assert.Equal(
+            [new DateTime(2020, 3, 20, 23, 59, 59), new DateTime(2020, 3, 25)],
+            items!.Take(2).Select(i => i.LastChangedAtUtc));
+        Assert.Equal("ISS-3", items![^1].Key);
+        Assert.StartsWith("ISS-3 ", await KeysAsync(TrackerApiFactory.Pm, "Sort=LastChange&Descending=true"));
+    }
+
+    [Fact]
+    public async Task List_ByAssignee_IsSortedByName()
+    {
+        AssignSome();
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        var items = await client.GetFromJsonAsync<List<WorkItemSummaryDto>>(
+            $"{ItemsUrl}?Sort=Assignee&IncludeDeferred=true");
+
+        var names = items!.Select(i => i.Assignee?.Name).ToList();
+        Assert.Null(names[^1]);
+        Assert.Equal(names[..^1].Order(StringComparer.OrdinalIgnoreCase), names[..^1]);
+        Assert.Equal(2, names[..^1].Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("PageSize=2", "REQ-1 REQ-2")]
+    [InlineData("PageSize=2&Page=2", "ISS-3")]
+    [InlineData("PageSize=2&Page=3", "")]
+    [InlineData("PageSize=2&Sort=Number&Descending=true", "ISS-3 REQ-2")]
+    [InlineData("Page=2", "REQ-1 REQ-2 ISS-3")]
+    [InlineData("PageSize=1&Page=2&Type=Requirement", "REQ-2", "2")]
+    public async Task List_GivesAPage_AndSaysHowManyMatch(string query, string expected, string total = "3")
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        var response = await client.GetAsync($"{ItemsUrl}?{query}");
+
+        var items = await response.Content.ReadFromJsonAsync<List<WorkItemSummaryDto>>();
+        Assert.Equal(expected, string.Join(" ", items!.Select(i => i.Key)));
+        Assert.Equal([total], response.Headers.GetValues(ApiHeaders.TotalCount));
+    }
+
+    [Theory]
     [InlineData("Type=Epic")]
     [InlineData("Stage=99")]
     [InlineData("Origin=Guessed")]
     [InlineData("Verification=99")]
     [InlineData("PriorityFrom=1.5")]
     [InlineData("AssigneeUserId=Ann")]
+    [InlineData("ReporterUserId=Ann")]
+    [InlineData("Sort=Reporter")]
+    [InlineData("Page=0&PageSize=2")]
+    [InlineData("PageSize=0")]
+    [InlineData("PageSize=201")]
+    [InlineData("ReportedFrom=yesterday")]
+    [InlineData("ChangedTo=2020-02-30")]
     public async Task List_WithAValueThatDoesNotExist_Is400(string query)
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
@@ -267,6 +389,22 @@ public sealed class WorkItemQueriesTests : IDisposable
         return db.SaveChanges();
     });
 
+    /// <summary>
+    /// REQ-5, reported at the end of 10 March 2020 and edited on the 20th, and
+    /// REQ-6, reported at the start of the 11th and blocked on the 25th.
+    /// </summary>
+    private void AddOld() => _api.Business(db =>
+    {
+        var edited = NewItem(_api.ProjectA, WorkItemType.Requirement, 5, 3, "Item 5",
+            createdAtUtc: new(2020, 3, 10, 23, 59, 59, DateTimeKind.Utc));
+        edited.Edit(new("Item 5", "", "More", []), TrackerApiFactory.Pm, new(2020, 3, 20, 23, 59, 59, DateTimeKind.Utc));
+        var blocked = NewItem(_api.ProjectA, WorkItemType.Requirement, 6, 4, "Item 6",
+            createdAtUtc: new(2020, 3, 11, 0, 0, 0, DateTimeKind.Utc));
+        blocked.Block("No test data", TrackerApiFactory.Pm, new(2020, 3, 25, 0, 0, 0, DateTimeKind.Utc));
+        db.AddRange(edited, blocked);
+        return db.SaveChanges();
+    });
+
     /// <summary>REQ-1 and ISS-3 to the developer, and REQ-2 to the PM.</summary>
     private void AssignSome()
     {
@@ -287,6 +425,18 @@ public sealed class WorkItemQueriesTests : IDisposable
         return db.SaveChanges();
     });
 
+    /// <summary>Gives these items of project A other titles, and leaves their history as it is.</summary>
+    private void SetTitles(params (int Number, string Title)[] titles) => _api.Business(db =>
+    {
+        foreach (var (number, title) in titles)
+        {
+            db.WorkItems.IgnoreQueryFilters().Where(i => i.ProjectId == _api.ProjectA.Id && i.Number == number)
+                .ExecuteUpdate(set => set.SetProperty(i => i.Title, title));
+        }
+
+        return 0;
+    });
+
     private void Link(int source, int target, ItemLinkType type) => _api.Business(db =>
     {
         var items = db.WorkItems.IgnoreQueryFilters().Where(i => i.ProjectId == _api.ProjectA.Id).ToList();
@@ -305,7 +455,8 @@ public sealed class WorkItemQueriesTests : IDisposable
     }
 
     private static WorkItem NewItem(
-        Project project, WorkItemType type, int number, int rank, string title, int reporterUserId = TrackerApiFactory.Pm) =>
+        Project project, WorkItemType type, int number, int rank, string title,
+        int reporterUserId = TrackerApiFactory.Pm, DateTime? createdAtUtc = null) =>
         WorkItem.Create(
             project,
             type,
@@ -314,6 +465,6 @@ public sealed class WorkItemQueriesTests : IDisposable
             parent: null,
             new WorkItemContent(title, "", "", []),
             reporterUserId,
-            DateTime.UtcNow,
+            createdAtUtc ?? DateTime.UtcNow,
             out _)!;
 }

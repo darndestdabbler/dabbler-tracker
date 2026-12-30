@@ -70,7 +70,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 56 | Edit, move and close an item from its page | no | 2026-12-30 |
 | 57 | An assignee and a due date | no | 2026-12-30 |
 | 58 | Tasks on Web | no | 2026-12-30 |
-| 59 | Search, sort and pages | — | not declared |
+| 59 | Search, sort and pages | no | 2026-12-30 |
 | 60 | Drag a card to another stage | — | not declared |
 | 61 | My work, and my forms | — | not declared |
 | 62 | Projects: search, and back from the archive | — | not declared |
@@ -456,3 +456,9 @@ Give every work item an optional assignee and an optional due date. WorkItem gai
 **Releasable: no.**
 
 Show and work the tasks of a requirement or an issue on Web. The Api gets one read of an item's tasks, each with the moves the caller may make, and a new item can be given its assignee and due date as it is created, by those who may assign. The item's page lists the tasks with stage, assignee and due date, says how many are done, and adds one with a title, a description, an assignee and a due date. A task offers Start, Complete and Reassign, in that list and on its own page, to those who may. Controller tests, bUnit tests in ItemPageTests.cs, and one browser test that adds a task, reassigns it and completes it.
+
+### Session 59 — Search, sort and pages
+
+**Releasable: no.**
+
+Widen the search of a project's work items and let the list be sorted and paged. On the Api, WorkItemQuery's text is also looked for in the current revision's summary and specification, and the query gains the reporter, the days from and to which an item was reported and last changed, a sort by number, title, stage, priority, assignee, due date or last change in either direction, and a page of a given size; the answer stays a JSON list and a response header carries the number of items found, so that no other caller changes. The last change is the latest entry in the item's history, a revision or an event, so no migration is needed. On BoardPage, the search field, the reporter and the dates join the filters, the headings of the list view sort by their column, and the list shows a page at a time with the number of items found, all of it kept in the page's address. Tests in WorkItemQueriesTests, TrackerApiClientTests and BoardPageTests; the README describes it.

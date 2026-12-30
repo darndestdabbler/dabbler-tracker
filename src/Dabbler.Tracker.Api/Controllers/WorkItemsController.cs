@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Dabbler.Api.Querying;
 using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Attachments;
@@ -47,7 +48,10 @@ public class WorkItemsController(
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
-    /// <summary>The project's items that match the query, type by type, each in its order of priority.</summary>
+    /// <summary>
+    /// The project's items that match the query, or the page of them that it
+    /// asks for. A header says how many match.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<WorkItemSummaryDto>>> List(
         int projectId, [FromQuery] WorkItemQuery query, CancellationToken ct)
@@ -68,7 +72,33 @@ public class WorkItemsController(
             // SQLite, which the tests use, minds the case unless both sides are lowered.
             matching = matching.Where(i =>
                 i.Title.ToLower().Contains(text.ToLower())
+                || i.Revisions.Any(r => r.RevisionNumber == i.CurrentRevisionNumber
+                    && (r.Summary.ToLower().Contains(text.ToLower())
+                        || r.SpecificationMarkdown.ToLower().Contains(text.ToLower())))
                 || (i.Number == number && (type == null || i.Type == type)));
+        }
+
+        if (query.ReportedFrom?.ToDateTime(TimeOnly.MinValue) is { } reportedFrom)
+        {
+            matching = matching.Where(i => i.Revisions.Any(r => r.RevisionNumber == 1 && r.CreatedAtUtc >= reportedFrom));
+        }
+
+        if (query.ReportedTo?.ToDateTime(TimeOnly.MaxValue) is { } reportedTo)
+        {
+            matching = matching.Where(i => i.Revisions.Any(r => r.RevisionNumber == 1 && r.CreatedAtUtc <= reportedTo));
+        }
+
+        // An edit adds a revision, and every other change an event.
+        if (query.ChangedFrom?.ToDateTime(TimeOnly.MinValue) is { } changedFrom)
+        {
+            matching = matching.Where(i =>
+                i.Revisions.Any(r => r.CreatedAtUtc >= changedFrom) || i.Events.Any(e => e.AtUtc >= changedFrom));
+        }
+
+        if (query.ChangedTo?.ToDateTime(TimeOnly.MaxValue) is { } changedTo)
+        {
+            matching = matching.Where(i =>
+                i.Revisions.All(r => r.CreatedAtUtc <= changedTo) && i.Events.All(e => e.AtUtc <= changedTo));
         }
 
         if (query.Unassigned)
@@ -110,9 +140,17 @@ public class WorkItemsController(
             verified = verified.Where(i => i.Verification == verification);
         }
 
-        var items = await verified.ToListAsync(ct);
+        var items = await verified
+            .Select(i => new
+            {
+                i.Item,
+                i.Verification,
+                LastRevisionAtUtc = i.Item.Revisions.Max(r => r.CreatedAtUtc),
+                LastEventAtUtc = i.Item.Events.Max(e => e.AtUtc)
+            })
+            .ToListAsync(ct);
         var assignees = await FindAssigneesAsync(items.Select(i => i.Item), ct);
-        return items
+        var summaries = items
             .OrderBy(i => i.Item.Type).ThenBy(i => i.Item.PriorityRank).ThenBy(i => i.Item.Number)
             .Select(i => new WorkItemSummaryDto(
                 i.Item.Number,
@@ -128,8 +166,13 @@ public class WorkItemsController(
                 i.Verification,
                 AssigneeOf(i.Item, assignees),
                 i.Item.DueDate,
-                i.Item.IsOverdueOn(Today)))
-            .ToList();
+                i.Item.IsOverdueOn(Today),
+                i.LastRevisionAtUtc > i.LastEventAtUtc ? i.LastRevisionAtUtc : i.LastEventAtUtc));
+
+        // Not in the database, which has the stages by name, and the assignees' names out of this context's reach.
+        var sorted = Sort(summaries, query);
+        Response.Headers[ApiHeaders.TotalCount] = items.Count.ToString(CultureInfo.InvariantCulture);
+        return (query.PageSize is { } size ? sorted.Skip((query.Page - 1) * size).Take(size) : sorted).ToList();
     }
 
     /// <summary>
@@ -579,6 +622,29 @@ public class WorkItemsController(
         return result;
     }
 
+    /// <summary>The items as the query sorts them; those that are equal in that stay in the order they are in.</summary>
+    private static IEnumerable<WorkItemSummaryDto> Sort(IEnumerable<WorkItemSummaryDto> items, WorkItemQuery query)
+    {
+        Func<WorkItemSummaryDto, object?>? key = query.Sort switch
+        {
+            WorkItemSort.Number => i => i.Number,
+            WorkItemSort.Title => i => i.Title.ToUpperInvariant(),
+            WorkItemSort.Stage => i => i.Stage,
+            WorkItemSort.Priority => i => i.PriorityRank,
+            WorkItemSort.Assignee => i => i.Assignee?.Name.ToUpperInvariant(),
+            WorkItemSort.DueDate => i => i.DueDate,
+            WorkItemSort.LastChange => i => i.LastChangedAtUtc,
+            _ => null
+        };
+        if (key is null)
+        {
+            return items;
+        }
+
+        var withoutKeyLast = items.OrderBy(i => key(i) is null);
+        return query.Descending ? withoutKeyLast.ThenByDescending(key) : withoutKeyLast.ThenBy(key);
+    }
+
     /// <summary>What the query asks of the item's own columns. A grid filter cannot look for its tags or its questions.</summary>
     private static GridCompositeFilter ToFilter(WorkItemQuery query, int userId)
     {
@@ -586,6 +652,11 @@ public class WorkItemsController(
         if (query.Mine)
         {
             filters.Add(new(nameof(WorkItem.ReporterUserId), "Equals", userId));
+        }
+
+        if (query.ReporterUserId is { } reporterUserId)
+        {
+            filters.Add(new(nameof(WorkItem.ReporterUserId), "Equals", reporterUserId));
         }
 
         if (query.AssignedToMe)

@@ -32,12 +32,12 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
             new(10, "Ann", "ann@example.test", [ProjectRole.PM]),
             new(11, "Bob", "bob@example.test", [ProjectRole.Developer])
         });
-        _api.Answer(Items, new List<WorkItemSummaryDto>
-        {
+        AnswerItems(
+        [
             Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1, "ui", "export"),
             Item(2, "REQ-2", WorkItemType.Requirement, WorkItemStage.Verify, 2) with { BlockedReason = "No test data" },
             Item(3, "TASK-3", WorkItemType.Task, WorkItemStage.Backlog, null) with { DeferredReason = "Next year" }
-        });
+        ]);
     }
 
     private string Address => Services.GetRequiredService<NavigationManager>().Uri;
@@ -123,15 +123,15 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     [InlineData("?View=list", "[data-testid=list] tbody tr")]
     public void TheAssigneeAndTheDueDate_AreShown_AndOverdueIsSaidInWords(string query, string items)
     {
-        _api.Answer(Items, new List<WorkItemSummaryDto>
-        {
+        AnswerItems(
+        [
             Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1) with
             {
                 Assignee = new(11, "Bob"), DueDate = new(2026, 1, 8), IsOverdue = true
             },
             Item(2, "REQ-2", WorkItemType.Requirement, WorkItemStage.Backlog, 2) with { DueDate = new(2027, 1, 8) },
             Item(3, "REQ-3", WorkItemType.Requirement, WorkItemStage.Backlog, 3)
-        });
+        ]);
 
         var shown = RenderPage(query).FindAll(items);
 
@@ -144,16 +144,58 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public async Task OnePersonsItems_AreAskedFor_AndKeptInTheAddress()
+    public async Task ASearch_IsAskedOfTheApi_AndKeptInTheAddress_UntilItIsBlank()
     {
-        var page = RenderPage("?AssigneeUserId=10");
-        var select = page.FindComponent<MudSelect<int?>>();
+        var page = RenderPage("?Text=slow&Stage=Verify");
+        Assert.Equal("slow", page.Find("#search-text").GetAttribute("value"));
+
+        await TypeAsync("quoted field");
+
+        Assert.Equal(Items + "?Text=quoted%20field&Stage=Verify", _api.Requests[^1]);
+        Assert.EndsWith("?Text=quoted%20field&Stage=Verify", Address);
+
+        await TypeAsync(" ");
+
+        Assert.Equal(Items + "?Stage=Verify", _api.Requests[^1]);
+
+        Task TypeAsync(string text) => page.InvokeAsync(() => page.FindComponents<MudTextField<string>>()
+            .Single(field => field.Instance.Label?.StartsWith("Search") == true).Instance.ValueChanged.InvokeAsync(text));
+    }
+
+    [Theory]
+    [InlineData("Reported from", "ReportedFrom")]
+    [InlineData("Reported to", "ReportedTo")]
+    [InlineData("Last changed from", "ChangedFrom")]
+    [InlineData("Last changed to", "ChangedTo")]
+    public async Task ADate_IsAskedOfTheApi_AndKeptInTheAddress(string label, string name)
+    {
+        var page = RenderPage($"?{name}=2027-01-08");
+        Assert.Equal(label, page.Find($"label[for={name}]").TextContent);
+        Assert.Equal("2027-01-08", page.Find($"#{name}").GetAttribute("value"));
+
+        await page.Find($"#{name}").ChangeAsync("2027-01-09");
+
+        Assert.Equal($"{Items}?{name}=2027-01-09", _api.Requests[^1]);
+        Assert.EndsWith($"?{name}=2027-01-09", Address);
+
+        await page.Find($"#{name}").ChangeAsync("");
+
+        Assert.Equal(Items, _api.Requests[^1]);
+    }
+
+    [Theory]
+    [InlineData("Assigned to", "AssigneeUserId")]
+    [InlineData("Reported by", "ReporterUserId")]
+    public async Task OnePersonsItems_AreAskedFor_AndKeptInTheAddress(string label, string name)
+    {
+        var page = RenderPage($"?{name}=10");
+        var select = page.FindComponents<MudSelect<int?>>().Single(s => s.Instance.Label == label);
         Assert.Equal("Ann", select.Find("input").GetAttribute("value"));
 
         await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(11));
 
-        Assert.Equal(Items + "?AssigneeUserId=11", _api.Requests[^1]);
-        Assert.EndsWith("?AssigneeUserId=11", Address);
+        Assert.Equal($"{Items}?{name}=11", _api.Requests[^1]);
+        Assert.EndsWith($"?{name}=11", Address);
 
         await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(null));
 
@@ -172,7 +214,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         await page.InvokeAsync(() => ranks[0].Instance.ValueChanged.InvokeAsync(2m));
         await page.InvokeAsync(() => ranks[1].Instance.ValueChanged.InvokeAsync(5m));
         await page.InvokeAsync(() => page.FindComponents<MudTextField<string>>()
-            .Single().Instance.ValueChanged.InvokeAsync("ui, export,"));
+            .Single(field => field.Instance.Label?.Contains("tags") == true).Instance.ValueChanged.InvokeAsync("ui, export,"));
 
         Assert.Equal(
             Items + "?Type=Issue&Stage=Verify&PriorityFrom=2&PriorityTo=5&Tags=ui&Tags=export", _api.Requests[^1]);
@@ -213,15 +255,15 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     [Fact]
     public void TheList_SaysWhereARequirementComesFrom_AndWhetherItIsVerified()
     {
-        _api.Answer(Items, new List<WorkItemSummaryDto>
-        {
+        AnswerItems(
+        [
             Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1) with { Origin = RequirementOrigin.Stated },
             Item(2, "REQ-2", WorkItemType.Requirement, WorkItemStage.Done, 2) with
             {
                 Origin = RequirementOrigin.Inferred, Verification = RequirementVerification.ToRevise
             },
             Item(3, "ISS-3", WorkItemType.Issue, WorkItemStage.Backlog, 1)
-        });
+        ]);
 
         Assert.Equal(
             ["Stated", "Inferred, to revise", ""],
@@ -242,7 +284,97 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         await Switch(page, "Show deferred").ChangeAsync(true);
 
         Assert.Equal(
-            Items + "?Type=Issue&PriorityTo=5&Tags=ui&Tags=export&View=list&IncludeDeferred=True", _api.Requests[^1]);
+            Items + "?Type=Issue&PriorityTo=5&Tags=ui&Tags=export&View=list&IncludeDeferred=True&PageSize=50", _api.Requests[^1]);
+    }
+
+    [Fact]
+    public async Task AHeading_SortsTheListByItsColumn_AndTheOtherWayWhenChosenAgain()
+    {
+        var page = RenderPage("?View=list&Page=2");
+        Assert.Empty(page.FindAll("th[aria-sort]"));
+
+        await Button(page, "Due date").ClickAsync(new());
+
+        Assert.EndsWith("?View=list&Sort=DueDate", Address);
+        Assert.Equal(Items + "?View=list&Sort=DueDate&PageSize=50", _api.Requests[^1]);
+        Assert.Equal(("Due date", "ascending"), SortedBy());
+
+        await Button(page, "Due date").ClickAsync(new());
+
+        Assert.Equal(Items + "?View=list&Sort=DueDate&Descending=True&PageSize=50", _api.Requests[^1]);
+        Assert.Equal(("Due date", "descending"), SortedBy());
+
+        await Button(page, "Title").ClickAsync(new());
+
+        Assert.Equal(Items + "?View=list&Sort=Title&PageSize=50", _api.Requests[^1]);
+        Assert.Equal(("Title", "ascending"), SortedBy());
+
+        await Button(page, "Board").ClickAsync(new());
+
+        Assert.Equal(Items, _api.Requests[^1]);
+
+        (string, string?) SortedBy()
+        {
+            var heading = Assert.Single(page.FindAll("th[aria-sort]"));
+            return (heading.TextContent.Trim(), heading.GetAttribute("aria-sort"));
+        }
+    }
+
+    [Theory]
+    [InlineData("Item", "Number")]
+    [InlineData("Title", "Title")]
+    [InlineData("Stage", "Stage")]
+    [InlineData("Priority", "Priority")]
+    [InlineData("Assignee", "Assignee")]
+    [InlineData("Due date", "DueDate")]
+    [InlineData("Last change", "LastChange")]
+    public async Task EachColumnThatCanBeSorted_HasSuchAHeading(string heading, string sort)
+    {
+        var page = RenderPage("?View=list");
+
+        await Button(page, heading).ClickAsync(new());
+
+        Assert.EndsWith($"&Sort={sort}", Address);
+    }
+
+    [Fact]
+    public void TheList_SaysWhenEachItemLastChanged()
+    {
+        AnswerItems(
+        [
+            Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1) with { LastChangedAtUtc = new(2027, 1, 8) }
+        ]);
+
+        Assert.Equal("8 Jan 2027", RenderPage("?View=list").Find("tbody td:nth-child(9)").TextContent);
+    }
+
+    [Fact]
+    public async Task TheList_ShowsAPageAtATime_WithTheNumberFound_AndAFilterGoesBackToTheFirst()
+    {
+        _api.AnswerPage(Items, [Item(51, "REQ-51", WorkItemType.Requirement, WorkItemStage.Backlog, 51)], 120);
+        var page = RenderPage("?View=list&Page=2");
+
+        Assert.Equal("120 items found", page.Find("[data-testid=found]").TextContent);
+        Assert.Equal(Items + "?View=list&Page=2&PageSize=50", _api.Requests[^1]);
+        Assert.Equal("2", page.Find(".mud-pagination [aria-current=page], .mud-pagination [aria-current=true]").TextContent.Trim());
+
+        await Button(page, "3").ClickAsync(new());
+
+        Assert.EndsWith("?View=list&Page=3", Address);
+        Assert.Equal(Items + "?View=list&Page=3&PageSize=50", _api.Requests[^1]);
+
+        await Switch(page, "Overdue").ChangeAsync(true);
+
+        Assert.EndsWith("?View=list&Overdue=True", Address);
+    }
+
+    [Fact]
+    public void AListOfOnePage_HasNoPagesToChoose()
+    {
+        var page = RenderPage("?View=list");
+
+        Assert.Equal("3 items found", page.Find("[data-testid=found]").TextContent);
+        Assert.Empty(page.FindComponents<MudPagination>());
     }
 
     [Theory]
@@ -250,7 +382,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     [InlineData("?View=list")]
     public void WithoutItems_ThePageSaysSo(string query)
     {
-        _api.Answer(Items, new List<WorkItemSummaryDto>());
+        AnswerItems([]);
 
         Assert.Single(RenderPage(query).FindAll("[data-testid=no-items]"));
     }
@@ -273,6 +405,8 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         _popovers = Render<MudPopoverProvider>();
         return Render<BoardPage>(parameters => parameters.Add(p => p.ProjectId, 7));
     }
+
+    private void AnswerItems(List<WorkItemSummaryDto> items) => _api.AnswerPage(Items, items, items.Count);
 
     private static WorkItemSummaryDto Item(
         int number, string key, WorkItemType type, WorkItemStage stage, int? rank, params string[] tags) =>

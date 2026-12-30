@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -32,6 +33,14 @@ public sealed class FakeTrackerApi : HttpMessageHandler, IHttpClientFactory
         _answers[request] = () => new HttpResponseMessage(status)
         {
             Content = body is null ? null : JsonContent.Create(body, body.GetType())
+        };
+
+    /// <summary>Answers a request with a page of a list, of which there are more on other pages.</summary>
+    public void AnswerPage<T>(string request, List<T> items, int total) =>
+        _answers[request] = () => new HttpResponseMessage
+        {
+            Content = JsonContent.Create(items),
+            Headers = { { ApiHeaders.TotalCount, total.ToString(CultureInfo.InvariantCulture) } }
         };
 
     /// <summary>The Range header of the last request.</summary>

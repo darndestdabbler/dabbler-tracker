@@ -1,10 +1,10 @@
-@* Finds another item of the project, by part of its title or by its key, and
+@* Finds another item of the project, by part of its text or by its key, and
    closes with the WorkItemSummaryDto that the person chooses. *@
 @inject TrackerApiClient Api
 
 <MudDialog DefaultFocus="DefaultFocus.FirstChild">
     <DialogContent>
-        <MudTextField T="string" Value="_text" ValueChanged="SearchAsync" Label="Part of the title, or a key such as REQ-12"
+        <MudTextField T="string" Value="_text" ValueChanged="SearchAsync" Label="Part of the title or the text, or a key such as REQ-12"
                       Immediate="true" DebounceInterval="300" InputId="find-item-text" />
         @if (_error is not null)
         {

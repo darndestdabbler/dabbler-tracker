@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Dabbler.Tracker.Shared;
 using Dabbler.Tracker.Shared.Attachments;
 
 namespace Dabbler.Tracker.Web.Data;
@@ -15,6 +17,15 @@ public sealed class TrackerApiException(string message) : Exception(message);
 public sealed class TrackerApiClient(IHttpClientFactory httpClientFactory)
 {
     public Task<T> GetAsync<T>(string url) => SendAsync<T>(HttpMethod.Get, url);
+
+    /// <summary>A page of a list, and how many there are on every page together.</summary>
+    public async Task<(List<T> Items, int Total)> GetPageAsync<T>(string url)
+    {
+        using var response = await SendCoreAsync(HttpMethod.Get, url, content: null);
+        return (
+            (await response.Content.ReadFromJsonAsync<List<T>>())!,
+            int.Parse(response.Headers.GetValues(ApiHeaders.TotalCount).Single(), CultureInfo.InvariantCulture));
+    }
 
     /// <summary>Sends a request whose answer carries a value.</summary>
     public async Task<T> SendAsync<T>(HttpMethod method, string url, object? body = null)

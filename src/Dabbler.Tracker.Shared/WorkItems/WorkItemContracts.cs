@@ -9,7 +9,8 @@ namespace Dabbler.Tracker.Shared.WorkItems;
 /// blocked, and DeferredReason when it is not deferred. Origin is null for an
 /// item that is not a requirement, and Verification for one that is not an
 /// inferred requirement at Done. IsOverdue is true once DueDate has passed, in
-/// UTC, on an item that is not Done or Closed.
+/// UTC, on an item that is not Done or Closed. LastChangedAtUtc is when the
+/// latest entry was added to its history.
 /// </summary>
 public record WorkItemSummaryDto(
     int Number,
@@ -25,7 +26,20 @@ public record WorkItemSummaryDto(
     RequirementVerification? Verification = null,
     ItemAssigneeDto? Assignee = null,
     DateOnly? DueDate = null,
-    bool IsOverdue = false);
+    bool IsOverdue = false,
+    DateTime LastChangedAtUtc = default);
+
+/// <summary>What a list of items can be sorted by.</summary>
+public enum WorkItemSort
+{
+    Number,
+    Title,
+    Stage,
+    Priority,
+    Assignee,
+    DueDate,
+    LastChange
+}
 
 /// <summary>The member of the project who is to see to an item.</summary>
 public record ItemAssigneeDto(int UserId, string Name);
@@ -36,11 +50,30 @@ public record ItemAssigneeDto(int UserId, string Name);
 /// </summary>
 public record WorkItemQuery
 {
-    /// <summary>Only the items whose title contains this text, in any case, or whose key or number it is.</summary>
+    /// <summary>
+    /// Only the items whose title, summary or specification, as they are now,
+    /// contains this text, in any case, or whose key or number it is.
+    /// </summary>
     public string? Text { get; init; }
 
     /// <summary>Only the items that the person who asks reported.</summary>
     public bool Mine { get; init; }
+
+    /// <summary>Only the items that this person reported.</summary>
+    public int? ReporterUserId { get; init; }
+
+    /// <summary>The first and the last day, in UTC, on which the items to list were reported.</summary>
+    public DateOnly? ReportedFrom { get; init; }
+
+    public DateOnly? ReportedTo { get; init; }
+
+    /// <summary>
+    /// The first and the last day, in UTC, on which the items to list last
+    /// changed, which is when the latest entry was added to their history.
+    /// </summary>
+    public DateOnly? ChangedFrom { get; init; }
+
+    public DateOnly? ChangedTo { get; init; }
 
     /// <summary>Only the items whose assignee is the person who asks.</summary>
     public bool AssignedToMe { get; init; }
@@ -81,6 +114,22 @@ public record WorkItemQuery
 
     /// <summary>Deferred items are left out unless this is asked for.</summary>
     public bool IncludeDeferred { get; init; }
+
+    /// <summary>
+    /// Null for type by type, each in its order of priority. An item without
+    /// what is sorted by comes last, in either direction.
+    /// </summary>
+    public WorkItemSort? Sort { get; init; }
+
+    public bool Descending { get; init; }
+
+    /// <summary>The page to list, with 1 first. It counts only with a PageSize.</summary>
+    [Range(1, 1_000_000)]
+    public int Page { get; init; } = 1;
+
+    /// <summary>How many items a page has. Null lists them all.</summary>
+    [Range(1, 200)]
+    public int? PageSize { get; init; }
 }
 
 /// <summary>

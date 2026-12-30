@@ -126,7 +126,7 @@ public sealed class FindItemDialogTests : BunitContext, IAsyncLifetime
         Search("slow");
 
         Assert.Equal("Items that match", _dialogs.WaitForElement("[data-testid=found]").GetAttribute("aria-label"));
-        Assert.Contains("Part of the title", _dialogs.Find("label[for=find-item-text]").TextContent);
+        Assert.Contains("Part of the title or the text", _dialogs.Find("label[for=find-item-text]").TextContent);
         Assert.Equal("status", _dialogs.Find("[data-testid=found-count]").GetAttribute("role"));
     }
 

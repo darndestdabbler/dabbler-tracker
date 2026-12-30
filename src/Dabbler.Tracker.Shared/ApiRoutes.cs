@@ -66,7 +66,7 @@ public static class WebRoutes
     public const string AttachmentLinks = "attachment-links";
 }
 
-/// <summary>Request headers of Tracker's own, beside Dabbler.Security's.</summary>
+/// <summary>Headers of Tracker's own, beside Dabbler.Security's.</summary>
 public static class ApiHeaders
 {
     /// <summary>
@@ -74,4 +74,10 @@ public static class ApiHeaders
     /// Api lets it reach.
     /// </summary>
     public const string FormAssignmentId = "X-Form-Assignment-Id";
+
+    /// <summary>
+    /// Answered with a project's work items: how many match the query, on
+    /// every page together.
+    /// </summary>
+    public const string TotalCount = "X-Total-Count";
 }

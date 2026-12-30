@@ -19,13 +19,16 @@
                data-testid="new-item">New issue or requirement</MudButton>
     <MudButtonGroup OverrideStyles="false" role="group" aria-label="Show as">
         <MudButton Color="Color.Primary" Variant="@(IsList ? Variant.Outlined : Variant.Filled)" aria-pressed="@(IsList ? "false" : "true")"
-                   OnClick="@(() => Ask(new() { [nameof(View)] = null }))">Board</MudButton>
+                   OnClick="@(() => Ask(new() { [nameof(View)] = null, [nameof(Sort)] = null, [nameof(Descending)] = null }))">Board</MudButton>
         <MudButton Color="Color.Primary" Variant="@(IsList ? Variant.Filled : Variant.Outlined)" aria-pressed="@(IsList ? "true" : "false")"
                    OnClick="@(() => Ask(new() { [nameof(View)] = "list" }))">List</MudButton>
     </MudButtonGroup>
 </MudStack>
 
 <MudPaper Class="pa-4 mb-4">
+    <MudTextField T="string" Value="Text" ValueChanged="@(text => Ask(new() { [nameof(Text)] = NullIfBlank(text) }))"
+                  Label="Search the title and the text, or a key such as REQ-12" Immediate="true" DebounceInterval="300"
+                  Clearable="true" InputType="InputType.Search" InputId="search-text" Class="mb-4" />
     <DeclarativeFilterPanel TEntity="WorkItemSummaryDto" Config="Filters" InitialValues="FiltersInAddress()"
                             FilterChanged="AskForFilters" AriaLabel="Filter the work items" />
     <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
@@ -44,17 +47,14 @@
                    ValueChanged="@(on => Ask(new() { [nameof(NoRequirement)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="Show deferred" Color="Color.Primary" Value="IncludeDeferred"
                    ValueChanged="@(on => Ask(new() { [nameof(IncludeDeferred)] = on ? true : null }))" />
-        <div class="assignee-filter">
-            <MudSelect T="int?" Label="Assigned to" Clearable="true"
-                       Value="@(int.TryParse(AssigneeUserId, out var assignee) ? assignee : null)"
-                       ValueChanged="@(id => Ask(new() { [nameof(AssigneeUserId)] = id }))"
-                       ToStringFunc="@(id => _members.Find(member => member.UserId == id)?.Name)">
-                @foreach (var member in _members)
-                {
-                    <MudSelectItem T="int?" Value="member.UserId">@member.Name</MudSelectItem>
-                }
-            </MudSelect>
-        </div>
+    </MudStack>
+    <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
+        @PersonFilter("Assigned to", nameof(AssigneeUserId), AssigneeUserId)
+        @PersonFilter("Reported by", nameof(ReporterUserId), ReporterUserId)
+        @DateFilter("Reported from", nameof(ReportedFrom), ReportedFrom)
+        @DateFilter("Reported to", nameof(ReportedTo), ReportedTo)
+        @DateFilter("Last changed from", nameof(ChangedFrom), ChangedFrom)
+        @DateFilter("Last changed to", nameof(ChangedTo), ChangedTo)
     </MudStack>
 </MudPaper>
 
@@ -68,7 +68,7 @@ else if (_items is null)
 }
 else
 {
-    @if (_items.Count == 0)
+    @if (_total == 0)
     {
         <MudText Class="mb-4" role="status" data-testid="no-items">There are no work items to show with these filters.</MudText>
     }
@@ -101,19 +101,21 @@ else
             }
         </div>
     }
-    else if (_items.Count > 0)
+    else if (_total > 0)
     {
+        <MudText Class="mb-2" role="status" data-testid="found">@(_total == 1 ? "1 item found" : $"{_total} items found")</MudText>
         <MudSimpleTable Hover="true" data-testid="list">
             <thead>
                 <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col">Title</th>
+                    @SortHeading("Item", WorkItemSort.Number)
+                    @SortHeading("Title", WorkItemSort.Title)
                     <th scope="col">Type</th>
-                    <th scope="col">Stage</th>
+                    @SortHeading("Stage", WorkItemSort.Stage)
                     <th scope="col">Origin</th>
-                    <th scope="col">Priority</th>
-                    <th scope="col">Assignee</th>
-                    <th scope="col">Due date</th>
+                    @SortHeading("Priority", WorkItemSort.Priority)
+                    @SortHeading("Assignee", WorkItemSort.Assignee)
+                    @SortHeading("Due date", WorkItemSort.DueDate)
+                    @SortHeading("Last change", WorkItemSort.LastChange)
                     <th scope="col">Tags</th>
                 </tr>
             </thead>
@@ -129,11 +131,18 @@ else
                         <td>@item.PriorityRank</td>
                         <td data-testid="assignee">@item.Assignee?.Name</td>
                         <td><DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" /></td>
+                        <td class="item-changed">@item.LastChangedAtUtc.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
                         <td>@Tagged(item)</td>
                     </tr>
                 }
             </tbody>
         </MudSimpleTable>
+        @if (_total > PageSize)
+        {
+            <MudPagination Class="mt-4" aria-label="Pages of the list" Count="@((_total + PageSize - 1) / PageSize)"
+                           Selected="@(int.TryParse(Page, out var page) ? page : 1)"
+                           SelectedChanged="@(chosen => Ask(new() { [nameof(Page)] = chosen == 1 ? null : chosen }))" />
+        }
     }
 }
 
@@ -180,9 +189,13 @@ else
             }
         ]);
 
+    // How many items the list shows at a time. The board shows them all.
+    private const int PageSize = 50;
+
     [Parameter] public int ProjectId { get; set; }
 
     // Kept as text: the Api says what is wrong with a value it does not know.
+    [SupplyParameterFromQuery] public string? Text { get; set; }
     [SupplyParameterFromQuery] public string? Type { get; set; }
     [SupplyParameterFromQuery] public string? Stage { get; set; }
     [SupplyParameterFromQuery] public string? Origin { get; set; }
@@ -193,6 +206,11 @@ else
     [SupplyParameterFromQuery] public bool Mine { get; set; }
     [SupplyParameterFromQuery] public bool AssignedToMe { get; set; }
     [SupplyParameterFromQuery] public string? AssigneeUserId { get; set; }
+    [SupplyParameterFromQuery] public string? ReporterUserId { get; set; }
+    [SupplyParameterFromQuery] public string? ReportedFrom { get; set; }
+    [SupplyParameterFromQuery] public string? ReportedTo { get; set; }
+    [SupplyParameterFromQuery] public string? ChangedFrom { get; set; }
+    [SupplyParameterFromQuery] public string? ChangedTo { get; set; }
     [SupplyParameterFromQuery] public bool Unassigned { get; set; }
     [SupplyParameterFromQuery] public bool Overdue { get; set; }
     [SupplyParameterFromQuery] public bool QuestionsForMe { get; set; }
@@ -202,9 +220,15 @@ else
     /// <summary>"list" for the list; the board otherwise.</summary>
     [SupplyParameterFromQuery] public string? View { get; set; }
 
+    // How the list is sorted, and the page of it that is shown.
+    [SupplyParameterFromQuery] public string? Sort { get; set; }
+    [SupplyParameterFromQuery] public bool Descending { get; set; }
+    [SupplyParameterFromQuery] public string? Page { get; set; }
+
     private ProjectDto? _project;
     private List<ProjectMemberDto> _members = [];
     private List<WorkItemSummaryDto>? _items;
+    private int _total;
     private string? _error;
     private string? _asked;
 
@@ -212,7 +236,8 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var url = $"{ApiRoutes.Projects}/{ProjectId}/items{new Uri(Navigation.Uri).Query}";
+        var url = $"{ApiRoutes.Projects}/{ProjectId}/items{new Uri(Navigation.Uri).Query}"
+            + (IsList ? $"&{nameof(PageSize)}={PageSize}" : "");
         if (url == _asked)
         {
             return;
@@ -227,10 +252,10 @@ else
                 _project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
             }
 
-            var items = await Api.GetAsync<List<WorkItemSummaryDto>>(url);
+            var (items, total) = await Api.GetPageAsync<WorkItemSummaryDto>(url);
             if (url == _asked)
             {
-                (_items, _error) = (items, null);
+                (_items, _total, _error) = (items, total, null);
             }
         }
         catch (TrackerApiException ex)
@@ -242,9 +267,13 @@ else
         }
     }
 
-    /// <summary>Changes these parts of the page's address, which loads the items again.</summary>
+    /// <summary>
+    /// Changes these parts of the page's address, which loads the items again,
+    /// from the first page unless another is asked for.
+    /// </summary>
     private void Ask(Dictionary<string, object?> changes)
     {
+        changes.TryAdd(nameof(Page), null);
         var address = Navigation.GetUriWithQueryParameters(changes);
         if (address != Navigation.Uri)
         {
@@ -293,6 +322,46 @@ else
     private sealed record Choice(string Value, string Label)
     {
         public override string ToString() => Label;
+    }
+
+    private static string? NullIfBlank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    private RenderFragment PersonFilter(string label, string name, string? userId) =>
+        @<div class="board-filter">
+            <MudSelect T="int?" Label="@label" Clearable="true" Value="@(int.TryParse(userId, out var id) ? id : null)"
+                       ValueChanged="@(chosen => Ask(new() { [name] = chosen }))"
+                       ToStringFunc="@(value => _members.Find(member => member.UserId == value)?.Name)">
+                @foreach (var member in _members)
+                {
+                    <MudSelectItem T="int?" Value="member.UserId">@member.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </div>;
+
+    // A browser's date field and the Api write a date in the same way.
+    private RenderFragment DateFilter(string label, string name, string? date) =>
+        @<div class="board-filter">
+            <MudTextField T="string" Label="@label" Value="@date" ValueChanged="@(day => Ask(new() { [name] = NullIfBlank(day) }))"
+                          InputType="InputType.Date" ShrinkLabel="true" InputId="@name" />
+        </div>;
+
+    /// <summary>A heading that sorts the list by its column, and the other way when it is chosen again.</summary>
+    private RenderFragment SortHeading(string label, WorkItemSort sort)
+    {
+        var isSorted = Sort == sort.ToString();
+        return
+            @<th scope="col" aria-sort="@(!isSorted ? null : Descending ? "descending" : "ascending")">
+                <button type="button" class="sort-heading" @onclick="@(() => Ask(new()
+                {
+                    [nameof(Sort)] = sort.ToString(), [nameof(Descending)] = isSorted && !Descending ? true : null
+                }))">
+                    @label
+                    @if (isSorted)
+                    {
+                        <MudIcon Size="Size.Small" Icon="@(Descending ? Icons.Material.Filled.ArrowDownward : Icons.Material.Filled.ArrowUpward)" />
+                    }
+                </button>
+            </th>;
     }
 
     private string ItemUrl(WorkItemSummaryDto item) => $"/projects/{ProjectId}/items/{item.Number}";

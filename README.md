@@ -191,6 +191,27 @@ The item's page, the board and the list show both. An item is **Overdue** from t
 
 On the Api it is `PUT api/projects/{projectId}/items/{number}/assignment` with `{"rowVersion": 3, "assigneeUserId": 12, "dueDate": "2027-01-08"}`, which sets both: null takes one away. The list takes `AssignedToMe=true`, `AssigneeUserId=12`, `Unassigned=true` and `Overdue=true`.
 
+## Finding an item
+
+A project's work items are shown as a board or as a list, with the same filters. **Search** looks for the text in the title, the summary and the specification as they are now, in upper or lower case, and finds an item by its key, such as `REQ-12`, or its number too. Other filters are the person who reported the item, and the first and last day on which it was reported or last changed. The days are in UTC. An item last changed when the latest entry was added to its history; a change of its tags is not in the history, so it does not count.
+
+In the list, choose the heading of a column to sort by it, and choose it again to turn the order around. An item that has nothing in that column, such as no due date, comes last either way. The list shows 50 items at a time, and says how many were found.
+
+The page's address carries the filters, the order and the page, so a bookmark keeps a search.
+
+On the Api it is `GET api/projects/{projectId}/items`, which takes, beside the other filters:
+
+| Parameter | What it does |
+|-----------|--------------|
+| `Text=quoted field` | searches, as above |
+| `ReporterUserId=12` | only what this person reported |
+| `ReportedFrom=2027-01-01`, `ReportedTo=2027-01-31` | only what was reported on these days or between them; either one can be left out |
+| `ChangedFrom=2027-01-01`, `ChangedTo=2027-01-31` | the same for the last change |
+| `Sort=DueDate`, `Descending=true` | sorts by `Number`, `Title`, `Stage`, `Priority`, `Assignee`, `DueDate` or `LastChange`. Without `Sort`, the items come type by type, each in its order of priority |
+| `PageSize=50`, `Page=2` | gives one page, of at most 200 items. Without `PageSize`, all of them come |
+
+The answer's `X-Total-Count` header says how many items match, on every page together.
+
 ## Business database migrations
 
 Tracker's own tables (projects, members, API tokens, forms, form links, form responses with their corrections, work items with their revisions, history, comments, links, refinement rounds, development runs and deployments, and what is known about attachments) belong to `TrackerDbContext` in the Api. They live in the same database as the security tables, but no app creates them at startup: apply the Api's migrations yourself, once the database is reachable. Run these from the repository root:

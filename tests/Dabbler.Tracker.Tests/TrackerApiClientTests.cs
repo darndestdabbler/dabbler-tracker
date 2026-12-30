@@ -26,6 +26,17 @@ public sealed class TrackerApiClientTests
     }
 
     [Fact]
+    public async Task GetPageAsync_ReadsTheItems_AndHowManyThereAre()
+    {
+        _api.AnswerPage("GET api/projects/7/items", ["a", "b"], 12);
+
+        var (items, total) = await _client.GetPageAsync<string>("api/projects/7/items");
+
+        Assert.Equal(["a", "b"], items);
+        Assert.Equal(12, total);
+    }
+
+    [Fact]
     public async Task SendAsync_SendsTheBody_AndReadsTheAnswer()
     {
         _api.Answer("POST api/projects", new ProjectDto(8, "Eight", false, [ProjectRole.PM], [ProjectRole.PM], false));

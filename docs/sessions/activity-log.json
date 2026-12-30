@@ -495,6 +495,13 @@
       "dateTime": "2026-12-30T15:39:28.469000-05:00",
       "task": "Show and work the tasks of a requirement or an issue on Web. The Api gets one read of an item's tasks, each with the moves the caller may make, and a new item can be given its assignee and due date as it is created, by those who may assign. The item's page lists the tasks with stage, assignee and due date, says how many are done, and adds one with a title, a description, an assignee and a due date. A task offers Start, Complete and Reassign, in that list and on its own page, to those who may. Controller tests, bUnit tests in ItemPageTests.cs, and one browser test that adds a task, reassigns it and completes it.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 59,
+      "dateTime": "2026-12-30T16:07:27.415000-05:00",
+      "task": "Widen the search of a project's work items and let the list be sorted and paged. On the Api, WorkItemQuery's text is also looked for in the current revision's summary and specification, and the query gains the reporter, the days from and to which an item was reported and last changed, a sort by number, title, stage, priority, assignee, due date or last change in either direction, and a page of a given size; the answer stays a JSON list and a response header carries the number of items found, so that no other caller changes. The last change is the latest entry in the item's history, a revision or an event, so no migration is needed. On BoardPage, the search field, the reporter and the dates join the filters, the headings of the list view sort by their column, and the list shows a page at a time with the number of items found, all of it kept in the page's address. Tests in WorkItemQueriesTests, TrackerApiClientTests and BoardPageTests; the README describes it.",
+      "releasable": false
     }
   ]
 }

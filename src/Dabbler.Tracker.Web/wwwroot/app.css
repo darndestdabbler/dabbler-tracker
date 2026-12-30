@@ -52,9 +52,30 @@ html, body {
     white-space: normal;
 }
 
-.item-key {
+.item-key,
+.item-changed {
     white-space: nowrap;
 }
+
+/* A heading of the list that sorts it */
+.sort-heading {
+    align-items: center;
+    color: var(--mud-palette-primary);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+    .sort-heading:hover {
+        text-decoration: underline;
+    }
+
+    .sort-heading:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
 
 .item-title {
     overflow-wrap: anywhere;
@@ -75,9 +96,9 @@ html, body {
     flex: 0 1 280px;
 }
 
-/* The board's filter by assignee, beside its switches */
-.assignee-filter {
-    flex: 0 1 280px;
+/* The board's filters by person and by date, below its switches */
+.board-filter {
+    flex: 0 1 150px;
 }
 
 /* What FindItemDialog finds, each a button as wide as the list */
