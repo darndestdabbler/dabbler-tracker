@@ -1307,9 +1307,9 @@
     {
       "number": 56,
       "title": "Edit, move and close an item from its page",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-30T12:29:46.150000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-30T13:07:01.950000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -1326,6 +1326,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "737bd3f7656640b3e3a37702a25701fa00e91275",
+        "pushed": true
       }
     },
     {
@@ -1402,7 +1409,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "33d7c6d0edaa16c41b895f8e822876f70cbd72b9",
+    "lookedAt": "737bd3f7656640b3e3a37702a25701fa00e91275",
     "commits": []
   }
 }
