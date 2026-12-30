@@ -961,10 +961,10 @@ own code does not change: no page, endpoint or entity is added, and the
 form is not sent through Tracker. Having an agent read the application
 in place of the ready batch, screenshots in the form, and a plan that a
 session writes from a brief are not part of these sessions. Session
-49 makes the walk-through simpler, and a person walks the whole of it
-before session 50 starts. 0.4.1 (session 50) is a proposal for the
-person to approve with this plan, a patch release: it changes scripts,
-documents and samples, and nothing in the product.
+49 makes the walk-through simpler, and a person walked the whole of it
+on 30 December 2026. What that walk found is the work of sessions 50 to
+55, and the release that was proposed here as 0.4.1 is session 56, as
+0.5.0.
 
 ### Session 49: The walk-through starts with one command
 
@@ -1005,4 +1005,150 @@ form. Where this differs from session 48, this holds. The four sessions,
 the patches and what they prove stay, and Tracker's own code does not
 change.
 
-### Session 50: Release 0.4.1 (release: 0.4.1)
+### Session 50: The walk-through kit after its first whole walk
+
+1. Register.
+2. Have `scripts/start-walkthrough.ps1` declare the suite `csv-parser`
+   with `expensive: true` in the `dabbler.yaml` it writes. The suite
+   covers `.`, and dabbler refuses such a suite that is not declared
+   expensive, which stopped session 1 of the walk-through after its
+   review. The script's test reads the `dabbler.yaml` of a project it
+   made and finds the suite declared so.
+3. In the kit's `walkthrough.form.json` and `session-plan.md`, say at
+   step 7 that the private window is signed in for that one form only,
+   and to close it once the form is submitted; and at step 8, to go
+   back to the window that is signed in as `admin@local.test`. The
+   engine says the same when it gives the person the page of step 8.
+   `WalkthroughFormTests.cs` holds the two together as before.
+
+This session changes the kit and nothing in Tracker. The made-up address
+of a build and the item numbers that steps 2 and 6 ask for are put right
+in sessions 51 and 52, with the pages they depend on.
+
+### Session 51: A build without an address, and what "Access denied" says
+
+1. Register.
+2. Let a deployment have no address. `Url` becomes optional in
+   `Deployment`, in its contracts and in the database, with a
+   migration; an address that is given is checked as today. Where a
+   build has none, the testing form that `TestingFormDrafter` writes
+   says to try the build and names no address, and every other place
+   that shows a deployment leaves the address out. Tests in
+   `DeploymentTests.cs`, `DeploymentsControllerTests.cs` and the
+   drafter's tests: a deployment without an address is stored and
+   listed, and its testing form names none.
+3. Have the kit's `walkthrough.ps1` send no address with a build: the
+   sample is a console program, and nothing is at
+   `https://csv-parser.example.com`. Steps 4, 5 and 9 of the form say
+   that the build is run from a terminal, as they do, and no longer
+   meet a form that says otherwise. `WalkthroughScriptTests.cs` is
+   brought up to date.
+4. Have `AccessDeniedCard` tell the two cases apart. To someone whose
+   sign-in a form link opened, it says that this sign-in is for one
+   form only, links back to that form, and offers to sign in to
+   Tracker. To anyone else it says what it says today. Tests in
+   `AccessDeniedCardTests.cs`, for both.
+
+### Session 52: Find the item to link, and one scrollbar
+
+1. Register.
+2. Let the Api's list of a project's items be searched: `WorkItemQuery`
+   takes a text, and the list holds the items whose title contains it
+   or whose key or number it is. Tests in the controller's tests.
+3. In `ItemLinks`, replace the field **Item number** with a button
+   **Find item**, which opens a dialog. The person types part of a
+   title, or a key such as `REQ-12`, and sees the items that match,
+   each with its key, title, type and stage, without the item they are
+   on. Choosing one closes the dialog and shows the item beside
+   **Add link**. The dialog works from the keyboard and names its
+   parts for a screen reader. Nobody types a number any more. Tests in
+   `ItemLinksTests.cs` and the dialog's own.
+4. Give the page of a form one vertical scrollbar. On `AssignmentPage`
+   and wherever else `RendererHost` shows a form, the form takes the
+   height that is left in the window and the page around it does not
+   scroll; **Files for your answers** folds to one line that opens. A
+   browser test in `Dabbler.Tracker.EndToEnd` opens an assignment in a
+   window of 1280 by 720 and finds that the page itself does not
+   scroll.
+5. Change steps 2 and 6 of the kit's form, and the session plan with
+   them, to the dialog: choose **Find item**, type part of the
+   requirement's title, and choose it. Neither names a number or the
+   **Baseline** page any more.
+
+### Session 53: The queue of assignments
+
+1. Register.
+2. Add to the Api the list of a project's assignments, for a PM of the
+   project and for a SystemAdmin: for each, the form's name, whether it
+   asks questions or asks for a test, the item and its round, whom it
+   asks, when it was sent, and whether it is not opened, a draft or
+   submitted, and when. It can be narrowed to one person and to one
+   state. Add the reading of one assignment with its answers and its
+   files, for the same people. Anyone else is refused both. Tests in
+   the controller's tests, with a member who is not a PM.
+3. Add the page `/projects/{id}/assignments`, **Assignments**, reached
+   from the project's page by those who may see it. It shows the list
+   with its two filters, and each row opens the assignment as its
+   person filled it in, in the renderer, where nothing can be changed.
+   Today an assignment opens by its link only, and only for the person
+   it asks. bUnit tests for the page, and one browser test.
+
+### Session 54: Correct a submitted form
+
+1. Register.
+2. Add the correction of a submitted answer. A PM of the project or a
+   SystemAdmin gives the corrected answers and a reason, which is
+   required. The correction is stored beside the answer and signed by
+   the one who made it, with a migration; the person's own signed
+   answers are kept as they were, and a second correction is kept
+   beside the first. It keeps the form's rules as a submission does.
+   It is refused once the round it belongs to is decided, or the
+   testing round signed off, and for an answer that is still a draft.
+   Tests in the domain's and the controller's tests.
+3. From then on Tracker reads the latest correction wherever it reads
+   an answer: the proposal of a round, the sign-off of a test, and the
+   item's timeline, which shows the correction with its reason and its
+   author, and the answers before it. The person is told by mail that
+   their answers were corrected, by whom and why. A test for each
+   reader.
+4. On the page of session 53, **Correct answers** opens a submitted
+   form filled in as it was, takes the changes and the reason, and
+   stores them. The person's own page of the form then says that it
+   was corrected, by whom and when. bUnit tests, and one browser test
+   from the submission to the corrected timeline.
+
+### Session 55: What the Api offers, against the pages
+
+1. Register.
+2. Write `docs/planning/api-pages.md`: every operation of the Api, who
+   may call it, and the page of Web that offers it, or that none does.
+   It is read from the controllers and the pages, not from memory.
+   Operations that only dabbler or a script should call, such as the
+   import of a baseline and the sending of a run, are named as such,
+   with the page where their result can be seen, or that there is none.
+3. In the same document, propose the sessions that close the gaps, so
+   that everything the Api offers has a page that an admin can see:
+   each with its pages, its tests, and what it leaves out. They are a
+   proposal for the person to approve, and a consultation adds the
+   approved ones to this plan. This session changes no code.
+
+Sessions 50 to 55 answer the first whole walk of the walk-through, by
+its author, on 30 December 2026. Two things stopped or misled it and
+were in the kit: a suite that dabbler refused, and a build at an address
+where nothing is. One was in both: "Access denied" after the form that a
+link opened, which neither the form nor the page explained. The rest is
+what the person asked of Tracker on the way: to find an item to link by
+searching and not by typing its number, one scrollbar on the page of a
+form, a queue of everyone's assignments, and to correct a form after it
+was submitted, as when someone calls to say that they meant to answer
+differently. A submitted answer stays signed and unchanged: a correction
+is a second signed record with a reason, which the person approved on 30
+December 2026 in place of changing the answer or reopening it. The
+person also asked that everything the Api offers have a page that an
+admin can see. That is wider than these sessions, so session 55 lists
+what is missing and proposes the sessions, and none is planned unseen.
+0.5.0 (session 56) is a proposal for the person to approve with this
+plan, a minor release: Tracker gets new pages and a migration, and
+breaks nothing. It takes the place of 0.4.1, which is not released.
+
+### Session 56: Release 0.5.0 (release: 0.5.0)
