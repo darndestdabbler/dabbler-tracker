@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Shared.Projects;
+using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -130,6 +131,31 @@ public sealed class ProjectMembersControllerTests : IDisposable
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Null(Stored(TrackerApiFactory.Developer));
+    }
+
+    [Fact]
+    public async Task Remove_TakesThePersonOffTheirItems()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var items = $"api/projects/{_api.ProjectA.Id}/items";
+        foreach (var assignee in new[] { TrackerApiFactory.Developer, TrackerApiFactory.Pm })
+        {
+            var created = await client.PostAsJsonAsync(
+                items, new CreateWorkItemRequest(WorkItemType.Issue, null, "Export", "", "", []));
+            var item = (await created.Content.ReadFromJsonAsync<WorkItemDto>())!;
+            (await client.PutAsJsonAsync(
+                $"{items}/{item.Number}/assignment", new AssignWorkItemRequest(item.RowVersion, assignee, null)))
+                .EnsureSuccessStatusCode();
+        }
+
+        await client.DeleteAsync($"{MembersUrl}/{TrackerApiFactory.Developer}");
+
+        var left = await client.GetFromJsonAsync<List<WorkItemSummaryDto>>(items);
+        Assert.Equal([null, "pm"], left!.Select(i => i.Assignee?.Name));
+        var timeline = await client.GetFromJsonAsync<List<TimelineEntryDto>>($"{items}/1/timeline");
+        Assert.Equal(
+            (TimelineEntryKind.Unassigned, "pm", "developer"),
+            (timeline![^1].Kind, timeline[^1].UserName, timeline[^1].AssigneeName));
     }
 
     [Fact]

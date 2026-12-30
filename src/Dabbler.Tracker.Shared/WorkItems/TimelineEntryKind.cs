@@ -28,7 +28,10 @@ public enum TimelineEntryKind
     Confirmed,
     Corrected,
     NotIntended,
-    VerificationStale
+    VerificationStale,
+    Assigned,
+    Unassigned,
+    DueDateChanged
 }
 
 /// <summary>Writes a kind as its name, and refuses a number, which might name none.</summary>

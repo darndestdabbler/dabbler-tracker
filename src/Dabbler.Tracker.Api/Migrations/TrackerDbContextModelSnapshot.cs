@@ -1015,6 +1015,9 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int?>("ApprovedRevisionNumber")
                         .HasColumnType("int");
 
+                    b.Property<int?>("AssigneeUserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("BlockedReason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -1025,6 +1028,9 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<string>("DeferredReason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("Evidence")
                         .IsRequired()
@@ -1134,6 +1140,9 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AssigneeUserId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("AtUtc")
                         .HasColumnType("datetime2");

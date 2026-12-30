@@ -484,6 +484,75 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void TheAssigneeAndTheDueDate_AreShown_AndOverdueIsSaidInWords()
+    {
+        var page = RenderPage(Requirement);
+        Assert.Equal("Not assigned", Text(page, "assignee"));
+        Assert.Empty(page.FindAll("[data-testid=due], [data-testid=overdue]"));
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Set assignee and due date");
+
+        page = RenderPage(Requirement with { Assignee = new(11, "Bob"), DueDate = new(2027, 1, 8) });
+        Assert.Equal("Assigned to Bob", Text(page, "assignee"));
+        Assert.Equal("Due 8 Jan 2027", Text(page, "due"));
+        Assert.Empty(page.FindAll("[data-testid=overdue]"));
+
+        page = RenderPage(Requirement with { DueDate = new(2026, 1, 8), IsOverdue = true });
+        Assert.Equal("Overdue", Text(page, "overdue"));
+    }
+
+    [Fact]
+    public async Task TheAssigneeAndTheDueDate_AreSetTogether_AndARefusalKeepsWhatWasChosen()
+    {
+        const string assignment = "PUT api/projects/7/items/12/assignment";
+        _actions = _actions with { CanAssign = true };
+        var page = RenderPage(Requirement with { Assignee = new(10, "Ann"), DueDate = new(2027, 1, 8) });
+        _api.Refuse(assignment, HttpStatusCode.Conflict, new { detail = "It was changed." });
+        await Button(page, "Set assignee and due date").ClickAsync(new());
+        var assignee = page.FindComponents<MudSelect<int?>>().Single(select => select.Instance.Label == "Assignee");
+        Assert.Equal("Ann", assignee.Find("input").GetAttribute("value"));
+        Assert.Equal("2027-01-08", page.Find("#item-due-date").GetAttribute("value"));
+
+        await page.InvokeAsync(() => assignee.Instance.ValueChanged.InvokeAsync(11));
+        page.Find("#item-due-date").Change("2027-02-01");
+        page.Find("[data-testid=assignment-form]").Submit();
+        Assert.Equal("It was changed.", Text(page, "assignment-error"));
+        Assert.Equal("2027-02-01", page.Find("#item-due-date").GetAttribute("value"));
+
+        _api.Answer(assignment, Requirement);
+        Answer(Requirement with { Assignee = new(11, "Bob"), DueDate = new(2027, 2, 1) });
+        page.Find("[data-testid=assignment-form]").Submit();
+
+        Assert.Equal(assignment + " {\"rowVersion\":4,\"assigneeUserId\":11,\"dueDate\":\"2027-02-01\"}", Changes[^1]);
+        Assert.Equal("Assigned to Bob", Text(page, "assignee"));
+
+        await Button(page, "Set assignee and due date").ClickAsync(new());
+        assignee = page.FindComponents<MudSelect<int?>>().Single(select => select.Instance.Label == "Assignee");
+        await page.InvokeAsync(() => assignee.Instance.ValueChanged.InvokeAsync(null));
+        page.Find("#item-due-date").Change("");
+        page.Find("[data-testid=assignment-form]").Submit();
+
+        Assert.Equal(assignment + " {\"rowVersion\":4,\"assigneeUserId\":null,\"dueDate\":null}", Changes[^1]);
+    }
+
+    [Fact]
+    public void TheTimeline_SaysWhoWasAssigned_AndWhatTheDueDateBecame()
+    {
+        var page = RenderPage(
+            Requirement,
+            new(TimelineEntryKind.Assigned, 10, "Ann", Morning, null, null, null, null, AssigneeName: "Bob"),
+            new(TimelineEntryKind.DueDateChanged, 10, "Ann", Morning, "8 Jan 2027", null, null, null),
+            new(TimelineEntryKind.Unassigned, 10, "Ann", Morning, null, null, null, null, AssigneeName: "Bob"));
+
+        Assert.Equal(
+            [
+                "Assigned|Ann|24 Dec 2026, 09:05 UTC|to Bob|",
+                "DueDateChanged|Ann|24 Dec 2026, 09:05 UTC||8 Jan 2027",
+                "Unassigned|Ann|24 Dec 2026, 09:05 UTC|from Bob|"
+            ],
+            Timeline(page));
+    }
+
+    [Fact]
     public void OnlyTheMovesTheApiAllows_AreShown()
     {
         Assert.Empty(RenderPage(Requirement).FindAll("[data-testid=moves]"));

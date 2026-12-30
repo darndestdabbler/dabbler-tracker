@@ -162,6 +162,7 @@ The page of an item offers what the person who looks at it may do, and nothing e
 |-------------|-----|--------------|
 | **Edit** | a PM, a BA or the person who reported the item | saves the title, the summary, the specification and the acceptance criteria as the item's next revision, which needs an approval of its own |
 | **Add tags**, **Edit tags** | the same | sets all of the item's tags; they are not part of a revision |
+| **Set assignee and due date** | a PM, a BA or a developer | says [who is to see to the item, and by when](#an-assignee-and-a-due-date) |
 | **Move to** a stage | a PM or a BA, and a developer too, except out of Backlog; a developer also starts a task | moves the item. Going back, and skipping Clarify, ask for a reason |
 | **Close** | a PM or a BA | closes a requirement or an issue for good, with a resolution; a task has no such move |
 | **Block**, **Unblock** | a PM, a BA or a developer | says what the item is stuck on, in the stage it is in |
@@ -173,6 +174,14 @@ A stage is offered even when its gate still wants something. The move is then re
 **Only a draft can be deleted:** a requirement or an issue that is in Backlog and was never approved, or a task in Backlog. Its comments, files and links go with it. A draft is kept all the same while it has tasks, when a deployment carries it, and when a published form shows one of its files. Any other requirement or issue is closed instead, so that its history stays. When the project's newest item is deleted, the next new item gets its number.
 
 `GET api/projects/{projectId}/items/{number}/actions` says what the caller may do on the item, and `DELETE api/projects/{projectId}/items/{number}?rowVersion=3` deletes a draft.
+
+### An assignee and a due date
+
+Every item can have an assignee, who is a member of its project, and a due date; neither is needed, and neither is part of a revision. Each change is in the item's timeline, and a new assignee is [told by mail](#email-notifications). Someone who is removed from the project is taken off its items.
+
+The item's page, the board and the list show both. An item is **Overdue** from the day after its due date, in UTC, until it is Done or Closed. The board can show only the items that are assigned to you, that are assigned to one person, that have no assignee, or that are overdue.
+
+On the Api it is `PUT api/projects/{projectId}/items/{number}/assignment` with `{"rowVersion": 3, "assigneeUserId": 12, "dueDate": "2027-01-08"}`, which sets both: null takes one away. The list takes `AssignedToMe=true`, `AssigneeUserId=12`, `Unassigned=true` and `Overdue=true`.
 
 ## Business database migrations
 
@@ -471,6 +480,7 @@ The Api mails people what they need to act on, through the SMTP server of `Dabbl
 | What happened | Who is mailed |
 |---------------|---------------|
 | A dabbler session raised a clarification request | the project's PMs and BAs, or its BAs and developers when it has no PM, with the question and a link to the draft form |
+| An item got [a new assignee](#an-assignee-and-a-due-date) | that person, with who assigned it, the due date and a link to the item |
 | Someone was asked to fill in a form | that person, with their own link to it |
 | A sign-off, or the closing of an analyst's check, sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who did that, with what was found |
 | Someone's submitted answers [were corrected](#correcting-a-submitted-form) | that person, with who corrected them, why, and a link to the form |

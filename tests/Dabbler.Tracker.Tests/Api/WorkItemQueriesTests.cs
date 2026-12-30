@@ -97,6 +97,51 @@ public sealed class WorkItemQueriesTests : IDisposable
     }
 
     [Fact]
+    public async Task List_AssignedToMe_ReturnsWhatThePersonIsToSeeTo()
+    {
+        AssignSome();
+
+        Assert.Equal("REQ-1 ISS-3", await KeysAsync(TrackerApiFactory.Developer, "AssignedToMe=true"));
+        Assert.Equal("REQ-2", await KeysAsync(TrackerApiFactory.Pm, "AssignedToMe=true"));
+    }
+
+    [Fact]
+    public async Task List_ByAssignee_ReturnsWhatThatPersonIsToSeeTo()
+    {
+        AssignSome();
+
+        Assert.Equal("REQ-1 ISS-3", await KeysAsync(TrackerApiFactory.Pm, $"AssigneeUserId={TrackerApiFactory.Developer}"));
+        Assert.Equal("", await KeysAsync(TrackerApiFactory.Pm, $"AssigneeUserId={TrackerApiFactory.NotOnTheProject}"));
+        Assert.Equal("", await KeysAsync(
+            TrackerApiFactory.Pm, $"AssigneeUserId={TrackerApiFactory.Developer}&AssignedToMe=true"));
+    }
+
+    [Fact]
+    public async Task List_Unassigned_ReturnsWhatHasNoAssignee()
+    {
+        AssignSome();
+
+        Assert.Equal("ISS-4", await KeysAsync(TrackerApiFactory.Pm, "Unassigned=true&IncludeDeferred=true"));
+    }
+
+    [Fact]
+    public async Task List_Overdue_ReturnsWhatIsPastItsDueDate_AndNotDoneOrClosed()
+    {
+        AddBaseline();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Change(items =>
+        {
+            items[1].SetDueDate(today.AddDays(-1), TrackerApiFactory.Pm, DateTime.UtcNow);
+            // A day ahead, so that midnight during the test changes nothing.
+            items[2].SetDueDate(today.AddDays(1), TrackerApiFactory.Pm, DateTime.UtcNow);
+            items[7].SetDueDate(today.AddDays(-1), TrackerApiFactory.Pm, DateTime.UtcNow);
+            items[8].SetDueDate(today.AddDays(-1), TrackerApiFactory.Pm, DateTime.UtcNow);
+        });
+
+        Assert.Equal("REQ-1", await KeysAsync(TrackerApiFactory.Pm, "Overdue=true"));
+    }
+
+    [Fact]
     public async Task List_LeavesOutATask_WhenAPriorityIsAskedFor()
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
@@ -180,6 +225,7 @@ public sealed class WorkItemQueriesTests : IDisposable
     [InlineData("Origin=Guessed")]
     [InlineData("Verification=99")]
     [InlineData("PriorityFrom=1.5")]
+    [InlineData("AssigneeUserId=Ann")]
     public async Task List_WithAValueThatDoesNotExist_Is400(string query)
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
@@ -218,6 +264,26 @@ public sealed class WorkItemQueriesTests : IDisposable
         items[2].Confirm(TrackerApiFactory.Pm, DateTime.UtcNow);
         items[3].MarkNotIntended(_api.ProjectA, 9, 9, TrackerApiFactory.Pm, DateTime.UtcNow, out _);
         db.AddRange(items);
+        return db.SaveChanges();
+    });
+
+    /// <summary>REQ-1 and ISS-3 to the developer, and REQ-2 to the PM.</summary>
+    private void AssignSome()
+    {
+        var members = _api.Business(db => db.ProjectMembers.IgnoreQueryFilters()
+            .Where(m => m.ProjectId == _api.ProjectA.Id).ToDictionary(m => m.UserId));
+        Change(items =>
+        {
+            items[1].Assign(members[TrackerApiFactory.Developer], TrackerApiFactory.Pm, DateTime.UtcNow);
+            items[2].Assign(members[TrackerApiFactory.Pm], TrackerApiFactory.Pm, DateTime.UtcNow);
+            items[3].Assign(members[TrackerApiFactory.Developer], TrackerApiFactory.Pm, DateTime.UtcNow);
+        });
+    }
+
+    /// <summary>Changes project A's items, which it gets by number.</summary>
+    private void Change(Action<Dictionary<int, WorkItem>> change) => _api.Business(db =>
+    {
+        change(db.WorkItems.IgnoreQueryFilters().Where(i => i.ProjectId == _api.ProjectA.Id).ToDictionary(i => i.Number));
         return db.SaveChanges();
     });
 

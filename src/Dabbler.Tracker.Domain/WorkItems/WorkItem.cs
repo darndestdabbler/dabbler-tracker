@@ -69,6 +69,12 @@ public class WorkItem
     /// <summary>The Dabbler.Security user who created the item.</summary>
     public int ReporterUserId { get; private init; }
 
+    /// <summary>The member of the project who is to see to the item; null without one.</summary>
+    public int? AssigneeUserId { get; private set; }
+
+    /// <summary>The last day on which the item is on time; null without one.</summary>
+    public DateOnly? DueDate { get; private set; }
+
     /// <summary>The requirement or issue that a task is part of; null for the others.</summary>
     public int? ParentItemId { get; private init; }
 
@@ -345,6 +351,53 @@ public class WorkItem
         return null;
     }
 
+    /// <summary>
+    /// Makes this member of the project the assignee, or nobody. Returns why
+    /// not, or null when it did or when nothing changes.
+    /// </summary>
+    public string? Assign(ProjectMember? assignee, int userId, DateTime atUtc)
+    {
+        if (assignee is not null && assignee.ProjectId != ProjectId)
+        {
+            return "Only a member of the project can be the assignee.";
+        }
+
+        if (assignee?.UserId == AssigneeUserId)
+        {
+            return null;
+        }
+
+        AddEvent(
+            assignee is null ? WorkItemEventKind.Unassigned : WorkItemEventKind.Assigned,
+            userId,
+            atUtc,
+            assigneeUserId: assignee?.UserId ?? AssigneeUserId);
+        AssigneeUserId = assignee?.UserId;
+        RowVersion++;
+        return null;
+    }
+
+    /// <summary>Sets the due date, or takes it away. Setting the one it has changes nothing.</summary>
+    public void SetDueDate(DateOnly? dueDate, int userId, DateTime atUtc)
+    {
+        if (dueDate == DueDate)
+        {
+            return;
+        }
+
+        DueDate = dueDate;
+        AddEvent(
+            WorkItemEventKind.DueDateChanged,
+            userId,
+            atUtc,
+            dueDate?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? "No due date");
+        RowVersion++;
+    }
+
+    /// <summary>Whether the due date has passed while there is still something to do.</summary>
+    public bool IsOverdueOn(DateOnly today) =>
+        DueDate < today && Stage is not (WorkItemStage.Done or WorkItemStage.Closed);
+
     /// <summary>Approves what the item asks for now. A later edit is not approved by it.</summary>
     public void ApproveCurrentRevision(int userId, DateTime atUtc)
     {
@@ -610,7 +663,8 @@ public class WorkItem
         DateTime atUtc,
         string? reason = null,
         WorkItemStage? from = null,
-        WorkItemStage? to = null) =>
+        WorkItemStage? to = null,
+        int? assigneeUserId = null) =>
         _events.Add(new WorkItemEvent
         {
             OrganizationId = OrganizationId,
@@ -619,7 +673,8 @@ public class WorkItem
             AtUtc = atUtc,
             Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
             FromStage = from,
-            ToStage = to
+            ToStage = to,
+            AssigneeUserId = assigneeUserId
         });
 
     private static string? ReasonToRefuseEvidence(IReadOnlyList<RequirementEvidence> evidence) =>

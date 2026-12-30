@@ -1,8 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using Dabbler.Api.Querying;
+using Dabbler.Security.Data;
 using Dabbler.Tracker.Api.Attachments;
 using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
+using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Domain.Attachments;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -25,15 +27,23 @@ namespace Dabbler.Tracker.Api.Controllers;
 /// <summary>
 /// The requirements, issues and tasks of one project. Every member sees and
 /// creates them; a PM, a BA or the person who reported an item edits it, and
-/// the pipeline says who moves it. A PM or that person deletes a draft.
+/// the pipeline says who moves it. A PM, a BA or a developer says who is to see
+/// to it and by when. A PM or the person who reported it deletes a draft.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/items")]
-public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, WalkthroughMedia media) : ControllerBase
+public class WorkItemsController(
+    TrackerDbContext db,
+    DabblerSecurityDbContext security,
+    IAttachmentStore store,
+    WalkthroughMedia media,
+    Notifier notifier) : ControllerBase
 {
     private static readonly ProjectRole[] PmOrBa = [ProjectRole.PM, ProjectRole.BA];
 
     private static readonly ProjectRole[] PmBaOrDeveloper = [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>The project's items that match the query, type by type, each in its order of priority.</summary>
     [HttpGet]
@@ -57,6 +67,19 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
             matching = matching.Where(i =>
                 i.Title.ToLower().Contains(text.ToLower())
                 || (i.Number == number && (type == null || i.Type == type)));
+        }
+
+        if (query.Unassigned)
+        {
+            matching = matching.Where(i => i.AssigneeUserId == null);
+        }
+
+        if (query.Overdue)
+        {
+            // As WorkItem.IsOverdueOn, which a query cannot call.
+            var today = Today;
+            matching = matching.Where(i =>
+                i.DueDate < today && i.Stage != WorkItemStage.Done && i.Stage != WorkItemStage.Closed);
         }
 
         if (query.QuestionsForMe)
@@ -86,6 +109,7 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
         }
 
         var items = await verified.ToListAsync(ct);
+        var assignees = await FindAssigneesAsync(items.Select(i => i.Item), ct);
         return items
             .OrderBy(i => i.Item.Type).ThenBy(i => i.Item.PriorityRank).ThenBy(i => i.Item.Number)
             .Select(i => new WorkItemSummaryDto(
@@ -99,7 +123,10 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
                 i.Item.PriorityRank,
                 i.Item.Tags,
                 ToShared(i.Item.Origin),
-                i.Verification))
+                i.Verification,
+                AssigneeOf(i.Item, assignees),
+                i.Item.DueDate,
+                i.Item.IsOverdueOn(Today)))
             .ToList();
     }
 
@@ -121,7 +148,10 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
             .Where(i => i.Verification != null)
             .OrderBy(i => i.Item.PriorityRank).ThenBy(i => i.Item.Number)
             .ToListAsync(ct);
-        return requirements.Select(i => ToDto(i.Item, parentNumber: null, i.Verification)).ToList();
+        var assignees = await FindAssigneesAsync(requirements.Select(i => i.Item), ct);
+        return requirements
+            .Select(i => ToDto(i.Item, parentNumber: null, i.Verification, AssigneeOf(i.Item, assignees)))
+            .ToList();
     }
 
     [HttpGet("{number:int}")]
@@ -147,7 +177,7 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
         }
 
         var isOpen = !Pipeline.IsFinal(item.Stage);
-        var mayBlock = roles.Intersect(PmBaOrDeveloper).Any();
+        var mayBlockOrAssign = roles.Intersect(PmBaOrDeveloper).Any();
         var mayDefer = roles.Intersect(PmOrBa).Any();
         return new WorkItemActionsDto(
             IsEditor(item, roles),
@@ -156,12 +186,13 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
                 .Select(to => new WorkItemMoveDto(
                     ToShared(to)!.Value, Pipeline.NeedsReason(item.Type, item.Stage, to)))
                 .ToList(),
-            CanBlock: mayBlock && isOpen && item.BlockedReason is null,
-            CanUnblock: mayBlock && item.BlockedReason is not null,
+            CanBlock: mayBlockOrAssign && isOpen && item.BlockedReason is null,
+            CanUnblock: mayBlockOrAssign && item.BlockedReason is not null,
             CanDefer: mayDefer && isOpen && item.DeferredReason is null,
             CanResume: mayDefer && item.DeferredReason is not null,
             CanDelete: MayDelete(item, roles)
-                && await FindReasonToKeepAsync(item, await FindAttachmentsAsync(item, ct), ct) is null);
+                && await FindReasonToKeepAsync(item, await FindAttachmentsAsync(item, ct), ct) is null,
+            CanAssign: mayBlockOrAssign);
     }
 
     /// <summary>Creates an item with its first revision, last in the order of priority.</summary>
@@ -246,6 +277,48 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
             request.RowVersion,
             (item, roles) => RefuseUnlessEditor(item, roles) ?? Invalid(item.SetTags(request.Tags)),
             ct);
+
+    /// <summary>Sets who is to see to the item, a member of the project, and by when, and tells a new assignee.</summary>
+    [HttpPut("{number:int}/assignment")]
+    public async Task<ActionResult<WorkItemDto>> Assign(
+        int projectId, int number, AssignWorkItemRequest request, CancellationToken ct)
+    {
+        var assignee = await db.ProjectMembers.AsNoTracking().SingleOrDefaultAsync(
+            m => m.ProjectId == projectId && m.UserId == request.AssigneeUserId, ct);
+        WorkItem? assigned = null;
+        var result = await ChangeAsync(
+            projectId,
+            number,
+            request.RowVersion,
+            (item, roles) =>
+            {
+                if (RefuseUnless(roles, PmBaOrDeveloper) is { } refusal)
+                {
+                    return refusal;
+                }
+
+                if (request.AssigneeUserId is not null && assignee is null)
+                {
+                    return Invalid("Only a member of the project can be the assignee.");
+                }
+
+                if (assignee is not null && assignee.UserId != item.AssigneeUserId)
+                {
+                    assigned = item;
+                }
+
+                var now = DateTime.UtcNow;
+                item.SetDueDate(request.DueDate, User.UserId(), now);
+                return Invalid(item.Assign(assignee, User.UserId(), now));
+            },
+            ct);
+        if (result.Value is not null && assigned is not null)
+        {
+            await notifier.AssignedAsync(assigned, User.UserId());
+        }
+
+        return result;
+    }
 
     /// <summary>Approves the current revision of a requirement or an issue in Backlog.</summary>
     [HttpPost("{number:int}/approve")]
@@ -473,6 +546,16 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
             filters.Add(new(nameof(WorkItem.ReporterUserId), "Equals", userId));
         }
 
+        if (query.AssignedToMe)
+        {
+            filters.Add(new(nameof(WorkItem.AssigneeUserId), "Equals", userId));
+        }
+
+        if (query.AssigneeUserId is { } assigneeUserId)
+        {
+            filters.Add(new(nameof(WorkItem.AssigneeUserId), "Equals", assigneeUserId));
+        }
+
         if (query.Type is { } type)
         {
             filters.Add(new(nameof(WorkItem.Type), "Equals", type.ToString()));
@@ -640,10 +723,23 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
             : await db.WorkItems.Where(i => i.Id == item.ParentItemId).Select(i => i.Number).SingleAsync(ct);
         var verification = await db.WorkItems.Where(i => i.Id == item.Id)
             .WithVerification().Select(i => i.Verification).SingleAsync(ct);
-        return ToDto(item, parentNumber, verification);
+        return ToDto(item, parentNumber, verification, AssigneeOf(item, await FindAssigneesAsync([item], ct)));
     }
 
-    private static WorkItemDto ToDto(WorkItem item, int? parentNumber, RequirementVerification? verification)
+    /// <summary>The names of the items' assignees, by user id.</summary>
+    private Task<Dictionary<int, string>> FindAssigneesAsync(IEnumerable<WorkItem> items, CancellationToken ct)
+    {
+        var userIds = items.Select(i => i.AssigneeUserId).OfType<int>().Distinct().ToList();
+        return security.AppUsers.AsNoTracking()
+            .Where(user => userIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
+    }
+
+    private static ItemAssigneeDto? AssigneeOf(WorkItem item, Dictionary<int, string> names) =>
+        item.AssigneeUserId is { } userId ? new ItemAssigneeDto(userId, names[userId]) : null;
+
+    private static WorkItemDto ToDto(
+        WorkItem item, int? parentNumber, RequirementVerification? verification, ItemAssigneeDto? assignee)
     {
         var revision = item.CurrentRevision;
         return new WorkItemDto(
@@ -672,7 +768,10 @@ public class WorkItemsController(TrackerDbContext db, IAttachmentStore store, Wa
             item.Origin == RequirementOrigin.Inferred
                 ? item.Evidence.Select(e => new RequirementEvidenceDto(e.SourcePath, e.Note)).ToList()
                 : null,
-            item.ApprovedRevisionNumber == item.CurrentRevisionNumber);
+            item.ApprovedRevisionNumber == item.CurrentRevisionNumber,
+            assignee,
+            item.DueDate,
+            item.IsOverdueOn(Today));
     }
 
     private static SharedRequirementOrigin? ToShared(RequirementOrigin? origin) =>

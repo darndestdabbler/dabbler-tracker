@@ -99,6 +99,7 @@ public class ProjectMembersController(TrackerDbContext db, DabblerSecurityDbCont
         return await SaveIfAPmRemainsAsync(members, ct);
     }
 
+    /// <summary>Takes the person off the project, and off the items they were to see to.</summary>
     [HttpDelete("{userId:int}")]
     public async Task<ActionResult> Remove(int projectId, int userId, CancellationToken ct)
     {
@@ -115,6 +116,9 @@ public class ProjectMembersController(TrackerDbContext db, DabblerSecurityDbCont
 
         members.Remove(member);
         db.Remove(member);
+        var assigned = await db.WorkItems
+            .Where(i => i.ProjectId == projectId && i.AssigneeUserId == userId).ToListAsync(ct);
+        assigned.ForEach(item => item.Assign(null, User.UserId(), DateTime.UtcNow));
         return await SaveIfAPmRemainsAsync(members, ct);
     }
 

@@ -5,7 +5,8 @@ namespace Dabbler.Tracker.Shared.WorkItems;
 /// <summary>
 /// One entry of an item's timeline. Comment is set for a comment, a question
 /// and an answer; Reason is for what happened to the item and for a correction,
-/// the stages for a move, and Correction for a correction.
+/// the stages for a move, Correction for a correction, and AssigneeName for who
+/// became the assignee or no longer is.
 /// </summary>
 public record TimelineEntryDto(
     TimelineEntryKind Kind,
@@ -16,7 +17,8 @@ public record TimelineEntryDto(
     WorkItemStage? FromStage,
     WorkItemStage? ToStage,
     CommentDto? Comment,
-    AnswersCorrectionDto? Correction = null);
+    AnswersCorrectionDto? Correction = null,
+    string? AssigneeName = null);
 
 /// <summary>
 /// What a correction changed in a form that this person had submitted. Answers

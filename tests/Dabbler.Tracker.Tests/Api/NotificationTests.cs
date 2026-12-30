@@ -136,6 +136,36 @@ public sealed class NotificationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ANewAssignee_IsMailedOnce_WithWhoAssignedTheItem_AndItsDueDate()
+    {
+        await AssignItemAsync(TrackerApiFactory.Developer, new DateOnly(2027, 1, 8));
+
+        var mail = Assert.Single(_api.Notifications.Sent);
+        Assert.Equal((Developer, "REQ-1 is assigned to you"), (mail.Email, mail.Subject));
+        Assert.Contains("REQ-1 Export &lt;all&gt;", mail.Html);
+        Assert.Contains("pm assigned this item to you.", mail.Html);
+        Assert.Contains("It is due on 8 January 2027.", mail.Html);
+        Assert.Contains($"href=\"{ItemPage}\"", mail.Html);
+
+        // Another date is no other assignee, and nobody is told that there is none.
+        await AssignItemAsync(TrackerApiFactory.Developer, null);
+        await AssignItemAsync(null, null);
+
+        Assert.Single(_api.Notifications.Sent);
+    }
+
+    [Fact]
+    public async Task ANewAssignee_Stands_WhenTheMailFails()
+    {
+        _api.Notifications.Failing.Add(Developer);
+
+        await AssignItemAsync(TrackerApiFactory.Developer, null);
+
+        Assert.Empty(_api.Notifications.Sent);
+        Assert.Equal("developer", (await _pm.GetFromJsonAsync<WorkItemDto>(Item))!.Assignee?.Name);
+    }
+
+    [Fact]
     public async Task ANewAssignment_IsMailedToThePersonWhoIsAsked()
     {
         await AssignAsync();
@@ -235,6 +265,9 @@ public sealed class NotificationTests : IAsyncLifetime
         Assert.Contains("href=\"http://web.test/form-link#abc\"", mail.Html);
         Assert.Contains("7 January 2027, 09:00 UTC", mail.Html);
     }
+
+    private async Task AssignItemAsync(int? userId, DateOnly? dueDate) => await OkAsync(_pm.PutAsJsonAsync(
+        Item + "/assignment", new AssignWorkItemRequest(await RowVersionAsync(), userId, dueDate)));
 
     private async Task RaiseAsync(string question)
     {

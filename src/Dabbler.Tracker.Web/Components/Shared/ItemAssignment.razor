@@ -1,0 +1,111 @@
+@* Who is to see to an item and by when, and the form to set both. *@
+@using System.Globalization
+@inject TrackerApiClient Api
+
+@if (_original is null)
+{
+    <div class="timeline-head my-2">
+        <span data-testid="assignee">@(Item.Assignee is { } assignee ? $"Assigned to {assignee.Name}" : "Not assigned")</span>
+        <DueDate Date="Item.DueDate" IsOverdue="Item.IsOverdue" />
+        @if (CanEdit)
+        {
+            <MudButton Size="Size.Small" OnClick="StartAsync">Set assignee and due date</MudButton>
+        }
+    </div>
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="assignment-error">@_error</MudAlert>
+    }
+}
+else
+{
+    <form @onsubmit="SaveAsync" class="my-2" data-testid="assignment-form">
+        <MudSelect T="int?" @bind-Value="_assigneeUserId" Label="Assignee" Clearable="true" Disabled="_busy" Class="mb-2"
+                   ToStringFunc="@(id => _members.FirstOrDefault(member => member.UserId == id)?.Name)">
+            @foreach (var member in _members)
+            {
+                <MudSelectItem T="int?" Value="member.UserId">@member.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_dueDate" Label="Due date" InputType="InputType.Date" ShrinkLabel="true" Disabled="_busy"
+                      InputId="item-due-date" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-2" role="alert" data-testid="assignment-error">@_error</MudAlert>
+        }
+        <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Color="Color.Primary" Disabled="_busy">Save</MudButton>
+        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => (_original, _error) = (null, null))">Cancel</MudButton>
+    </form>
+}
+
+@code {
+    // How a browser's date field writes a date, whatever the person sees.
+    private const string DateFormat = "yyyy-MM-dd";
+
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public WorkItemDto Item { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    // The copy the change is made from; null while there is none.
+    private WorkItemDto? _original;
+    private List<ProjectMemberDto> _members = [];
+    private int? _assigneeUserId;
+    private string? _dueDate;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnParametersSet()
+    {
+        if (!CanEdit)
+        {
+            _original = null;
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        _error = null;
+        try
+        {
+            _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");
+            (_original, _assigneeUserId, _dueDate) = (
+                Item, Item.Assignee?.UserId, Item.DueDate?.ToString(DateFormat, CultureInfo.InvariantCulture));
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.SendAsync(
+                HttpMethod.Put,
+                $"{ApiRoutes.Projects}/{ProjectId}/items/{_original!.Number}/assignment",
+                new AssignWorkItemRequest(
+                    _original.RowVersion,
+                    _assigneeUserId,
+                    string.IsNullOrEmpty(_dueDate)
+                        ? null
+                        : DateOnly.ParseExact(_dueDate, DateFormat, CultureInfo.InvariantCulture)));
+            await OnSaved.InvokeAsync();
+            _original = null;
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

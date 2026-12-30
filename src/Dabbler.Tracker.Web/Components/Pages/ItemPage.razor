@@ -26,6 +26,9 @@ else
         <MudLink Href="@($"/projects/{ProjectId}/items/{parent}")" data-testid="parent">Part of item @parent</MudLink>
     }
 
+    <ItemAssignment @key="@($"assignment-{Number}")" ProjectId="ProjectId" Item="_item"
+                    CanEdit="@(_actions.CanAssign && !_isEditing)" OnSaved="LoadAsync" />
+
     <ItemTags @key="@($"tags-{Number}")" ProjectId="ProjectId" Item="_item" CanEdit="@(_actions.CanEdit && !_isEditing)"
               OnSaved="LoadAsync" />
 

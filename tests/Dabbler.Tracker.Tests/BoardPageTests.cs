@@ -27,6 +27,11 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         JSInterop.Mode = JSRuntimeMode.Loose;
 
         _api.Answer("GET api/projects/7", new ProjectDto(7, "Website", false, [ProjectRole.PM], [ProjectRole.PM], false));
+        _api.Answer("GET api/projects/7/members", new List<ProjectMemberDto>
+        {
+            new(10, "Ann", "ann@example.test", [ProjectRole.PM]),
+            new(11, "Bob", "bob@example.test", [ProjectRole.Developer])
+        });
         _api.Answer(Items, new List<WorkItemSummaryDto>
         {
             Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1, "ui", "export"),
@@ -93,6 +98,9 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
     [Theory]
     [InlineData("Show deferred", "?IncludeDeferred=True")]
     [InlineData("My submissions", "?Mine=True")]
+    [InlineData("Assigned to me", "?AssignedToMe=True")]
+    [InlineData("No assignee", "?Unassigned=True")]
+    [InlineData("Overdue", "?Overdue=True")]
     [InlineData("Questions for me", "?QuestionsForMe=True")]
     [InlineData("No requirement", "?NoRequirement=True")]
     public async Task ASwitch_AsksTheApiAgain_UntilItIsTurnedOff(string label, string query)
@@ -106,6 +114,48 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         Assert.EndsWith(query, Address);
 
         await Switch(page, label).ChangeAsync(false);
+
+        Assert.Equal(Items, _api.Requests[^1]);
+    }
+
+    [Theory]
+    [InlineData("", "[data-testid=card]")]
+    [InlineData("?View=list", "[data-testid=list] tbody tr")]
+    public void TheAssigneeAndTheDueDate_AreShown_AndOverdueIsSaidInWords(string query, string items)
+    {
+        _api.Answer(Items, new List<WorkItemSummaryDto>
+        {
+            Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1) with
+            {
+                Assignee = new(11, "Bob"), DueDate = new(2026, 1, 8), IsOverdue = true
+            },
+            Item(2, "REQ-2", WorkItemType.Requirement, WorkItemStage.Backlog, 2) with { DueDate = new(2027, 1, 8) },
+            Item(3, "REQ-3", WorkItemType.Requirement, WorkItemStage.Backlog, 3)
+        });
+
+        var shown = RenderPage(query).FindAll(items);
+
+        Assert.EndsWith("Bob", Assert.Single(Marks(shown[0], "assignee")));
+        Assert.Equal(["Due 8 Jan 2026", "Due 8 Jan 2027"], shown.SelectMany(item => Marks(item, "due")));
+        Assert.Equal(["Overdue"], Marks(shown[0], "overdue"));
+        Assert.Empty(Marks(shown[1], "overdue"));
+        Assert.DoesNotContain("Bob", shown[1].TextContent);
+        Assert.Empty(Marks(shown[2], "due"));
+    }
+
+    [Fact]
+    public async Task OnePersonsItems_AreAskedFor_AndKeptInTheAddress()
+    {
+        var page = RenderPage("?AssigneeUserId=10");
+        var select = page.FindComponent<MudSelect<int?>>();
+        Assert.Equal("Ann", select.Find("input").GetAttribute("value"));
+
+        await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(11));
+
+        Assert.Equal(Items + "?AssigneeUserId=11", _api.Requests[^1]);
+        Assert.EndsWith("?AssigneeUserId=11", Address);
+
+        await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(null));
 
         Assert.Equal(Items, _api.Requests[^1]);
     }

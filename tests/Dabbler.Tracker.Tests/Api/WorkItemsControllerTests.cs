@@ -242,7 +242,8 @@ public sealed class WorkItemsControllerTests : IDisposable
             await client.GetAsync($"{ItemsUrl}/baseline"),
             await client.PostAsJsonAsync(ItemsUrl, Request()),
             await EditAsync(client, item),
-            await SetTagsAsync(client, item, "mine")
+            await SetTagsAsync(client, item, "mine"),
+            await AssignAsync(client, item, userId, null)
         ];
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.NotFound, response.StatusCode));
@@ -274,6 +275,84 @@ public sealed class WorkItemsControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await EditAsync(ba, pmsItem)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await EditAsync(developer, developersItem)).StatusCode);
     }
+
+    [Fact]
+    public async Task Assign_SetsWhoAndByWhen_WhichTheItemTheListAndTheTimelineSay()
+    {
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        var item = await CreateAsync(developer);
+        Assert.Equal((null, null, false), (item.Assignee, item.DueDate, item.IsOverdue));
+        var past = new DateOnly(2026, 1, 8);
+
+        item = await ReadAsync(await AssignAsync(developer, item, TrackerApiFactory.Pm, past));
+
+        var pm = new ItemAssigneeDto(TrackerApiFactory.Pm, "pm");
+        Assert.Equal((pm, past, true), (item.Assignee, item.DueDate, item.IsOverdue));
+        Assert.Equal(1, item.CurrentRevision.RevisionNumber);
+        var listed = Assert.Single((await developer.GetFromJsonAsync<List<WorkItemSummaryDto>>(ItemsUrl))!);
+        Assert.Equal((pm, past, true), (listed.Assignee, listed.DueDate, listed.IsOverdue));
+
+        item = await ReadAsync(await AssignAsync(developer, item, null, null));
+
+        Assert.Equal((null, null, false), (item.Assignee, item.DueDate, item.IsOverdue));
+        var timeline = await developer.GetFromJsonAsync<List<TimelineEntryDto>>($"{ItemsUrl}/{item.Number}/timeline");
+        Assert.Equal(
+            [
+                (TimelineEntryKind.DueDateChanged, "8 Jan 2026", null),
+                (TimelineEntryKind.Assigned, null, "pm"),
+                (TimelineEntryKind.DueDateChanged, "No due date", null),
+                (TimelineEntryKind.Unassigned, null, "pm")
+            ],
+            timeline!.Skip(1).Select(e => (e.Kind, e.Reason, e.AssigneeName)));
+        Assert.All(timeline!, e => Assert.Equal("developer", e.UserName));
+    }
+
+    [Theory]
+    [InlineData(TrackerApiFactory.NotOnTheProject)]
+    [InlineData(TrackerApiFactory.PmInB)]
+    [InlineData(99)]
+    public async Task Assign_ToSomeoneWhoIsNotAMember_Is400_AndChangesNothing(int userId)
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var item = await CreateAsync(client);
+
+        var response = await AssignAsync(client, item, userId, new DateOnly(2027, 1, 8));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Only a member of the project can be the assignee.", await response.Content.ReadAsStringAsync());
+        var stored = Assert.Single(StoredItems());
+        Assert.Equal((null, null, item.RowVersion), (stored.AssigneeUserId, stored.DueDate, stored.RowVersion));
+    }
+
+    [Theory]
+    [InlineData(ProjectRole.PM, true)]
+    [InlineData(ProjectRole.BA, true)]
+    [InlineData(ProjectRole.Developer, true)]
+    [InlineData(ProjectRole.EndUser, false)]
+    public async Task Assign_IsForAPmABaOrADeveloper_NotForTheReporterAsSuch(ProjectRole role, bool may)
+    {
+        _api.StaffProjectA((TrackerApiFactory.Pm, ProjectRole.PM), (TrackerApiFactory.NotOnTheProject, role));
+        using var client = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        var item = await CreateAsync(client);
+
+        var actions = await client.GetFromJsonAsync<WorkItemActionsDto>($"{ItemsUrl}/{item.Number}/actions");
+        var response = await AssignAsync(client, item, TrackerApiFactory.NotOnTheProject, null);
+
+        Assert.Equal(may, actions!.CanAssign);
+        Assert.Equal(may ? HttpStatusCode.OK : HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    private static async Task<WorkItemDto> ReadAsync(HttpResponseMessage response)
+    {
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<WorkItemDto>())!;
+    }
+
+    private Task<HttpResponseMessage> AssignAsync(
+        HttpClient client, WorkItemDto item, int? assigneeUserId, DateOnly? dueDate) =>
+        client.PutAsJsonAsync(
+            $"{ItemsUrl}/{item.Number}/assignment",
+            new AssignWorkItemRequest(item.RowVersion, assigneeUserId, dueDate));
 
     private static WorkItem NewBaseline(Project project, int number, int rank) => WorkItem.CreateBaseline(
         project,

@@ -33,6 +33,9 @@ public class WorkItemEvent
 
     /// <summary>The stage a move went to; null for every other kind.</summary>
     public WorkItemStage? ToStage { get; internal init; }
+
+    /// <summary>Who became the assignee, or no longer is; null for every other kind.</summary>
+    public int? AssigneeUserId { get; internal init; }
 }
 
 public enum WorkItemEventKind
@@ -66,5 +69,14 @@ public enum WorkItemEventKind
     NotIntended,
 
     /// <summary>A requirement that changes this one was done, so its verification is stale. The reason names it.</summary>
-    VerificationStale
+    VerificationStale,
+
+    /// <summary>Someone became the item's assignee.</summary>
+    Assigned,
+
+    /// <summary>The item has no assignee any more.</summary>
+    Unassigned,
+
+    /// <summary>The due date was set or taken away; the reason says what it is now.</summary>
+    DueDateChanged
 }

@@ -654,4 +654,79 @@ public sealed class WorkItemTests
         Assert.Equal((null, null), (item.BlockedReason, item.DeferredReason));
         Assert.Equal(2, item.Events.Count);
     }
+
+    [Fact]
+    public void Assign_RecordsWhoWasAssigned_AndOnlyWhatChanges()
+    {
+        var item = Requirement();
+
+        Assert.Null(item.Assign(MemberOf(Website, 12), 11, Now));
+        Assert.Null(item.Assign(MemberOf(Website, 12), 11, Now));
+        Assert.Equal(12, item.AssigneeUserId);
+        Assert.Null(item.Assign(null, 11, Now));
+        Assert.Null(item.Assign(null, 11, Now));
+
+        Assert.Null(item.AssigneeUserId);
+        Assert.Equal(3, item.RowVersion);
+        Assert.Equal(
+            [(WorkItemEventKind.Assigned, 11, 12), (WorkItemEventKind.Unassigned, 11, 12)],
+            item.Events.Skip(1).Select(e => (e.Kind, e.UserId, e.AssigneeUserId!.Value)));
+    }
+
+    [Fact]
+    public void Assign_ToAMemberOfAnotherProject_IsRefused()
+    {
+        var item = Requirement();
+        var other = new Project { Id = 4, OrganizationId = 1, Name = "Other" };
+
+        Assert.Equal(
+            "Only a member of the project can be the assignee.", item.Assign(MemberOf(other, 12), 11, Now));
+
+        Assert.Equal((null, 1), (item.AssigneeUserId, item.RowVersion));
+        Assert.Single(item.Events);
+    }
+
+    [Fact]
+    public void SetDueDate_RecordsTheDate_AndOnlyWhatChanges()
+    {
+        var item = Requirement();
+        var date = new DateOnly(2027, 1, 8);
+
+        item.SetDueDate(date, 11, Now);
+        item.SetDueDate(date, 11, Now);
+        Assert.Equal(date, item.DueDate);
+        item.SetDueDate(null, 11, Now);
+
+        Assert.Null(item.DueDate);
+        Assert.Equal(3, item.RowVersion);
+        Assert.Equal(
+            [(WorkItemEventKind.DueDateChanged, "8 Jan 2027"), (WorkItemEventKind.DueDateChanged, "No due date")],
+            item.Events.Skip(1).Select(e => (e.Kind, e.Reason)));
+    }
+
+    [Fact]
+    public void IsOverdueOn_IsTrueFromTheDayAfterTheDueDate_UntilTheItemIsClosedOrDone()
+    {
+        var date = new DateOnly(2027, 1, 8);
+        var item = Requirement();
+        Assert.False(item.IsOverdueOn(date));
+        item.SetDueDate(date, 11, Now);
+        var done = Baseline();
+        done.SetDueDate(date, 11, Now);
+
+        Assert.False(item.IsOverdueOn(date));
+        Assert.True(item.IsOverdueOn(date.AddDays(1)));
+        Assert.False(done.IsOverdueOn(date.AddDays(1)));
+
+        item.Transition(WorkItemStage.Closed, WorkItemResolution.WontDo, null, 11, Now);
+        Assert.False(item.IsOverdueOn(date.AddDays(1)));
+    }
+
+    private static ProjectMember MemberOf(Project project, int userId) => new()
+    {
+        OrganizationId = project.OrganizationId,
+        ProjectId = project.Id,
+        UserId = userId,
+        Roles = [ProjectRole.EndUser]
+    };
 }

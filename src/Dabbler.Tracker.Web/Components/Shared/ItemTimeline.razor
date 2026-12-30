@@ -180,6 +180,8 @@
     private static string? About(TimelineEntryDto entry) => entry switch
     {
         { Kind: TimelineEntryKind.Transitioned } => $"from {entry.FromStage} to {entry.ToStage}",
+        { Kind: TimelineEntryKind.Assigned } => $"to {entry.AssigneeName}",
+        { Kind: TimelineEntryKind.Unassigned } => $"from {entry.AssigneeName}",
         { Kind: TimelineEntryKind.Question, Comment: { } question } =>
             $"to {question.AddressedToName}, {(question.AnsweredAtUtc is null ? "not answered yet" : "answered")}"
                 + (question.EditedAtUtc is null ? "" : ", edited"),

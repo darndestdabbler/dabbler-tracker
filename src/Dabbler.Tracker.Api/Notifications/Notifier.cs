@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Mail;
 using Dabbler.Security.Data;
@@ -12,9 +13,10 @@ using Microsoft.Extensions.Options;
 namespace Dabbler.Tracker.Api.Notifications;
 
 /// <summary>
-/// Mails a project's people what happened to an item that they need to act on,
-/// and a person that their answers were corrected. It is called once that is saved, so a mail that fails is only logged, and
-/// the caller going away does not stop the rest.
+/// Mails a project's people what happened to an item that they need to act on, a
+/// person that an item was assigned to them, and a person that their answers
+/// were corrected. It is called once that is saved, so a mail that fails is
+/// only logged, and the caller going away does not stop the rest.
 /// </summary>
 public sealed class Notifier(
     TrackerDbContext db,
@@ -48,6 +50,28 @@ public sealed class Notifier(
         findings,
         path: "",
         "Open the item");
+
+    /// <summary>Tells the item's assignee that it is theirs, by whom, and by when if there is a due date.</summary>
+    public async Task AssignedAsync(WorkItem item, int assignedByUserId)
+    {
+        var assignedBy = await security.AppUsers.Where(user => user.Id == assignedByUserId)
+            .Select(user => user.DisplayName).SingleAsync();
+        var due = item.DueDate is { } date
+            ? $"<p>It is due on {date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.</p>"
+            : "";
+        var html = $"""
+            <p><strong>{WebUtility.HtmlEncode($"{item.Key} {item.Title}")}</strong></p>
+            <p>{WebUtility.HtmlEncode(assignedBy)} assigned this item to you.</p>
+            {due}
+            <p><a href="{WebUtility.HtmlEncode(UrlOf($"/projects/{item.ProjectId}/items/{item.Number}"))}">Open the item</a></p>
+            """;
+        await SendAsync(
+            await FindEmailsAsync(item.OrganizationId, [item.AssigneeUserId!.Value]),
+            $"{item.Key} is assigned to you",
+            html,
+            item.Key,
+            item.ProjectId);
+    }
 
     /// <summary>
     /// Tells the person who submitted the form that their answers were

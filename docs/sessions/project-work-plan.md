@@ -68,7 +68,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 54 | Correct a submitted form | no | 2026-12-30 |
 | 55 | Release 0.5.0 (release: 0.5.0) | yes | 2026-12-30 |
 | 56 | Edit, move and close an item from its page | no | 2026-12-30 |
-| 57 | An assignee and a due date | — | not declared |
+| 57 | An assignee and a due date | no | 2026-12-30 |
 | 58 | Tasks on Web | — | not declared |
 | 59 | Search, sort and pages | — | not declared |
 | 60 | Drag a card to another stage | — | not declared |
@@ -444,3 +444,9 @@ Release 0.5.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Let a person edit, move, close and delete a work item from its page. The Api gains one read action that says what the caller may do on an item now: edit it, move it to which stages and whether each move needs a reason, block, unblock, defer, resume or delete it. ItemPage shows only those. Edit saves the title, the summary, the specification and the criteria as the next revision, and the tags are set on their own; each stage the item can go to has a button, which asks for a reason where the pipeline needs one, Close asks for its resolution, and Block, Unblock, Defer and Resume are there too. A move that a gate refuses shows the Api's own words. The Api also gains the deletion of a draft: an item in Backlog that was not approved, or a task in Backlog, is deleted by its reporter or a PM with its comments, its files and its links, and any other item is refused; the page has a Delete button that asks once more. Tests cover each in the Api and on the page, and one browser test takes an issue from Backlog to Closed.
+
+### Session 57 — An assignee and a due date
+
+**Releasable: no.**
+
+Give every work item an optional assignee and an optional due date. WorkItem gains both, with a migration; the assignee is a member of the item's project, and someone who is removed from the project is taken off its items. One Api action sets both, for a PM, a BA or a developer of the project; each change is an event in the item's timeline, and the new assignee is told by mail. The item's page shows both and is where they are set, and the board's cards and the list show them too. A due date that has passed on an item that is not Done or Closed is marked with the word Overdue. WorkItemQuery and the board's filters gain: assigned to me, assigned to one person, without an assignee, and overdue. Tests cover the domain, the controller, the mail, the timeline, each filter and the pages.

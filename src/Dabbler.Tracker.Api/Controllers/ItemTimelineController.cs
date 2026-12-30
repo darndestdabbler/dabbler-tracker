@@ -50,6 +50,7 @@ public class ItemTimelineController(TrackerDbContext db, DabblerSecurityDbContex
             .ToListAsync(ct);
 
         var userIds = item.Events.Select(e => e.UserId)
+            .Concat(item.Events.Select(e => e.AssigneeUserId).OfType<int>())
             .Concat(comments.Values.Select(c => c.UserId))
             .Concat(comments.Values.Select(c => c.AddressedToUserId).OfType<int>())
             .Concat(corrected.SelectMany(c => c.Response.Corrections.Select(made => made.UserId).Append(c.Response.UserId)))
@@ -67,7 +68,8 @@ public class ItemTimelineController(TrackerDbContext db, DabblerSecurityDbContex
             e.Reason,
             ToShared(e.FromStage),
             ToShared(e.ToStage),
-            null));
+            null,
+            AssigneeName: e.AssigneeUserId is { } assignee ? names[assignee] : null));
         var said = comments.Values.OrderBy(c => c.Id).Select(c => new TimelineEntryDto(
             KindOf(c, comments),
             c.UserId,

@@ -31,6 +31,12 @@
     <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
         <MudSwitch T="bool" Label="My submissions" Color="Color.Primary" Value="Mine"
                    ValueChanged="@(on => Ask(new() { [nameof(Mine)] = on ? true : null }))" />
+        <MudSwitch T="bool" Label="Assigned to me" Color="Color.Primary" Value="AssignedToMe"
+                   ValueChanged="@(on => Ask(new() { [nameof(AssignedToMe)] = on ? true : null }))" />
+        <MudSwitch T="bool" Label="No assignee" Color="Color.Primary" Value="Unassigned"
+                   ValueChanged="@(on => Ask(new() { [nameof(Unassigned)] = on ? true : null }))" />
+        <MudSwitch T="bool" Label="Overdue" Color="Color.Primary" Value="Overdue"
+                   ValueChanged="@(on => Ask(new() { [nameof(Overdue)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="Questions for me" Color="Color.Primary" Value="QuestionsForMe"
                    ValueChanged="@(on => Ask(new() { [nameof(QuestionsForMe)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="No requirement" Color="Color.Primary" Value="NoRequirement"
@@ -38,6 +44,17 @@
                    ValueChanged="@(on => Ask(new() { [nameof(NoRequirement)] = on ? true : null }))" />
         <MudSwitch T="bool" Label="Show deferred" Color="Color.Primary" Value="IncludeDeferred"
                    ValueChanged="@(on => Ask(new() { [nameof(IncludeDeferred)] = on ? true : null }))" />
+        <div class="assignee-filter">
+            <MudSelect T="int?" Label="Assigned to" Clearable="true"
+                       Value="@(int.TryParse(AssigneeUserId, out var assignee) ? assignee : null)"
+                       ValueChanged="@(id => Ask(new() { [nameof(AssigneeUserId)] = id }))"
+                       ToStringFunc="@(id => _members.Find(member => member.UserId == id)?.Name)">
+                @foreach (var member in _members)
+                {
+                    <MudSelectItem T="int?" Value="member.UserId">@member.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
     </MudStack>
 </MudPaper>
 
@@ -71,6 +88,11 @@ else
                             <MudText Typo="Typo.body2">
                                 @item.Type@(item.PriorityRank is { } rank ? $", priority {rank}" : "")
                             </MudText>
+                            @if (item.Assignee is { } assigned)
+                            {
+                                <MudText Typo="Typo.body2" data-testid="assignee">Assigned to @assigned.Name</MudText>
+                            }
+                            <DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" />
                             @Flags(item)
                             @Tagged(item)
                         </MudPaper>
@@ -90,6 +112,8 @@ else
                     <th scope="col">Stage</th>
                     <th scope="col">Origin</th>
                     <th scope="col">Priority</th>
+                    <th scope="col">Assignee</th>
+                    <th scope="col">Due date</th>
                     <th scope="col">Tags</th>
                 </tr>
             </thead>
@@ -103,6 +127,8 @@ else
                         <td>@item.Stage @Flags(item)</td>
                         <td>@RequirementLabels.Describe(item.Origin, item.Verification)</td>
                         <td>@item.PriorityRank</td>
+                        <td data-testid="assignee">@item.Assignee?.Name</td>
+                        <td><DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" /></td>
                         <td>@Tagged(item)</td>
                     </tr>
                 }
@@ -165,6 +191,10 @@ else
     [SupplyParameterFromQuery] public string? PriorityTo { get; set; }
     [SupplyParameterFromQuery] public string[]? Tags { get; set; }
     [SupplyParameterFromQuery] public bool Mine { get; set; }
+    [SupplyParameterFromQuery] public bool AssignedToMe { get; set; }
+    [SupplyParameterFromQuery] public string? AssigneeUserId { get; set; }
+    [SupplyParameterFromQuery] public bool Unassigned { get; set; }
+    [SupplyParameterFromQuery] public bool Overdue { get; set; }
     [SupplyParameterFromQuery] public bool QuestionsForMe { get; set; }
     [SupplyParameterFromQuery] public bool NoRequirement { get; set; }
     [SupplyParameterFromQuery] public bool IncludeDeferred { get; set; }
@@ -173,6 +203,7 @@ else
     [SupplyParameterFromQuery] public string? View { get; set; }
 
     private ProjectDto? _project;
+    private List<ProjectMemberDto> _members = [];
     private List<WorkItemSummaryDto>? _items;
     private string? _error;
     private string? _asked;
@@ -190,7 +221,12 @@ else
         _asked = url;
         try
         {
-            _project ??= await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+            if (_project is null)
+            {
+                _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");
+                _project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+            }
+
             var items = await Api.GetAsync<List<WorkItemSummaryDto>>(url);
             if (url == _asked)
             {

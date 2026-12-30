@@ -8,7 +8,8 @@ namespace Dabbler.Tracker.Shared.WorkItems;
 /// issues, and null for a task. BlockedReason is null when the item is not
 /// blocked, and DeferredReason when it is not deferred. Origin is null for an
 /// item that is not a requirement, and Verification for one that is not an
-/// inferred requirement at Done.
+/// inferred requirement at Done. IsOverdue is true once DueDate has passed, in
+/// UTC, on an item that is not Done or Closed.
 /// </summary>
 public record WorkItemSummaryDto(
     int Number,
@@ -21,7 +22,13 @@ public record WorkItemSummaryDto(
     int? PriorityRank,
     IReadOnlyList<string> Tags,
     RequirementOrigin? Origin = null,
-    RequirementVerification? Verification = null);
+    RequirementVerification? Verification = null,
+    ItemAssigneeDto? Assignee = null,
+    DateOnly? DueDate = null,
+    bool IsOverdue = false);
+
+/// <summary>The member of the project who is to see to an item.</summary>
+public record ItemAssigneeDto(int UserId, string Name);
 
 /// <summary>
 /// Which of a project's items to list, sent as the request's query string.
@@ -34,6 +41,18 @@ public record WorkItemQuery
 
     /// <summary>Only the items that the person who asks reported.</summary>
     public bool Mine { get; init; }
+
+    /// <summary>Only the items whose assignee is the person who asks.</summary>
+    public bool AssignedToMe { get; init; }
+
+    /// <summary>Only the items whose assignee is this person.</summary>
+    public int? AssigneeUserId { get; init; }
+
+    /// <summary>Only the items without an assignee.</summary>
+    public bool Unassigned { get; init; }
+
+    /// <summary>Only the items whose due date has passed, in UTC, and that are not Done or Closed.</summary>
+    public bool Overdue { get; init; }
 
     /// <summary>Only the items with a question to the person who asks that they have not answered.</summary>
     public bool QuestionsForMe { get; init; }
@@ -70,7 +89,7 @@ public record WorkItemQuery
 /// DeferredReason when it is not deferred. Origin is null for an item that is
 /// not a requirement, Verification for one that is not an inferred requirement
 /// at Done, and Evidence for one that is not inferred. IsApproved is about the
-/// current revision.
+/// current revision. IsOverdue is as in <see cref="WorkItemSummaryDto"/>.
 /// </summary>
 public record WorkItemDto(
     int Number,
@@ -90,7 +109,10 @@ public record WorkItemDto(
     RequirementOrigin? Origin = null,
     RequirementVerification? Verification = null,
     IReadOnlyList<RequirementEvidenceDto>? Evidence = null,
-    bool IsApproved = false);
+    bool IsApproved = false,
+    ItemAssigneeDto? Assignee = null,
+    DateOnly? DueDate = null,
+    bool IsOverdue = false);
 
 /// <summary>
 /// What the person who asks may do on an item now. Moves are the stages they
@@ -103,7 +125,8 @@ public record WorkItemActionsDto(
     bool CanUnblock,
     bool CanDefer,
     bool CanResume,
-    bool CanDelete);
+    bool CanDelete,
+    bool CanAssign = false);
 
 public record WorkItemMoveDto(WorkItemStage To, bool NeedsReason);
 
@@ -151,6 +174,12 @@ public record VerifyRequirementRequest(int RowVersion);
 
 /// <summary>All of the item's tags. RowVersion is that of the copy the change was made from.</summary>
 public record SetWorkItemTagsRequest(int RowVersion, [Required] IReadOnlyList<string> Tags);
+
+/// <summary>
+/// Who is to see to the item, a member of its project, and by when. Null for
+/// either one takes it away. RowVersion is that of the copy the change was made from.
+/// </summary>
+public record AssignWorkItemRequest(int RowVersion, int? AssigneeUserId, DateOnly? DueDate);
 
 /// <summary>
 /// A move to another stage. Resolution is for closing the item, and needed
