@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 048 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 048 transcript</h1>
+<p class="stamp">Rendered 2026-12-29T17:38:09.742Z by dabbler-ai-router 4.2.1 at 6492fbfae98461a79d9891c784d5a117811327a1.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-29T12:12:03.755-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 48: The walk-through's session plan and its form</h3>
+<ol><li>Register.</li><li>Write the kit's <code>session-plan.md</code>, the sessions a person runs in their own repository in place of dabbler's two starter sessions. It has four: the baseline and the quoted comma; the failed test round and the doubled quotes; the JSON requirement and the blank line; and the finish, which writes the sample's README from the verified baseline. Each step is one of three kinds: run a command of <code>walkthrough.ps1</code>; ask the person whether to go on to the step named and wait for their answer, where the person has work to do on Tracker's pages; or apply a patch. A run can be sent and a build published only once its session is closed, so each session after the first begins with those steps for the one before. Every session changes at least one file. The plan names every step by a number that the form uses too.</li><li>Write the kit's <code>walkthrough.form.json</code>, for the standalone renderer at &lt;https://formapp.darndestdabbler.org/&gt;, to the schema of the pinned renderer. It has a section for each session and a field for each step of the plan, under the same number and in the same order, and declares <code>navigation</code>. A step the engine runs says what it does and what the person should then see. A step where the engine asks says what the person does on Tracker's pages before answering, in the words of the pages, and names requirements by their titles. Each asks <strong>Pass</strong>, <strong>Fail</strong> or <strong>Skipped</strong>, with notes that are required on Fail. Where a prepared patch must meet what the person approves, as with the JSON requirement, the form says what to answer. The form tells the person to keep the saved file outside the repository, because a file that changes in the tree while the framework works refuses a report. It carries no screenshots yet. Tests in <code>WalkthroughFormTests.cs</code>: the form is valid by the schema, and every step of the plan has one field in the form and every field one step, in the same order.</li><li>Rewrite <code>docs/walkthrough.md</code> as the short way in: what must be installed and running; make an empty remote repository, on a host or as a bare folder; start a dabbler project for it in the normal way; copy the kit in with <code>walkthrough-reset.ps1</code>; open the form; and start the first session. The rest is in the form. It keeps the table of the three defects and what the walk-through proves, and says how to send the saved form back as feedback. Bring the README up to date.</li></ol>
+<p>Sessions 47 and 48 answer a first walk-through by its author, on 29 December 2026, that could not be finished. Every failure was in the commands and not in Tracker: variables that one PowerShell window holds and loses, numbers that are right only on a first run without a mistake, two ways to import a baseline that can both be taken, and no way to see how far one is or to carry on after a step that half failed. So dabbler runs the walk-through: its sessions hold the order and the state, an engine runs the commands and can say what went wrong with one, and the person does only what is done on Tracker's pages, with the form beside them saying what and taking Pass or Fail at each step. The engine asks before each such step and the form documents that step under the same number, which is why one session writes both and a test holds them together. The work the sessions do is small and real, so it is reviewed and tested as any work is: no step asks the reviewer to pass anything unread, and nothing waits on a card. Tracker's own code does not change: no page, endpoint or entity is added, and the form is not sent through Tracker. Having an agent read the application in place of the ready batch, screenshots in the form, and a plan that a session writes from a brief are not part of these sessions. A person walks the whole of it before session 49 starts. 0.4.1 (session 49) is a proposal for the person to approve with this plan, a patch release: it changes scripts, documents and samples, and nothing in the product.</p>
+<h2>Work Plan</h2>
+<p>Write the walk-through's session plan and its form, and make docs/walkthrough.md the short way in to them. The kit's docs/sessions/session-plan.md gets four sessions whose numbered steps each run a command of walkthrough.ps1, ask the person whether to go on, or apply a patch. The kit's walkthrough.form.json documents every one of those steps under the same number and in the same order, for the standalone renderer, and takes Pass, Fail or Skipped with notes that are required on Fail. WalkthroughFormTests.cs checks the form against the schema of the pinned renderer, which scripts/refresh-renderer.ps1 copies with the renderer, and holds the plan and the form together. docs/walkthrough.md and the README are brought up to date. Tracker's own code does not change.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/b25071665e88fc2bb80c1f21fa4661e4bb54d9f4"><code>b25071665e88fc2bb80c1f21fa4661e4bb54d9f4</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Session plan</td><td><p>Write samples/csv-walkthrough/docs/sessions/session-plan.md with four sessions: the baseline and the quoted comma; the failed test round and the doubled quotes; the JSON requirement and the blank line; and the finish, which writes the sample's README from the verified baseline. Every step has a number that the form will use, and runs a command of walkthrough.ps1, asks the person whether to go on to the step named and waits, or applies a patch. Each session after the first begins by sending the run and publishing the build of the one before, and every session changes at least one file. Follow the order of the stages, rounds and builds that Tracker and walkthrough.ps1 allow, and adjust the existing reset test where it assumes an empty plan.</p></td><td><span class="mono">samples/csv-walkthrough/docs/sessions/session-plan.md</span><br><span class="mono">samples/csv-walkthrough/scripts/walkthrough.ps1</span><br><span class="mono">samples/csv-walkthrough/try/blank.csv</span><br><span class="mono">samples/csv-walkthrough/try/doubled.csv</span><br><span class="mono">samples/csv-walkthrough/try/quoted.csv</span><br><span class="mono">scripts/check-walkthrough-patches.ps1</span><br><span class="mono">scripts/walkthrough-reset.ps1</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs</span></td><td>done</td></tr>
+<tr><td>Form</td><td><p>Write samples/csv-walkthrough/walkthrough.form.json to the schema of the pinned renderer: a section for each session, a field for each step of the plan under the same number and in the same order, and navigation. A step the engine runs says what it does and what the person should then see; a step where it asks says what the person does on Tracker's pages, in the words of the pages, and names requirements by their titles. Each asks Pass, Fail or Skipped, with notes required on Fail. Say what to answer where a patch must meet what is approved, and to keep the saved file outside the repository. Open it in the pinned renderer and look at it.</p></td><td><span class="mono">samples/csv-walkthrough/try/header-only.csv</span><br><span class="mono">samples/csv-walkthrough/walkthrough.form.json</span></td><td>done</td></tr>
+<tr><td>Form tests</td><td><p>Have scripts/refresh-renderer.ps1 copy the form schema of the pinned tag for the tests too, and add WalkthroughFormTests.cs: the form is valid by that schema, and every step of the plan has one field in the form and every field one step, in the same order.</p></td><td><span class="mono">scripts/refresh-renderer.ps1</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj</span><br><span class="mono">tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/form-schema.json</span></td><td>done</td></tr>
+<tr><td>Way in</td><td><p>Rewrite docs/walkthrough.md as the short way in: what must be installed and running, an empty remote repository on a host or as a bare folder, a dabbler project for it started in the normal way, the kit copied in with walkthrough-reset.ps1, the form opened, and the first session started. Keep the table of the three defects and what the walk-through proves, and say how to send the saved form back as feedback. Bring the README up to date. Try the commands of the document in a temporary folder, and check that Mailpit, the Api and Web are up for the browser tests.</p></td><td><span class="mono">README.md</span><br><span class="mono">docs/walkthrough.md</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/BaselineWalkthroughTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[17:12:03]</span> <span class="muted">run-started</span> session=048 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[17:12:05]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[17:13:56]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[17:13:56]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[17:13:56]</span> <span class="muted">plan-accepted</span> steps=[&quot;session-plan&quot;,&quot;form&quot;,&quot;form-tests&quot;,&quot;way-in&quot;]</div>
+<div class="line"><span class="at">[17:14:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[17:14:10]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=session-plan</div>
+<div class="line"><span class="at">[17:20:34]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:20:35]</span> <span class="muted">answer-taken</span> seq=2 step=session-plan status=done notes=Four sessions, each step numbered. Added a readme command to walkthrough.ps1, since no command read the verified baseline; the kit's try/ files for testing builds; and the reset declares the sample's tests in a dabbler.yaml that declares none, so the patches are tested.</div>
+<div class="line"><span class="at">[17:20:40]</span> <span class="muted">report-accepted</span> seq=2 step=session-plan files=[&quot;samples/csv-walkthrough/docs/sessions/session-plan.md&quot;,&quot;samples/csv-walkthrough/scripts/walkthrough.ps1&quot;,&quot;samples/csv-walkthrough/try/blank.csv&quot;,&quot;samples/csv-walkthrough/try/doubled.csv&quot;,&quot;samples/csv-walkthrough/try/quoted.csv&quot;,&quot;scripts/check-walkthrough-patches.ps1&quot;,&quot;scripts/walkthrough-reset.ps1&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=Four sessions, each step numbered. Added a readme command to walkthrough.ps1, since no command read the verified baseline; the kit's try/ files for testing builds; and the reset declares the sample's tests in a dabbler.yaml that declares none, so the patches are tested.</div>
+<div class="line"><span class="at">[17:20:40]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=form</div>
+<div class="line"><span class="at">[17:23:34]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:23:34]</span> <span class="muted">answer-taken</span> seq=3 step=form status=done notes=60 steps in four sections, with navigation. Valid by the pinned schema, and opened and looked at in the pinned renderer. Results are optional, so an unanswered step means not reached and the form does not open with 60 errors; notes are required on Fail. Added try/header-only.csv for the JSON test.</div>
+<div class="line"><span class="at">[17:23:42]</span> <span class="muted">report-accepted</span> seq=3 step=form files=[&quot;samples/csv-walkthrough/try/header-only.csv&quot;,&quot;samples/csv-walkthrough/walkthrough.form.json&quot;] notes=60 steps in four sections, with navigation. Valid by the pinned schema, and opened and looked at in the pinned renderer. Results are optional, so an unanswered step means not reached and the form does not open with 60 errors; notes are required on Fail. Added try/header-only.csv for the JSON test.</div>
+<div class="line"><span class="at">[17:23:42]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=form-tests</div>
+<div class="line"><span class="at">[17:25:04]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:25:04]</span> <span class="muted">answer-taken</span> seq=4 step=form-tests status=done notes=Schema copied from the pinned tag by refresh-renderer.ps1. WalkthroughFormTests holds form and plan together: numbers, order, session, titles of the asked steps, notes on Fail, navigation. Test-only package JsonSchema.Net 7.4.0 (MIT).</div>
+<div class="line"><span class="at">[17:25:09]</span> <span class="muted">report-accepted</span> seq=4 step=form-tests files=[&quot;scripts/refresh-renderer.ps1&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/form-schema.json&quot;] notes=Schema copied from the pinned tag by refresh-renderer.ps1. WalkthroughFormTests holds form and plan together: numbers, order, session, titles of the asked steps, notes on Fail, navigation. Test-only package JsonSchema.Net 7.4.0 (MIT).</div>
+<div class="line"><span class="at">[17:25:09]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=way-in</div>
+<div class="line"><span class="at">[17:26:57]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:26:57]</span> <span class="muted">answer-taken</span> seq=5 step=way-in status=done notes=docs/walkthrough.md is the short way in, and the README is up to date. The commands of parts 3 to 5 were run in a temporary folder; no session of the walk-through was run. Mailpit, the Api and Web are up.</div>
+<div class="line"><span class="at">[17:27:03]</span> <span class="muted">report-accepted</span> seq=5 step=way-in files=[&quot;README.md&quot;,&quot;docs/walkthrough.md&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/BaselineWalkthroughTests.cs&quot;] notes=docs/walkthrough.md is the short way in, and the README is up to date. The commands of parts 3 to 5 were run in a temporary folder; no session of the walk-through was run. Mailpit, the Api and Web are up.</div>
+<div class="line"><span class="at">[17:27:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:27:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:27:11]</span> <span class="muted">job-started</span> name=verification pid=24008 log=.dabbler/runs/s48/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:29:27]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s48/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:29:27]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[17:29:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[17:29:27]</span> <span class="muted">instruction-issued</span> seq=6 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[17:29:48]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[17:29:48]</span> <span class="muted">answer-taken</span> seq=6 round=1 dispositions=2</div>
+<div class="line"><span class="at">[17:29:48]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0,1] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[17:29:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[17:29:48]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[17:30:47]</span> <span class="muted">run-resumed</span> session=048 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[17:30:47]</span> <span class="muted">answer-taken</span> seq=7 step=fix-round-1 status=done notes=The number was an example that read as the answer. Steps 1.5, 3.11 and 3.17 now say to look the title up on the Baseline page, and the form holds no item number. Tests take the titles from the baseline batch and refuse any fixed REQ or ISS number.</div>
+<div class="line"><span class="at">[17:30:51]</span> <span class="muted">report-accepted</span> seq=7 step=fix-round-1 files=[&quot;samples/csv-walkthrough/walkthrough.form.json&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs&quot;] notes=The number was an example that read as the answer. Steps 1.5, 3.11 and 3.17 now say to look the title up on the Baseline page, and the form holds no item number. Tests take the titles from the baseline batch and refuse any fixed REQ or ISS number.</div>
+<div class="line"><span class="at">[17:30:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:30:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:30:55]</span> <span class="muted">job-started</span> name=verification pid=53160 log=.dabbler/runs/s48/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:32:38]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s48/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:32:39]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[17:32:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[17:32:45]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[17:32:46]</span> <span class="muted">job-started</span> name=run of record: tracker pid=51584 log=.dabbler/runs/s48/driver/jobs/run-of-record-tracker.log usual=0:35</div>
+<div class="line"><span class="at">[17:33:39]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s48/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:33:41]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[17:33:43]</span> <span class="muted">job-started</span> name=run of record: e2e pid=28652 log=.dabbler/runs/s48/driver/jobs/run-of-record-e2e.log usual=0:55</div>
+<div class="line"><span class="at">[17:36:42]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s48/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[17:36:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[17:36:53]</span> <span class="muted">committing</span> subject=Session 48: The walk-through's session plan and its form</div>
+<div class="line"><span class="at">[17:37:00]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[17:37:10]</span> <span class="muted">landed</span> commit=b25071665e88fc2bb80c1f21fa4661e4bb54d9f4</div>
+<div class="line"><span class="at">[17:37:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[17:37:13]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[17:37:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[17:37:18]</span> <span class="muted">job-started</span> name=close pid=53064 log=.dabbler/runs/s48/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:38:09]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s48/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:38:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[17:38:09]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The form hardcodes the wrong baseline work-item number in three main-path steps**</td><td>fixed — The number was an example that read as the answer. Steps 1.5, 3.11 and 3.17 now say to look the title up on the Baseline page, and the form holds no item number. Tests take the titles from the baseline batch and refuse any fixed REQ or ISS number. — (samples/csv-walkthrough/walkthrough.form.json, tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj, tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs)</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Add a semantic form test with the baseline JSON as precondition, inspect the instructions at steps 1.5, 3.11, and 3.17, and require title-based lookup with no fixed `REQ-12`; today the schema/order tests pass despite this wrong number.</td><td>fixed — The number was an example that read as the answer. Steps 1.5, 3.11 and 3.17 now say to look the title up on the Baseline page, and the form holds no item number. Tests take the titles from the baseline batch and refuse any fixed REQ or ISS number. — (samples/csv-walkthrough/walkthrough.form.json, tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj, tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>46s</td><td>1168</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>169s</td><td>84</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,131 @@
+diff --git a/CsvParser.Console/Program.cs b/CsvParser.Console/Program.cs
+index 35a926b..3538a23 100644
+--- a/CsvParser.Console/Program.cs
++++ b/CsvParser.Console/Program.cs
+@@ -1,4 +1,5 @@
+ ﻿using System.Globalization;
++using System.Text.Json;
+ using CsvParser.Parser;
+ 
+ public static class Program
+@@ -14,9 +15,12 @@ public static class Program
+         ArgumentNullException.ThrowIfNull(output);
+         ArgumentNullException.ThrowIfNull(error);
+ 
+-        if (args.Length != 1)
++        var writesJson = args is [_, "--format", "json"];
++        if (args.Length != 1 && !writesJson)
+         {
+-            return Fail(error, "Expected exactly one argument: the path to a CSV file.");
++            return Fail(
++                error,
++                "Expected exactly one argument, the path to a CSV file, and after it --format json for JSON.");
+         }
+ 
+         string csv;
+@@ -36,6 +40,12 @@ public static class Program
+         try
+         {
+             var people = new PersonCsvParser().Parse(csv);
++            if (writesJson)
++            {
++                output.WriteLine(JsonSerializer.Serialize(people, JsonSerializerOptions.Web));
++                return 0;
++            }
++
+             foreach (var person in people)
+             {
+                 output.WriteLine(
+diff --git a/CsvParser.Parser/PersonCsvParser.cs b/CsvParser.Parser/PersonCsvParser.cs
+index 2433fe0..2d69ce4 100644
+--- a/CsvParser.Parser/PersonCsvParser.cs
++++ b/CsvParser.Parser/PersonCsvParser.cs
+@@ -18,7 +18,8 @@ public sealed class PersonCsvParser
+     {
+         ArgumentNullException.ThrowIfNull(csv);
+ 
+-        using var reader = new StringReader(csv);
++        // A blank line at the end is no row.
++        using var reader = new StringReader(csv.TrimEnd());
+         var header = reader.ReadLine()
+             ?? throw new FormatException("CSV input is empty; expected header: id,first name,last name,dob.");
+ 
+diff --git a/CsvParser.Tests/PersonCsvParserTests.cs b/CsvParser.Tests/PersonCsvParserTests.cs
+index 5e5369e..ffc7ec7 100644
+--- a/CsvParser.Tests/PersonCsvParserTests.cs
++++ b/CsvParser.Tests/PersonCsvParserTests.cs
+@@ -36,6 +36,33 @@ public class PersonCsvParserTests
+         Assert.Empty(people);
+     }
+ 
++    [Theory]
++    [InlineData("\n")]
++    [InlineData("\n\n")]
++    [InlineData("\r\n\r\n")]
++    [InlineData("\n  \n")]
++    public void Parse_BlankLineAtTheEnd_IsIgnored(string ending)
++    {
++        var people = _parser.Parse($"id,first name,last name,dob\n1,Ada,Lovelace,1815-12-10{ending}");
++
++        Assert.Equal(new Person(1, "Ada", "Lovelace", new DateOnly(1815, 12, 10)), Assert.Single(people));
++    }
++
++    [Fact]
++    public void Parse_BlankLineBetweenRows_ReportsLine()
++    {
++        const string csv = """
++            id,first name,last name,dob
++            1,Ada,Lovelace,1815-12-10
++
++            2,Grace,Hopper,1906-12-09
++            """;
++
++        var exception = Assert.Throws<FormatException>(() => _parser.Parse(csv));
++
++        Assert.Contains("row 3", exception.Message, StringComparison.OrdinalIgnoreCase);
++    }
++
+     [Theory]
+     [InlineData("")]
+     [InlineData("identifier,first name,last name,dob")]
+diff --git a/CsvParser.Tests/ProgramTests.cs b/CsvParser.Tests/ProgramTests.cs
+index 36bee4a..56d051b 100644
+--- a/CsvParser.Tests/ProgramTests.cs
++++ b/CsvParser.Tests/ProgramTests.cs
+@@ -34,9 +34,36 @@ public class ProgramTests
+         }
+     }
+ 
++    [Theory]
++    [InlineData("1,Ada,Lovelace,1815-12-10",
++        """[{"id":1,"firstName":"Ada","lastName":"Lovelace","dateOfBirth":"1815-12-10"}]""")]
++    [InlineData("", "[]")]
++    public void Run_FormatJson_WritesThePeopleAsOneArray(string row, string expected)
++    {
++        var filePath = WriteTemporaryFile($"id,first name,last name,dob{Environment.NewLine}{row}");
++
++        try
++        {
++            using var output = new StringWriter();
++            using var error = new StringWriter();
++
++            var exitCode = Program.Run([filePath, "--format", "json"], output, error);
++
++            Assert.Equal(0, exitCode);
++            Assert.Equal(expected + Environment.NewLine, output.ToString());
++            Assert.Empty(error.ToString());
++        }
++        finally
++        {
++            File.Delete(filePath);
++        }
++    }
++
+     [Theory]
+     [InlineData]
+     [InlineData("one.csv", "two.csv")]
++    [InlineData("one.csv", "--format")]
++    [InlineData("one.csv", "--format", "xml")]
+     public void Run_WrongArgumentCount_ReportsUsage(params string[] args)
+     {
+         using var output = new StringWriter();

@@ -1,0 +1,139 @@
+@* Everyone's assignments on a project, for its PMs and for a SystemAdmin; the Api
+   refuses anyone else. The page's address carries the two filters, with the names
+   of the Api's ProjectAssignmentQuery. *@
+@page "/projects/{ProjectId:int}/assignments"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Assignments — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="@($"/projects/{ProjectId}")">Back to the project</MudLink>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4">Assignments</MudText>
+<MudText Typo="Typo.subtitle1" Class="mb-4" data-testid="project">@_listed?.ProjectName</MudText>
+
+@if (_listed is not null)
+{
+    <MudPaper Class="pa-4 mb-4">
+        <MudStack Row="true" Wrap="Wrap.Wrap">
+            <MudSelect T="int?" Label="Person" Clearable="true" Class="assignment-filter" Value="UserId"
+                       ValueChanged="@(id => Ask(nameof(UserId), id))"
+                       ToStringFunc="@(id => _listed.People.FirstOrDefault(person => person.UserId == id)?.Name)">
+                @foreach (var person in _listed.People)
+                {
+                    <MudSelectItem T="int?" Value="person.UserId">@person.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="AssignmentState?" Label="State" Clearable="true" Class="assignment-filter" Value="ChosenState"
+                       ValueChanged="@(state => Ask(nameof(State), state?.ToString()))"
+                       ToStringFunc="@(state => state?.Label())">
+                @foreach (var state in Enum.GetValues<AssignmentState>())
+                {
+                    <MudSelectItem T="AssignmentState?" Value="state">@state.Label()</MudSelectItem>
+                }
+            </MudSelect>
+        </MudStack>
+    </MudPaper>
+}
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" data-testid="error">@_error</MudAlert>
+}
+else if (_listed is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the assignments" />
+}
+else if (_listed.Assignments.Count == 0)
+{
+    <MudText role="status" data-testid="no-assignments">
+        @(_listed.People.Count == 0
+            ? "Nobody was asked to fill in a form on this project yet."
+            : "There are no assignments to show with these filters.")
+    </MudText>
+}
+else
+{
+    <MudSimpleTable Hover="true" data-testid="assignments">
+        <thead>
+            <tr>
+                <th scope="col">Form</th>
+                <th scope="col">Asks for</th>
+                <th scope="col">Item</th>
+                <th scope="col">Round</th>
+                <th scope="col">Person</th>
+                <th scope="col">Sent</th>
+                <th scope="col">State</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var assignment in _listed.Assignments)
+            {
+                <tr @key="assignment.Id">
+                    <td class="item-title">
+                        <MudLink Href="@($"/projects/{ProjectId}/assignments/{assignment.Id}{Query}")">@assignment.FormName</MudLink>
+                    </td>
+                    <td>@(assignment.IsTest ? "A test" : "Answers")</td>
+                    <td class="item-title">
+                        @if (assignment.Item is { } item)
+                        {
+                            <MudLink Href="@($"/projects/{ProjectId}/items/{item.Number}")">@item.Key @item.Title</MudLink>
+                        }
+                    </td>
+                    <td>@assignment.Round?.Label()</td>
+                    <td>@assignment.Assignee.Name</td>
+                    <td>@AssignmentLabels.Format(assignment.SentAtUtc)</td>
+                    <td>@assignment.Progress()</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [SupplyParameterFromQuery] public int? UserId { get; set; }
+
+    // Kept as text: the Api says what is wrong with a value it does not know.
+    [SupplyParameterFromQuery] public string? State { get; set; }
+
+    private ProjectAssignmentsDto? _listed;
+    private string? _error;
+    private string? _asked;
+
+    private AssignmentState? ChosenState => Enum.TryParse<AssignmentState>(State, out var state) ? state : null;
+
+    private string Query => new Uri(Navigation.Uri).Query;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var url = $"{ApiRoutes.Projects}/{ProjectId}/assignments{Query}";
+        if (url == _asked)
+        {
+            return;
+        }
+
+        _asked = url;
+        try
+        {
+            var listed = await Api.GetAsync<ProjectAssignmentsDto>(url);
+            if (url == _asked)
+            {
+                (_listed, _error) = (listed, null);
+            }
+        }
+        catch (TrackerApiException ex)
+        {
+            if (url == _asked)
+            {
+                _error = ex.Message;
+            }
+        }
+    }
+
+    /// <summary>Changes one filter in the page's address, which loads the list again.</summary>
+    private void Ask(string filter, object? value) => Navigation.NavigateTo(
+        Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { [filter] = value }), replace: true);
+}

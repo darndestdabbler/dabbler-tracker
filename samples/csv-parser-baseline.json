@@ -1,0 +1,136 @@
+{
+  "requirements": [
+    {
+      "inferenceKey": "input/one-file",
+      "title": "The program takes the path to one CSV file",
+      "summary": "It is run from the command line, with the file to read as its only argument.",
+      "specificationMarkdown": "With no argument, or with more than one, the program reads nothing. It writes to standard error that it expected exactly one argument, and ends with exit code 1.",
+      "acceptanceCriteria": [
+        "With the path to a valid file, the program ends with exit code 0",
+        "With no argument, the program says that it expected exactly one, and ends with exit code 1",
+        "With two arguments, the program says that it expected exactly one, and ends with exit code 1"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Console/Program.cs", "note": "Run" },
+        { "sourcePath": "CsvParser.Tests/ProgramTests.cs", "note": "Run_WrongArgumentCount_ReportsUsage" }
+      ]
+    },
+    {
+      "inferenceKey": "input/unreadable-file",
+      "title": "A file that cannot be read is reported",
+      "summary": "The message names the file and says why it could not be read.",
+      "specificationMarkdown": "When the file does not exist or cannot be opened, the program writes its path and the reason to standard error. It writes nothing to standard output, and ends with exit code 1.",
+      "acceptanceCriteria": [
+        "With the path to a file that does not exist, the message has that path",
+        "The program ends with exit code 1"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Console/Program.cs", "note": "Run" },
+        { "sourcePath": "CsvParser.Tests/ProgramTests.cs", "note": "Run_MissingFile_ReportsReadFailure" }
+      ]
+    },
+    {
+      "inferenceKey": "input/header",
+      "title": "The file starts with a fixed header",
+      "summary": "The first line names the four columns, in a fixed order.",
+      "specificationMarkdown": "The first line is `id,first name,last name,dob`. Upper and lower case are the same. Any other first line, or an empty file, is an error, and the message has the header that was expected.",
+      "acceptanceCriteria": [
+        "A file whose first line is ID,First Name,Last Name,DOB is read",
+        "A file with the columns in another order is refused, and the message has the expected header",
+        "An empty file is refused, and the message has the expected header",
+        "A file with the header alone is read, and has no people"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Parser/PersonCsvParser.cs", "note": "ExpectedHeader and Parse" },
+        { "sourcePath": "CsvParser.Tests/PersonCsvParserTests.cs", "note": "Parse_InvalidHeader_ReportsExpectedHeader and Parse_HeaderOnly_ReturnsNoPeople" }
+      ]
+    },
+    {
+      "inferenceKey": "rows/four-fields",
+      "title": "Each row after the header is one person, in four fields",
+      "summary": "The fields are the identifier, the first name, the last name and the date of birth.",
+      "specificationMarkdown": "The fields are separated by commas, and spaces around a field are ignored. A row with more or fewer than four fields is an error. The message has the number of the row in the file, counting the header as row 1, the number of fields found, and the row itself.",
+      "acceptanceCriteria": [
+        "A row with four fields is read as one person",
+        "A row with three fields is refused, and the message has its row number and its text"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Parser/PersonCsvParser.cs", "note": "Parse" },
+        { "sourcePath": "CsvParser.Model/Person.cs", "note": "Person" },
+        { "sourcePath": "CsvParser.Tests/PersonCsvParserTests.cs", "note": "Parse_RowWithWrongFieldCount_ReportsLineAndValue" }
+      ]
+    },
+    {
+      "inferenceKey": "rows/identifier",
+      "title": "The identifier is a whole number",
+      "summary": "Anything else in the first field is an error.",
+      "specificationMarkdown": "The message has the number of the row, the value that was found and the row itself. Two people can have the same identifier.",
+      "acceptanceCriteria": [
+        "A row with the identifier 42 is read",
+        "A row with the identifier nope is refused, and the message has the row number and nope"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Parser/PersonCsvParser.cs", "note": "Parse" },
+        { "sourcePath": "CsvParser.Tests/PersonCsvParserTests.cs", "note": "Parse_InvalidIdentifier_ReportsLineAndValue" }
+      ]
+    },
+    {
+      "inferenceKey": "rows/names",
+      "title": "Every person has a first name and a last name",
+      "summary": "A row without one of them is an error.",
+      "specificationMarkdown": "A name of spaces alone counts as empty. The message has the number of the row and says that both names must be there.",
+      "acceptanceCriteria": [
+        "A row with an empty first name is refused, and the message has the row number",
+        "A row with an empty last name is refused, and the message has the row number"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Parser/PersonCsvParser.cs", "note": "Parse" },
+        { "sourcePath": "CsvParser.Tests/PersonCsvParserTests.cs", "note": "Parse_EmptyName_ReportsLineAndNameRequirement" }
+      ]
+    },
+    {
+      "inferenceKey": "rows/invalid-date",
+      "title": "A row with an invalid date of birth is skipped",
+      "summary": "The other people of the file are still read.",
+      "specificationMarkdown": "A date of birth is valid when it is written as `yyyy-MM-dd` and exists. A row with any other date is left out of the result, and nothing says so: there is no message, and the exit code is 0.",
+      "acceptanceCriteria": [
+        "A row with the date 1815/12/10 is not in the output",
+        "The rows after it are in the output",
+        "The program writes no message about the row, and ends with exit code 0"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Parser/PersonCsvParser.cs", "note": "Parse" },
+        { "sourcePath": "CsvParser.Tests/PersonCsvParserTests.cs", "note": "Parse_InvalidDate_SkipsRow" }
+      ]
+    },
+    {
+      "inferenceKey": "output/one-line-per-person",
+      "title": "The output has one line for each person",
+      "summary": "The people are in the order of the file.",
+      "specificationMarkdown": "Each line on standard output has the identifier, the first name, the last name and the date of birth, as in `1: Ada Lovelace (1815-12-10)`.",
+      "acceptanceCriteria": [
+        "The row 1,Ada,Lovelace,1815-12-10 is written as 1: Ada Lovelace (1815-12-10)",
+        "Two people are written in the order of their rows"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Console/Program.cs", "note": "Run" },
+        { "sourcePath": "CsvParser.Tests/ProgramTests.cs", "note": "Run_ValidFile_WritesOneLinePerPerson" }
+      ]
+    },
+    {
+      "inferenceKey": "output/all-or-nothing",
+      "title": "A file with an error gives no people at all",
+      "summary": "The program reads the whole file before it writes anything.",
+      "specificationMarkdown": "When the header or a row is an error, the program writes to standard error which file it could not parse and why. It writes nothing to standard output, not even the people of the rows before the error, and ends with exit code 1. Only the first error is reported.",
+      "acceptanceCriteria": [
+        "With a valid row followed by a row that is an error, standard output is empty",
+        "The message has the path of the file and the reason",
+        "The program ends with exit code 1"
+      ],
+      "evidence": [
+        { "sourcePath": "CsvParser.Console/Program.cs", "note": "Run" },
+        { "sourcePath": "CsvParser.Tests/ProgramTests.cs", "note": "Run_InvalidCsv_ReportsParseFailure" }
+      ]
+    }
+  ]
+}
