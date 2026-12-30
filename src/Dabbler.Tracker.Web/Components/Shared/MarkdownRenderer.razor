@@ -1,0 +1,46 @@
+@* Shows Markdown that a person wrote. Long text is cut short, with all of it in a dialog. *@
+@inject MarkdownService Markdown
+@inject IDialogService Dialogs
+
+@if (!string.IsNullOrWhiteSpace(Content))
+{
+    <div class="markdown-body">
+        @((MarkupString)Markdown.ToHtml(IsLong ? Beginning() : Content))
+    </div>
+    @if (IsLong)
+    {
+        <MudButton Size="Size.Small" Color="Color.Primary" OnClick="ViewFullAsync">View full</MudButton>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string? Content { get; set; }
+
+    /// <summary>What the dialog with the full text is called.</summary>
+    [Parameter] public string Title { get; set; } = "Full text";
+
+    /// <summary>A text with more characters than this is cut short.</summary>
+    [Parameter] public int MaxLength { get; set; } = 1000;
+
+    private bool IsLong => Content?.Length > MaxLength;
+
+    /// <summary>
+    /// The text up to the last line that fits, or, when that would leave
+    /// little of it, up to the last word.
+    /// </summary>
+    private string Beginning()
+    {
+        var end = Content!.LastIndexOf('\n', MaxLength);
+        if (end < MaxLength / 2)
+        {
+            end = Content.LastIndexOf(' ', MaxLength);
+        }
+
+        return Content[..(end > 0 ? end : MaxLength)].TrimEnd() + "…";
+    }
+
+    private Task ViewFullAsync() => Dialogs.ShowAsync<MarkdownViewerDialog>(
+        Title,
+        new DialogParameters<MarkdownViewerDialog> { { dialog => dialog.Content, Content } },
+        new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true });
+}

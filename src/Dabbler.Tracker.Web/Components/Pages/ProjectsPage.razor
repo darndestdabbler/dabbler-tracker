@@ -1,0 +1,158 @@
+@page "/projects"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+@inject IDialogService Dialogs
+
+<PageTitle>Projects — Dabbler.Tracker</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Projects</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+<MudPaper Class="pa-4 mb-4">
+    <form @onsubmit="CreateAsync">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudTextField @bind-Value="_newName" Label="New project's name" MaxLength="200" Immediate="true"
+                          InputId="new-project-name" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       Disabled="@(_creating || string.IsNullOrWhiteSpace(_newName))">Create project</MudButton>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@if (_projects is { Count: 0 })
+{
+    <MudText data-testid="no-projects">You are not on any project yet. Create one, or ask a project's PM to add you.</MudText>
+}
+else if (_projects is not null)
+{
+    <MudSimpleTable Hover="true" data-testid="projects">
+        <thead>
+            <tr>
+                <th scope="col">Project</th>
+                <th scope="col">Your roles</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in _projects)
+            {
+                <tr @key="project.Id">
+                    <td><MudLink Href="@($"/projects/{project.Id}")">@project.Name</MudLink></td>
+                    <td>@string.Join(", ", project.MyRoles.Select(role => role.Label()))</td>
+                    <td>@(project.IsArchived ? "Archived" : "Active")</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading projects" />
+}
+
+@if (_toStepIn.Count > 0)
+{
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6 mb-2">Projects that you are not a PM of</MudText>
+    <MudText Class="mb-2">
+        You see these as a SystemAdmin. When a project's PM is ill or has left, you can take over.
+    </MudText>
+    <MudSimpleTable Hover="true" data-testid="to-step-in">
+        <thead>
+            <tr>
+                <th scope="col">Project</th>
+                <th scope="col">Status</th>
+                <th scope="col">Take over</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in _toStepIn)
+            {
+                <tr @key="project.Id">
+                    <td>@project.Name</td>
+                    <td>@(project.IsArchived ? "Archived" : "Active")</td>
+                    <td>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_steppingIn"
+                                   OnClick="@(() => StepInAsync(project))"
+                                   aria-label="@($"Step in as PM of {project.Name}")">Step in as PM</MudButton>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    private List<ProjectDto>? _projects;
+    private List<StepInProjectDto> _toStepIn = [];
+    private string _newName = "";
+    private bool _creating;
+    private bool _steppingIn;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _projects = await Api.GetAsync<List<ProjectDto>>(ApiRoutes.Projects);
+            _toStepIn = await Api.GetAsync<List<StepInProjectDto>>($"{ApiRoutes.Projects}/step-in");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>Creates the project and opens it, where its members are added.</summary>
+    private async Task CreateAsync()
+    {
+        _creating = true;
+        _error = null;
+        try
+        {
+            var project = await Api.SendAsync<ProjectDto>(
+                HttpMethod.Post, ApiRoutes.Projects, new ProjectNameRequest(_newName));
+            Navigation.NavigateTo($"/projects/{project.Id}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+
+    /// <summary>Makes the person a PM of the project, once they are sure, and opens it.</summary>
+    private async Task StepInAsync(StepInProjectDto project)
+    {
+        if (await Dialogs.ShowMessageBoxAsync(
+            "Step in as PM?",
+            $"You become a PM of {project.Name}, beside any it has. Its members see that you are.",
+            yesText: "Step in", cancelText: "Cancel") != true)
+        {
+            return;
+        }
+
+        _steppingIn = true;
+        _error = null;
+        try
+        {
+            await Api.SendAsync(HttpMethod.Post, $"{ApiRoutes.Projects}/{project.Id}/step-in");
+            Navigation.NavigateTo($"/projects/{project.Id}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _steppingIn = false;
+        }
+    }
+}

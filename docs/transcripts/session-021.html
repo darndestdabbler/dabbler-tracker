@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 021 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 021 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T17:29:55.207Z by dabbler-ai-router 3.47.0 at 2128b6810240b0892aaa27ca47f6867223931dfd.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T12:15:37.810-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 21: AI form drafting</h3>
+<ol><li>Register.</li><li>Implement <code>IFormDrafter</code> in Drafting over the Claude API, with the latest Claude model (Q3) and its key in an environment variable: 3 to 7 questions, guesses flagged <code>requiresHumanReview</code>, answers and attachments passed as untrusted data, and the output checked by the form-definition validation before it is returned. Tests in <code>ClaudeFormDrafterTests.cs</code> against a fake HTTP handler, never the real API.</li><li>Add the Api's drafting action, and the action an outside agent uses to submit its own draft with no key in the app. Tests in <code>DraftingControllerTests.cs</code>, with a fake <code>IFormDrafter</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Draft the Clarify form of a refinement round with AI. IFormDrafter in Drafting takes the round's base revision with its acceptance criteria, the project roles of the people to ask, the earlier rounds with their submitted answers, and the item's and the answers' files, and returns a .form.json of 3 to 7 questions or the reason there is none. Its implementation calls the latest Claude Opus model through the official Anthropic SDK, with the key in the ANTHROPIC_API_KEY environment variable. The model fills in a small schema of questions, and code builds the form from it, so that every pre-filled guess is flagged requiresHumanReview by code and not by the model. Everything people wrote, answers and files included, is sent as data that the model is told never to follow. A round keeps one draft, and Domain accepts it only when the form-definition validation passes, it has 3 to 7 questions and every guess is flagged, whether the app or an outside agent wrote it. The Api gets two actions for a PM or BA: draft the form with AI, and submit a draft written elsewhere, which needs no Claude key in the app. Nothing is sent to anyone: reviewing, editing and sending the draft is session 22, so this session adds no page.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/d8ed4d42c20f9504993fb6b8a4ec66a71af041f8"><code>d8ed4d42c20f9504993fb6b8a4ec66a71af041f8</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Round draft</td><td><p>Let a refinement round keep a draft form. Add to FormDefinitionValidator the check of a Clarify draft: a definition the renderer can load, with 3 to 7 questions in standard sections, and every pre-filled answer flagged requiresHumanReview. Add RefinementRound.SaveDraft, which replaces the draft of a round that is open and not sent yet, and refuses a definition that fails the check. Map it, and add one migration. Tests in FormDefinitionValidatorTests.cs, RefinementRoundTests.cs and TrackerDbContextTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~FormDefinitionValidatorTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Claude form drafter</td><td><p>Add IFormDrafter and ClaudeFormDrafter to Drafting, over the official Anthropic SDK. The answer is structured output that code turns into the form, and the form is checked by Domain before it is returned. A missing key, an unreachable model, a refusal and an answer that fails the check each return a failure with the reason. Tests in ClaudeFormDrafterTests.cs against a fake HTTP handler: what is sent, that answers and files go as untrusted data, the form that comes back, and each failure.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ClaudeFormDrafterTests</code></td><td>yes</td></tr>
+<tr><td>Drafting actions</td><td><p>Add DraftingController with two actions on a round for a PM or BA: draft the form with IFormDrafter, and submit a draft written elsewhere. Both save the draft on the round and return it; a drafting failure is a 502 with its reason and saves nothing. Register the drafter with the key from the ANTHROPIC_API_KEY environment variable, pass that variable to the compose stack's Api, and describe it in the README. Tests in DraftingControllerTests.cs with a fake IFormDrafter, including that nobody reaches a round across organizations. Then apply the migration to the compose stack's SQL Server and try both actions in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~DraftingControllerTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[17:15:37]</span> <span class="muted">run-started</span> session=021 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[17:15:37]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[17:17:26]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[17:17:26]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[17:17:26]</span> <span class="muted">plan-accepted</span> steps=[&quot;round-draft&quot;,&quot;claude-form-drafter&quot;,&quot;drafting-actions&quot;]</div>
+<div class="line"><span class="at">[17:17:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[17:17:27]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=round-draft</div>
+<div class="line"><span class="at">[17:18:51]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:18:51]</span> <span class="muted">answer-taken</span> seq=2 step=round-draft status=done notes=A round keeps one draft form, checked by ValidateClarifyDraft; one migration adds the column</div>
+<div class="line"><span class="at">[17:18:53]</span> <span class="muted">check-started</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;]</div>
+<div class="line"><span class="at">[17:18:59]</span> <span class="muted">check-ended</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~FormDefinitionValidatorTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[17:18:59]</span> <span class="muted">check-started</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;]</div>
+<div class="line"><span class="at">[17:19:05]</span> <span class="muted">check-ended</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[17:19:05]</span> <span class="muted">check-started</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[17:19:14]</span> <span class="muted">check-ended</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[17:19:14]</span> <span class="muted">check-started</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[17:19:17]</span> <span class="muted">check-ended</span> step=round-draft argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[17:19:18]</span> <span class="muted">report-accepted</span> seq=2 step=round-draft files=[] notes=A round keeps one draft form, checked by ValidateClarifyDraft; one migration adds the column</div>
+<div class="line"><span class="at">[17:19:18]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=claude-form-drafter</div>
+<div class="line"><span class="at">[17:22:11]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:22:11]</span> <span class="muted">answer-taken</span> seq=3 step=claude-form-drafter status=done notes=ClaudeFormDrafter builds the form from structured output and flags every guess in code; tested against a fake HTTP handler only, never the real API</div>
+<div class="line"><span class="at">[17:22:13]</span> <span class="muted">check-started</span> step=claude-form-drafter argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClaudeFormDrafterTests&quot;]</div>
+<div class="line"><span class="at">[17:22:20]</span> <span class="muted">check-ended</span> step=claude-form-drafter argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ClaudeFormDrafterTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[17:22:21]</span> <span class="muted">report-accepted</span> seq=3 step=claude-form-drafter files=[] notes=ClaudeFormDrafter builds the form from structured output and flags every guess in code; tested against a fake HTTP handler only, never the real API</div>
+<div class="line"><span class="at">[17:22:21]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=drafting-actions</div>
+<div class="line"><span class="at">[17:25:25]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:25:25]</span> <span class="muted">answer-taken</span> seq=4 step=drafting-actions status=done notes=POST drafts with IFormDrafter and PUT takes an outside draft; both tried in the compose stack after the migration. No Claude key is set there, so POST answered 502 'not set up': the real Claude API was never called</div>
+<div class="line"><span class="at">[17:25:26]</span> <span class="muted">check-started</span> step=drafting-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;]</div>
+<div class="line"><span class="at">[17:25:36]</span> <span class="muted">check-ended</span> step=drafting-actions argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~DraftingControllerTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[17:25:36]</span> <span class="muted">report-accepted</span> seq=4 step=drafting-actions files=[] notes=POST drafts with IFormDrafter and PUT takes an outside draft; both tried in the compose stack after the migration. No Claude key is set there, so POST answered 502 'not set up': the real Claude API was never called</div>
+<div class="line"><span class="at">[17:25:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:25:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:25:37]</span> <span class="muted">job-started</span> name=verification pid=19740 log=.dabbler/runs/s21/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:28:43]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:28:43]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[17:28:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[17:28:43]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[17:28:43]</span> <span class="muted">job-started</span> name=run of record: tracker pid=47220 log=.dabbler/runs/s21/driver/jobs/run-of-record-tracker.log usual=0:12</div>
+<div class="line"><span class="at">[17:29:05]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:29:05]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[17:29:05]</span> <span class="muted">job-started</span> name=run of record: e2e pid=20520 log=.dabbler/runs/s21/driver/jobs/run-of-record-e2e.log usual=0:21</div>
+<div class="line"><span class="at">[17:29:34]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[17:29:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[17:29:37]</span> <span class="muted">committing</span> subject=Session 21: AI form drafting</div>
+<div class="line"><span class="at">[17:29:38]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[17:29:42]</span> <span class="muted">landed</span> commit=d8ed4d42c20f9504993fb6b8a4ec66a71af041f8</div>
+<div class="line"><span class="at">[17:29:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[17:29:42]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[17:29:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[17:29:42]</span> <span class="muted">job-started</span> name=close pid=40536 log=.dabbler/runs/s21/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:29:55]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:29:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[17:29:55]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>13 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `ClaudeFormDrafter.Describe` (`src/Dabbler.Tracker.Drafting/ClaudeFormDrafter.cs:178-198`) only checks `file.ContentType == &quot;application/json&quot;` and wraps every other `DraftingFile` in a `BetaImageBlockParam` with `MediaType = file.ContentType`, without checking that `ContentType` is one of the Anthropic API's accepted image media types (`image/jpeg`, `image/png`, `image/gif`, `image/webp`). If any other file type (for example `application/pdf` or `image/svg+xml`) is ever stored as an attachment or passed to `IFormDrafter`, Claude will reject the request with 400 instead of receiving only the file name as `README.md` states (&quot;At most 10 images, of at most 7.5 MB each, and forms of at most 100 KB are sent; of any other file, only the name.&quot;).</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Proposed test (`ClaudeFormDrafterTests.cs`):** Precondition: `ClaudeFormDrafter` with `&quot;test-key&quot;` and `FakeClaude` returning 3 questions. Input: `DraftAsync(Request(files: [new DraftingFile(&quot;spec.pdf&quot;, &quot;application/pdf&quot;, [1, 2, 3])]))`. Expectation: no `image` content block is added to the `tool_result`, and `files[0].content` in the JSON payload records that it was left out; today's code instead adds a `BetaImageBlockParam` with `media_type: &quot;application/pdf&quot;`.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** `DraftingControllerTests.Draft_GivesTheDrafterTheRoundsRevision_AndTheEarlierRounds` (`tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs:67-93`) attaches a file only to the work item (`item.png`), never to an earlier `FormResponse`, so the `a.FormResponseId != null &amp;&amp; responseIds.Contains(a.FormResponseId.Value)` clause in `DraftingController.DescribeAsync` (`src/Dabbler.Tracker.Api/Controllers/DraftingController.cs:126`) and the exclusion of draft-response attachments are not pinned by any test.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Proposed test (`DraftingControllerTests.cs`):** Precondition: round 1 has one submitted `FormResponse` with an attached `submitted.png` and one unsubmitted draft `FormResponse` with an attached `draft.png`, and round 2 is open. Input: `POST api/projects/{projectId}/items/1/rounds/2/draft` as PM. Expectation: `request.Files` contains `submitted.png` and does not contain `draft.png` (deleting the `FormResponseId` predicate would fail this test, whereas today's tests would still pass).</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** `ClaudeFormDrafterTests.cs` tests caller cancellation (`DraftAsync_ThatTheCallerCancels_IsCancelled`), but never exercises the non-caller timeout branch (`ex is OperationCanceledException &amp;&amp; !ct.IsCancellationRequested`) in `ClaudeFormDrafter.DraftAsync` (`src/Dabbler.Tracker.Drafting/ClaudeFormDrafter.cs:125`).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Proposed test (`ClaudeFormDrafterTests.cs`):** Precondition: `FakeClaude.Respond` throws `new TaskCanceledException(&quot;Timed out&quot;)`. Input: `DraftAsync(Request(), CancellationToken.None)`. Expectation: returns `FormDraft(null, &quot;Claude cannot be reached. Try again.&quot;)` instead of propagating the exception (negating `!ct.IsCancellationRequested` would fail this test).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** `TrackerApiFactory` (`tests/Dabbler.Tracker.Tests/Api/TrackerApiFactory.cs:181`) replaces `IFormDrafter` with `FakeFormDrafter` for every API test, so no test exercises the shipped `AddHttpClient&lt;IFormDrafter, ClaudeFormDrafter&gt;` DI registration in `src/Dabbler.Tracker.Api/Program.cs:69-72` or verifies the end-to-end 502 response when `ANTHROPIC_API_KEY` is unset.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Proposed test (`DraftingControllerTests.cs` or a startup smoke test):** Precondition: host the Api with `ANTHROPIC_API_KEY` unset and without overriding `IFormDrafter`. Input: `POST api/projects/{projectId}/items/1/rounds/1/draft` as PM. Expectation: activates `ClaudeFormDrafter` through DI and returns 502 with `&quot;AI drafting is not set up: the server has no Claude API key.&quot;`.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Nit:** `DraftingControllerTests.Submit_SavesTheDraft_WithoutTheAppsDrafter` (`tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs:132-139`) asserts the 200 status and database state, but does not assert the response body (`FormDraftDto.Definition`), so returning an empty or mismatched body from `PUT` would go undetected.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Proposed assertion (`DraftingControllerTests.cs`):** Assert `(await response.Content.ReadFromJsonAsync&lt;FormDraftDto&gt;())!.Definition.GetRawText()` equals `Form(&quot;By an agent&quot;).GetRawText()`.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Nit:** `FormDefinitionValidatorTests.ValidateClarifyDraft_NeedsEachGuessFlagged` (`tests/Dabbler.Tracker.Tests/Domain/FormDefinitionValidatorTests.cs:98-111`) exercises string, null, and array answers, but does not test boolean or numeric values (`&quot;value&quot;: true`, `&quot;value&quot;: false`, `&quot;value&quot;: 0`), leaving the `JsonValueKind.False` and `_ =&gt; true` arms of `FormDefinitionValidator.HasAnswer` (`src/Dabbler.Tracker.Domain/Forms/FormDefinitionValidator.cs:162-169`) unpinned.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Proposed test cases (`FormDefinitionValidatorTests.cs`):** Add `[InlineData(&quot;&quot;&quot; &quot;value&quot;:true &quot;&quot;&quot;, false)]`, `[InlineData(&quot;&quot;&quot; &quot;value&quot;:false &quot;&quot;&quot;, true)]`, and `[InlineData(&quot;&quot;&quot; &quot;value&quot;:0 &quot;&quot;&quot;, false)]` to `ValidateClarifyDraft_NeedsEachGuessFlagged`.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Nit:** In `DraftingController.Draft` (`src/Dabbler.Tracker.Api/Controllers/DraftingController.cs:27-37`), concurrency protection relies on `Outcome` and `DraftDefinitionJson` tokens on `RefinementRounds`. When session 22 adds sending a round's form (inserting `FormAssignment` rows), nothing on the `RefinementRounds` row itself changes unless session 22 also updates a concurrency token on `RefinementRound`; otherwise a `POST .../draft` in flight while the form is sent could still overwrite `DraftDefinitionJson`. Worth noting for session 22.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td>683</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>27s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
