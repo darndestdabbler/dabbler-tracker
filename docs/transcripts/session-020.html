@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 020 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 020 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T17:15:04.947Z by dabbler-ai-router 3.47.0 at 1d9f79b044307b5e12ca577d2391170754bcc112.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T12:05:33.049-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 20: Refinement rounds</h3>
+<ol><li>Register.</li><li>Add <code>RefinementRound</code> to Domain (<code>Kind</code>, base revision, assignments and responses, proposed revision, <code>Outcome</code>, decided by and at), map it, and add a migration; the round-cap warning asks for a reason to open a third round on one item. Tests in <code>RefinementRoundTests.cs</code>.</li><li>Add the Api's *request clarification* action (pick the recipients) and the item page's rounds panel. Tests in <code>RefinementRoundsControllerTests.cs</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Add refinement rounds. A RefinementRound is one round of asking people about a work item: its kind (Clarify or Verify), its number, the revision it is based on, the people to ask, the form assignments and so the responses that belong to it, the revision proposed from the answers, and its outcome with who decided it and when. A round never changes the item. A PM or BA requests clarification of an item that is in Clarify and picks members of the project to ask, which opens a round on the item's current revision; every member sees an item's rounds. After two Clarify rounds the app says that the item needs a live conversation, and a third needs a reason, which is a warning and not a block. The item page gets a panel with the rounds and, for a PM or BA, the form to request clarification. Nothing is sent to anyone yet: drafting the form is session 21, sending it to the people picked is session 22, and proposing a revision and deciding a round is session 23, so this session has the rules for those in Domain and no Api action for them. Verify rounds are opened from session 26 on.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/ab65497953477620a60cde6927fe19c44dc57837"><code>ab65497953477620a60cde6927fe19c44dc57837</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Refinement round entity</td><td><p>Add RefinementRound to Domain, with its rules: clarification is requested only for an item in Clarify, of at least one person, and with a reason from the third round on; a round is decided once, and accepting it needs a proposed revision. Give FormAssignment the round it belongs to. Map both in TrackerDbContext, with the organization filter and history, and with a round's number unique for its item and kind, and add one migration. Tests in RefinementRoundTests.cs and TrackerDbContextTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Request clarification</td><td><p>Add RefinementRoundsController: a PM or BA requests clarification of an item and picks the recipients, who must be members of the project; every member lists the item's rounds, with who was asked, who has answered, the outcome, and whether the next round needs a reason. Tests in RefinementRoundsControllerTests.cs, including that nobody reaches a round across organizations.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RefinementRoundsControllerTests</code></td><td>yes</td></tr>
+<tr><td>Rounds panel</td><td><p>Add the rounds panel to the item page: the item's rounds, and, for a PM or BA while the item is in Clarify, the form to request clarification, with the round-cap warning and its reason. bUnit tests in ItemPageTests.cs. Then apply the migration to the compose stack's SQL Server and try the panel in the running app.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[17:05:33]</span> <span class="muted">run-started</span> session=020 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[17:05:33]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[17:06:50]</span> <span class="muted">run-resumed</span> session=020 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[17:06:50]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[17:06:50]</span> <span class="muted">plan-accepted</span> steps=[&quot;refinement-round-entity&quot;,&quot;request-clarification&quot;,&quot;rounds-panel&quot;]</div>
+<div class="line"><span class="at">[17:06:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[17:06:52]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=refinement-round-entity</div>
+<div class="line"><span class="at">[17:08:03]</span> <span class="muted">run-resumed</span> session=020 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:08:03]</span> <span class="muted">answer-taken</span> seq=2 step=refinement-round-entity status=done notes=RefinementRound with its rules, FormAssignment.RefinementRoundId, the mapping and one migration; a round is protected against a second decision from a stale copy.</div>
+<div class="line"><span class="at">[17:08:03]</span> <span class="muted">check-started</span> step=refinement-round-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;]</div>
+<div class="line"><span class="at">[17:08:08]</span> <span class="muted">check-ended</span> step=refinement-round-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[17:08:08]</span> <span class="muted">check-started</span> step=refinement-round-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[17:08:15]</span> <span class="muted">check-ended</span> step=refinement-round-entity argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[17:08:15]</span> <span class="muted">check-started</span> step=refinement-round-entity argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[17:08:18]</span> <span class="muted">check-ended</span> step=refinement-round-entity argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[17:08:18]</span> <span class="muted">report-accepted</span> seq=2 step=refinement-round-entity files=[] notes=RefinementRound with its rules, FormAssignment.RefinementRoundId, the mapping and one migration; a round is protected against a second decision from a stale copy.</div>
+<div class="line"><span class="at">[17:08:18]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=request-clarification</div>
+<div class="line"><span class="at">[17:09:45]</span> <span class="muted">run-resumed</span> session=020 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:09:45]</span> <span class="muted">answer-taken</span> seq=3 step=request-clarification status=done notes=RefinementRoundsController lists an item's Clarify rounds for every member and lets a PM or BA open one for members they pick; the third needs a reason. Nothing is sent yet.</div>
+<div class="line"><span class="at">[17:09:46]</span> <span class="muted">check-started</span> step=request-clarification argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundsControllerTests&quot;]</div>
+<div class="line"><span class="at">[17:09:54]</span> <span class="muted">check-ended</span> step=request-clarification argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RefinementRoundsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[17:09:55]</span> <span class="muted">report-accepted</span> seq=3 step=request-clarification files=[] notes=RefinementRoundsController lists an item's Clarify rounds for every member and lets a PM or BA open one for members they pick; the third needs a reason. Nothing is sent yet.</div>
+<div class="line"><span class="at">[17:09:55]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=rounds-panel</div>
+<div class="line"><span class="at">[17:12:08]</span> <span class="muted">run-resumed</span> session=020 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:12:08]</span> <span class="muted">answer-taken</span> seq=4 step=rounds-panel status=done notes=The item page shows the clarification rounds and, for a PM or BA in Clarify, the request form with the live-conversation warning and the reason for a third round. The migration is applied to the compose stack's SQL Server, the stack is rebuilt, and the panel was tried in a browser, wide and phone-sized.</div>
+<div class="line"><span class="at">[17:12:09]</span> <span class="muted">check-started</span> step=rounds-panel argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[17:12:15]</span> <span class="muted">check-ended</span> step=rounds-panel argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[17:12:16]</span> <span class="muted">report-accepted</span> seq=4 step=rounds-panel files=[] notes=The item page shows the clarification rounds and, for a PM or BA in Clarify, the request form with the live-conversation warning and the reason for a third round. The migration is applied to the compose stack's SQL Server, the stack is rebuilt, and the panel was tried in a browser, wide and phone-sized.</div>
+<div class="line"><span class="at">[17:12:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[17:12:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[17:12:17]</span> <span class="muted">job-started</span> name=verification pid=26932 log=.dabbler/runs/s20/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:14:05]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s20/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[17:14:05]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[17:14:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[17:14:05]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[17:14:06]</span> <span class="muted">job-started</span> name=run of record: tracker pid=54828 log=.dabbler/runs/s20/driver/jobs/run-of-record-tracker.log usual=0:12</div>
+<div class="line"><span class="at">[17:14:23]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s20/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[17:14:24]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[17:14:24]</span> <span class="muted">job-started</span> name=run of record: e2e pid=37488 log=.dabbler/runs/s20/driver/jobs/run-of-record-e2e.log usual=0:21</div>
+<div class="line"><span class="at">[17:14:48]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s20/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[17:14:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[17:14:50]</span> <span class="muted">committing</span> subject=Session 20: Refinement rounds</div>
+<div class="line"><span class="at">[17:14:51]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[17:14:54]</span> <span class="muted">landed</span> commit=ab65497953477620a60cde6927fe19c44dc57837</div>
+<div class="line"><span class="at">[17:14:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[17:14:54]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[17:14:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[17:14:55]</span> <span class="muted">job-started</span> name=close pid=2876 log=.dabbler/runs/s20/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:15:04]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s20/driver/jobs/close.log</div>
+<div class="line"><span class="at">[17:15:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[17:15:04]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>16 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Web/Components/Shared/RefinementRounds.razor`, `&lt;form data-testid=&quot;request-clarification&quot;&gt;` is gated on `@if (_members.Count &gt; 0)` (loaded once in `OnInitializedAsync` when `InClarify` is true) rather than `@if (InClarify &amp;&amp; _members.Count &gt; 0)`. If `ItemPage.LoadAsync` refreshes `_item` after a concurrent stage transition without changing `Number`, `InClarify` flips while `_members` stays stale (either leaving the form visible outside `Clarify` or failing to load `_members` upon entering `Clarify`). Guarding the form with `InClarify &amp;&amp; _members.Count &gt; 0` (and loading `_members` in `OnParametersSetAsync` when `InClarify` transitions from `false` to `true`) would close this edge case.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Web/Components/Shared/RefinementRounds.razor`, if `RequestAsync` fails with `409 Conflict` because another PM/BA opened the 2nd round in the meantime (making this submission the 3rd round without a reason), `_rounds` is not refreshed on error, so `#round-reason` does not appear until the user reloads the page.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs`, `RequestClarification` does not enforce `MaxReasonLength` or `roundNumber &gt;= 1` directly (relying on `RequestClarificationRequest`'s `[StringLength(1000)]` and the controller's `earlier + 1`).</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit (Tests — `RefinementRoundTests.cs`):** `Propose` documents replacing an earlier proposal, but no test exercises calling `Propose` twice.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>Precondition: an open `RefinementRound` with `round.Propose(5)` already called.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>Input: `round.Propose(6)`.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>Expectation: returns `null` and `round.ProposedRevisionId == 6` (today's code handles this, but no test pins it).</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (Tests — `RefinementRoundTests.cs`):** `Decide_ClosesARound_WithoutAProposal` only covers `NoChangeNeeded` and `Abandoned` when `ProposedRevisionId` is `null`.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>Precondition: an open `RefinementRound` after `round.Propose(5)`.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>Input: `round.Decide(RefinementOutcome.NoChangeNeeded, 10, Now)`.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>Expectation: returns `null` and sets `Outcome = NoChangeNeeded`, `DecidedByUserId = 10`, `DecidedAtUtc = Now`.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Nit (Tests — `RefinementRoundsControllerTests.cs`):** No test calls `GET .../rounds` when an item has zero rounds (exercising empty `assignmentIds` and `userIds` lists in `.Contains(...)`), nor when `Reason` exceeds 1000 characters.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>Case 1 — Precondition: `REQ-1` in `Clarify` with no rounds; Input: `GET api/projects/{ProjectA.Id}/items/1/rounds` as `_developer`; Expectation: `200 OK` with empty `Rounds` and `NextNeedsReason == false`.</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>Case 2 — Precondition: `REQ-1` in `Clarify`; Input: `POST api/projects/{ProjectA.Id}/items/1/rounds` as `_pm` with `recipientUserIds: [Developer]` and `reason: new string('a', 1001)`; Expectation: `400 BadRequest` with validation error on `Reason` and 0 rounds saved.</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Nit (Tests — `ItemPageTests.cs`):** No bUnit test exercises an error returned by `GET api/projects/7/items/12/rounds` during initial load (where `RefinementRounds.razor` should render `rounds-panel` and `rounds-error` even outside `Clarify` with zero rounds).</td><td>not answered</td></tr>
+<tr><td>15</td><td><strong>minor</strong></td><td>**Nit (Tests — SQL Server boundary):** `TrackerDbContextTests.cs` and `RefinementRoundsControllerTests.cs` run against SQLite (where `KeepHistory` skips temporal table configuration and SQL Server's cascade-path checks do not run). Running `dotnet ef database update` against the SQL Server dev instance is needed to exercise the `20261224210000_AddRefinementRounds` temporal table and FK constraints on the real provider.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>16s</td><td>628</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>23s</td><td>75</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

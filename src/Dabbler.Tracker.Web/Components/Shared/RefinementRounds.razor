@@ -1,0 +1,181 @@
+@* The rounds of clarifying a work item, and the form with which a PM or BA opens the next one. *@
+@inject TrackerApiClient Api
+
+@if (_error is not null || InClarify || _rounds.Rounds.Count > 0)
+{
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Clarification rounds</MudText>
+    <MudPaper Class="pa-4 mb-4" data-testid="rounds-panel">
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="rounds-error">@_error</MudAlert>
+        }
+
+        @if (_rounds.Rounds.Count == 0)
+        {
+            <MudText>There are none yet.</MudText>
+        }
+        else
+        {
+            <ol class="timeline" data-testid="rounds">
+                @foreach (var round in _rounds.Rounds)
+                {
+                    <li @key="round.RoundNumber">
+                        <MudPaper Class="pa-3" Outlined="true" Elevation="0">
+                            <div class="timeline-head">
+                                <strong data-testid="round-title">Round @round.RoundNumber, on revision @round.BaseRevisionNumber</strong>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@(round.Outcome is null ? Color.Primary : Color.Default)"
+                                         data-testid="outcome">@Label(round.Outcome)</MudChip>
+                            </div>
+                            <div class="item-title" data-testid="requested">
+                                Requested by @round.RequestedByName, @Format(round.RequestedAtUtc)
+                            </div>
+                            @if (round.Reason is not null)
+                            {
+                                <div class="item-title" data-testid="round-reason">Reason: @round.Reason</div>
+                            }
+                            <ul class="item-list my-1" data-testid="recipients">
+                                @foreach (var recipient in round.Recipients)
+                                {
+                                    <li class="item-title">@recipient.Name: @StateOf(recipient)</li>
+                                }
+                            </ul>
+                            @if (_isPmOrBa && round.Outcome is null && round.Recipients.All(r => r.SentAtUtc is null))
+                            {
+                                <MudLink Href="@($"/projects/{ProjectId}/items/{Number}/rounds/{round.RoundNumber}/draft")"
+                                         data-testid="review">Review and send the form</MudLink>
+                            }
+                            else if (_members.Count > 0
+                                && round.Outcome is null or RefinementOutcome.Accepted or RefinementOutcome.AcceptedWithEdits)
+                            {
+                                <MudLink Href="@($"/projects/{ProjectId}/items/{Number}/rounds/{round.RoundNumber}/proposal")"
+                                         data-testid="proposal">@(round.Outcome is null ? "Propose a revision and decide" : "See what was proposed")</MudLink>
+                            }
+                            @if (round.DecidedAtUtc is { } decidedAt)
+                            {
+                                <div class="item-title" data-testid="decided">
+                                    Decided by @round.DecidedByName, @Format(decidedAt)
+                                </div>
+                            }
+                        </MudPaper>
+                    </li>
+                }
+            </ol>
+        }
+
+        @if (InClarify && _rounds.NextNeedsReason)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-4" data-testid="round-cap">
+                This item needs a live conversation: @_rounds.Rounds.Count rounds were opened on it already.
+                Another one needs a reason.
+            </MudAlert>
+        }
+        @if (_members.Count > 0)
+        {
+            <form @onsubmit="RequestAsync" class="mt-4" data-testid="request-clarification">
+                <fieldset>
+                    <legend>People to ask</legend>
+                    @foreach (var member in _members)
+                    {
+                        <MudCheckBox @key="member.UserId" T="bool" Disabled="_busy"
+                                     Label="@($"{member.Name} ({string.Join(", ", member.Roles.Select(role => role.Label()))})")"
+                                     Value="@_recipients.Contains(member.UserId)"
+                                     ValueChanged="@(asked => { if (asked) _recipients.Add(member.UserId); else _recipients.Remove(member.UserId); })" />
+                    }
+                </fieldset>
+                @if (_rounds.NextNeedsReason)
+                {
+                    <MudTextField @bind-Value="_reason" Label="Why another round?" Lines="2" MaxLength="1000"
+                                  Immediate="true" InputId="round-reason" Disabled="_busy" Class="mb-2" />
+                }
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-2"
+                           Disabled="@(_busy || _recipients.Count == 0 || (_rounds.NextNeedsReason && string.IsNullOrWhiteSpace(_reason)))">
+                    Request clarification
+                </MudButton>
+            </form>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    /// <summary>Whether the item is in Clarify, the one stage in which a round is opened.</summary>
+    [Parameter, EditorRequired] public bool InClarify { get; set; }
+
+    private RefinementRoundsDto _rounds = new([], false);
+
+    // They review a form in any stage: a question that dabbler raises leaves the item in Develop.
+    private bool _isPmOrBa;
+
+    // Whom the person can ask; empty when they cannot open a round.
+    private List<ProjectMemberDto> _members = [];
+    private readonly HashSet<int> _recipients = [];
+    private string _reason = "";
+    private string? _error;
+    private bool _busy;
+
+    private string Url => $"{ApiRoutes.Projects}/{ProjectId}/items/{Number}/rounds";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _rounds = await Api.GetAsync<RefinementRoundsDto>(Url);
+            if (InClarify || _rounds.Rounds.Count > 0)
+            {
+                var project = await Api.GetAsync<ProjectDto>($"{ApiRoutes.Projects}/{ProjectId}");
+                _isPmOrBa = project.MyActingRoles.Any(role => role is ProjectRole.PM or ProjectRole.BA);
+                if (InClarify && _isPmOrBa)
+                {
+                    _members = await Api.GetAsync<List<ProjectMemberDto>>($"{ApiRoutes.Projects}/{ProjectId}/members");
+                }
+            }
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task RequestAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.SendAsync(HttpMethod.Post, Url, new RequestClarificationRequest(
+                _recipients.ToList(), _rounds.NextNeedsReason ? _reason : null));
+            _recipients.Clear();
+            _reason = "";
+            _rounds = await Api.GetAsync<RefinementRoundsDto>(Url);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string StateOf(RoundRecipientDto recipient) => recipient switch
+    {
+        { AnsweredAtUtc: { } answeredAt } => $"answered {Format(answeredAt)}",
+        { SentAtUtc: { } sentAt } => $"sent {Format(sentAt)}, not answered yet",
+        _ => "not sent yet"
+    };
+
+    private static string Label(RefinementOutcome? outcome) => outcome switch
+    {
+        null => "Open",
+        RefinementOutcome.AcceptedWithEdits => "Accepted with edits",
+        RefinementOutcome.NoChangeNeeded => "No change needed",
+        _ => outcome.Value.ToString()
+    };
+
+    private static string Format(DateTime utc) => $"{utc:d MMM yyyy, HH:mm} UTC";
+}
