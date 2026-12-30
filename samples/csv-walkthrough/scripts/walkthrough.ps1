@@ -281,7 +281,6 @@ function Publish-Build($Environment, $Version, [Parameter(ValueFromRemainingArgu
 
     $null = Send-Tracker Post 'deployments' @{
         environment  = $Environment
-        url          = 'https://csv-parser.example.com'
         buildVersion = $Version
         commitSha    = $commit
         deployedAt   = $deployedAt.ToString('o')

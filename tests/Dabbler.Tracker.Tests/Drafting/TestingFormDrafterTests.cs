@@ -55,11 +55,21 @@ public sealed class TestingFormDrafterTests
     [Fact]
     public void Draft_SaysWhereTheBuildIsAndWhatChanged_AndTakesNoTextForHtml()
     {
-        var html = Draft("Adds a <button>.\nFixes A & B.")
-            .GetProperty("sections")[0].GetProperty("fields")[0].GetProperty("questionHtml").GetString();
+        var html = IntroductionOf(Draft("Adds a <button>.\nFixes A & B."));
 
         Assert.Contains("build 1.4.2 at <strong>https://test.example.com/?a=1&amp;b=2</strong>", html);
         Assert.Contains("<p>Adds a &lt;button&gt;.<br>Fixes A &amp; B.</p>", html);
+    }
+
+    [Fact]
+    public void Draft_OfABuildWithoutAnAddress_SaysToTryItAndNamesNone()
+    {
+        var form = Draft("Adds a button.", url: null);
+
+        Assert.True(FormDefinitionValidator.Validate(form).IsValid);
+        var html = IntroductionOf(form);
+        Assert.Contains("<p>Try build 1.4.2 with each criterion below.</p>", html);
+        Assert.Contains("<p>Adds a button.</p>", html);
     }
 
     [Theory]
@@ -190,18 +200,22 @@ public sealed class TestingFormDrafterTests
         }
     }
 
-    private JsonElement Draft(string changeSummary) => TestingFormDrafter.Draft(
-        _item,
-        _item.CurrentRevision,
-        changeSummary,
-        Deployment.Record(
-            new Project { Id = 7, OrganizationId = 3, Name = "Website" },
-            new DeploymentDetails(
-                DeploymentEnvironment.Test, "https://test.example.com/?a=1&b=2", "1.4.2", "78dd8ee", Now),
-            [_item],
-            10,
-            Now,
-            out _)!);
+    private static string IntroductionOf(JsonElement form) =>
+        form.GetProperty("sections")[0].GetProperty("fields")[0].GetProperty("questionHtml").GetString()!;
+
+    private JsonElement Draft(string changeSummary, string? url = "https://test.example.com/?a=1&b=2") =>
+        TestingFormDrafter.Draft(
+            _item,
+            _item.CurrentRevision,
+            changeSummary,
+            Deployment.Record(
+                new Project { Id = 7, OrganizationId = 3, Name = "Website" },
+                new DeploymentDetails(
+                    DeploymentEnvironment.Test, url, "1.4.2", "78dd8ee", Now),
+                [_item],
+                10,
+                Now,
+                out _)!);
 
     private IReadOnlyList<FormFieldError> Validate(params (string FieldId, string Value)[] answers) =>
         Validate(Draft(""), answers);

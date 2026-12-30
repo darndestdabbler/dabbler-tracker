@@ -1,3 +1,5 @@
+@using System.Security.Claims
+@using Dabbler.Tracker.Web.Data
 @inject NavigationManager NavigationManager
 
 <div data-testid="access-denied-card"
@@ -13,21 +15,51 @@
                          Size="Size.Large"
                          Class="mb-3" />
                 <MudText Typo="Typo.h5" GutterBottom="true">Access denied</MudText>
-                <MudText Typo="Typo.body1" Class="mud-text-secondary mb-4">
-                    You don't have access to this page. If you need access, please request it from your administrator.
-                </MudText>
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.ArrowBack"
-                           OnClick="GoHome"
-                           data-testid="access-denied-back-button">
-                    Back to home
-                </MudButton>
+                @if (User.FindFirstValue(FormLinkSession.AssignmentClaimType) is { } assignmentId)
+                {
+                    <MudText Typo="Typo.body1" Class="mud-text-secondary mb-4">
+                        You signed in with the link to a form, and this sign-in is for that one form only.
+                        To see this page, sign in to Tracker.
+                    </MudText>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.ArrowBack"
+                               Href="@($"/assignments/{assignmentId}")"
+                               Class="mb-3"
+                               data-testid="access-denied-form-link">
+                        Back to your form
+                    </MudButton>
+                    <MudButton Color="Color.Primary"
+                               Href="@LoginAddress"
+                               data-testid="access-denied-sign-in">
+                        Sign in to Tracker
+                    </MudButton>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mud-text-secondary mb-4">
+                        You don't have access to this page. If you need access, please request it from your administrator.
+                    </MudText>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.ArrowBack"
+                               OnClick="GoHome"
+                               data-testid="access-denied-back-button">
+                        Back to home
+                    </MudButton>
+                }
             </div>
         </MudCardContent>
     </MudCard>
 </div>
 
 @code {
+    /// <summary>The person who was refused.</summary>
+    [Parameter, EditorRequired] public ClaimsPrincipal User { get; set; } = null!;
+
+    // Signing in replaces the form's session, and leads back to this page.
+    private string LoginAddress =>
+        $"/login?returnUrl={Uri.EscapeDataString("/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri))}";
+
     private void GoHome() => NavigationManager.NavigateTo("/");
 }

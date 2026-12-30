@@ -27,8 +27,8 @@ public class Deployment
 
     public DeploymentEnvironment Environment { get; private init; }
 
-    /// <summary>Where people open what was deployed.</summary>
-    public string Url { get; private init; } = "";
+    /// <summary>Where people open what was deployed. Null when it has no address, as a console program has none.</summary>
+    public string? Url { get; private init; }
 
     public string BuildVersion { get; private init; } = "";
 
@@ -58,10 +58,12 @@ public class Deployment
         DateTime atUtc,
         out string? error)
     {
+        var url = string.IsNullOrWhiteSpace(details.Url) ? null : details.Url.Trim();
         var commit = DevelopmentRun.NormalizeSha(details.CommitSha);
         error =
-            !Uri.TryCreate(details.Url.Trim(), UriKind.Absolute, out var url)
-                || (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps)
+            url is not null
+                && (!Uri.TryCreate(url, UriKind.Absolute, out var address)
+                    || (address.Scheme != Uri.UriSchemeHttp && address.Scheme != Uri.UriSchemeHttps))
                 ? "The URL needs to be a full http or https address."
             : !DevelopmentRun.IsSha(commit) ? DevelopmentRun.ShaRule
             : details.DeployedAtUtc > atUtc ? "The time of the deployment is in the future."
@@ -78,7 +80,7 @@ public class Deployment
             OrganizationId = project.OrganizationId,
             ProjectId = project.Id,
             Environment = details.Environment,
-            Url = details.Url.Trim(),
+            Url = url,
             BuildVersion = details.BuildVersion.Trim(),
             CommitSha = commit,
             DeployedAtUtc = details.DeployedAtUtc,
@@ -96,7 +98,7 @@ public class Deployment
 
 /// <summary>What was deployed, where and when.</summary>
 public record DeploymentDetails(
-    DeploymentEnvironment Environment, string Url, string BuildVersion, string CommitSha, DateTime DeployedAtUtc);
+    DeploymentEnvironment Environment, string? Url, string BuildVersion, string CommitSha, DateTime DeployedAtUtc);
 
 public enum DeploymentEnvironment
 {

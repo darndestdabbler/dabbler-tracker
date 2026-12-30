@@ -184,7 +184,7 @@
           "fieldId": "step-5",
           "fieldLabel": "5. Test build 1.1",
           "fieldType": "text",
-          "questionHtml": "<h3>5. Test build 1.1</h3><ol><li>Run the same two files with the new build:<pre>dotnet bin/Test/1.1/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.1/CsvParser.Console.dll try/doubled.csv</pre>Now both are right.</li><li>In the form that the engine gives you, choose <strong>Pass</strong> for both criteria, and choose <strong>Submit</strong>.</li></ol><p><strong>You should see</strong> that you submitted the form.</p>",
+          "questionHtml": "<h3>5. Test build 1.1</h3><ol><li>In a terminal of VS Code, run the same two files with the new build:<pre>dotnet bin/Test/1.1/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.1/CsvParser.Console.dll try/doubled.csv</pre>Now both are right.</li><li>In the form that the engine gives you, choose <strong>Pass</strong> for both criteria, and choose <strong>Submit</strong>.</li></ol><p><strong>You should see</strong> that you submitted the form.</p>",
           "placeholder": "OK, or what went wrong"
         },
         {
@@ -219,7 +219,7 @@
           "fieldId": "step-9",
           "fieldLabel": "9. Test build 1.2",
           "fieldType": "text",
-          "questionHtml": "<h3>9. Test build 1.2</h3><ol><li>Run these:<pre>dotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/header-only.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/missing.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format xml\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.2/CsvParser.Console.dll try/blank.csv</pre>In that order, they give:<ul><li><code>[{\"id\":1,\"firstName\":\"Ada\",\"lastName\":\"Lovelace, Countess\",\"dateOfBirth\":\"1815-12-10\"}]</code></li><li><code>[]</code></li><li>an error: there is no such file</li><li>an error: the arguments are wrong</li><li><code>1: Ada Lovelace, Countess (1815-12-10)</code></li><li><code>1: Ada Lovelace (1815-12-10)</code></li></ul></li><li>Fill in both forms that the engine gives you, and choose <strong>Submit</strong> in each.</li></ol><p><strong>You should see</strong> that you submitted both forms.</p>",
+          "questionHtml": "<h3>9. Test build 1.2</h3><ol><li>In a terminal of VS Code, run these:<pre>dotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/header-only.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/missing.csv --format json\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv --format xml\ndotnet bin/Test/1.2/CsvParser.Console.dll try/quoted.csv\ndotnet bin/Test/1.2/CsvParser.Console.dll try/blank.csv</pre>In that order, they give:<ul><li><code>[{\"id\":1,\"firstName\":\"Ada\",\"lastName\":\"Lovelace, Countess\",\"dateOfBirth\":\"1815-12-10\"}]</code></li><li><code>[]</code></li><li>an error: there is no such file</li><li>an error: the arguments are wrong</li><li><code>1: Ada Lovelace, Countess (1815-12-10)</code></li><li><code>1: Ada Lovelace (1815-12-10)</code></li></ul></li><li>Fill in both forms that the engine gives you, and choose <strong>Submit</strong> in each.</li></ol><p><strong>You should see</strong> that you submitted both forms.</p>",
           "placeholder": "OK, or what went wrong"
         },
         {

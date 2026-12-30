@@ -4,13 +4,13 @@ using System.Text.Json.Serialization;
 namespace Dabbler.Tracker.Shared.WorkItems;
 
 /// <summary>
-/// A build that was deployed. Url is where people open it, and CommitSha is
-/// what it was built from. ItemNumbers says which of the project's items have
+/// A build that was deployed. Url is where people open it, if it has an
+/// address, and CommitSha is what it was built from. ItemNumbers says which of the project's items have
 /// their work in it.
 /// </summary>
 public record RecordDeploymentRequest(
     [Required] DeploymentEnvironment? Environment,
-    [Required, StringLength(2000)] string Url,
+    [StringLength(2000)] string? Url,
     [Required, StringLength(100)] string BuildVersion,
     [Required] string CommitSha,
     [Required] DateTimeOffset? DeployedAt,
@@ -20,7 +20,7 @@ public record RecordDeploymentRequest(
 public record DeploymentDto(
     int Id,
     DeploymentEnvironment Environment,
-    string Url,
+    string? Url,
     string BuildVersion,
     string CommitSha,
     DateTime DeployedAtUtc,

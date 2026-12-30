@@ -78,6 +78,18 @@ public sealed class DeploymentsControllerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Record_WithoutAnAddress_KeepsAndListsTheDeployment()
+    {
+        await RecordAsync(
+            HttpStatusCode.OK,
+            new { Build.Environment, Build.BuildVersion, Build.CommitSha, Build.DeployedAt, Build.ItemNumbers });
+
+        var deployment = Assert.Single(await ListAsync(_pm));
+        Assert.Null(deployment.Url);
+        Assert.Equal("1.4.2", deployment.BuildVersion);
+    }
+
+    [Fact]
     public async Task List_HasTheLatestDeploymentFirst_HoweverLateItWasRecorded()
     {
         await RecordAsync(HttpStatusCode.OK, Build with { BuildVersion = "2", DeployedAt = DeployedAt.AddMinutes(2) });

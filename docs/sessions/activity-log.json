@@ -439,6 +439,13 @@
       "dateTime": "2026-12-30T09:33:48.371000-05:00",
       "task": "Correct the walk-through kit after its first whole walk, changing nothing in Tracker: scripts/start-walkthrough.ps1 declares the csv-parser suite expensive in the dabbler.yaml it writes, with its test holding that; and the kit's walkthrough.form.json and session-plan.md say at step 7 that the private window is signed in for that one form only and is closed once the form is submitted, and at step 8 to go back to the window signed in as admin@local.test, with WalkthroughFormTests.cs holding the two together.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 51,
+      "dateTime": "2026-12-30T09:50:17.193000-05:00",
+      "task": "Let a deployment be recorded without an address: Url becomes optional in the domain, the contracts and the database, an address that is given is checked as today, and the testing form of a build without one names none. The walk-through kit then sends no address with its builds, because its sample is a console program. AccessDeniedCard tells someone whose sign-in a form link opened that the sign-in is for one form only, links back to that form and offers to sign in to Tracker; everyone else reads what they read today.",
+      "releasable": false
     }
   ]
 }

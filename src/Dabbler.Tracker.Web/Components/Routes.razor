@@ -4,7 +4,7 @@
             <NotAuthorized>
                 @if (context.User.Identity?.IsAuthenticated == true)
                 {
-                    <AccessDeniedCard />
+                    <AccessDeniedCard User="context.User" />
                 }
                 else
                 {

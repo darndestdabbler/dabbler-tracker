@@ -131,17 +131,21 @@ public static class TestingFormDrafter
     private static object Section(string id, string title, object[] fields) =>
         new { SectionId = id, SectionTitle = title, SectionType = "standard", Fields = fields };
 
-    // The address is no link: it would open in the form's place.
     private static object Introduction(string changeSummary, Deployment deployment) => new
     {
         FieldId = "introduction",
         FieldLabel = "What to test",
         FieldType = "html-block",
         QuestionHtml = $"""
-            <p>Open build {Encode(deployment.BuildVersion)} at <strong>{Encode(deployment.Url)}</strong> and try each criterion below.</p>
+            <p>{WhereToTry(deployment)}</p>
             {WhatChanged(changeSummary)}
             """
     };
+
+    // The address is no link: it would open in the form's place.
+    private static string WhereToTry(Deployment deployment) => deployment.Url is { } url
+        ? $"Open build {Encode(deployment.BuildVersion)} at <strong>{Encode(url)}</strong> and try each criterion below."
+        : $"Try build {Encode(deployment.BuildVersion)} with each criterion below.";
 
     private static string WhatChanged(string changeSummary) => $"""
         <p><strong>What changed</strong></p>

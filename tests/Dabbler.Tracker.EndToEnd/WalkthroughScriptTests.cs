@@ -214,6 +214,11 @@ public sealed partial class WalkthroughScriptTests : IDisposable
         await TwiceAsync("move", "quoted", "Done");
         Assert.Equal(WorkItemStage.Done, (await GetAsync<WorkItemDto>(item)).Stage);
 
+        // The sample is a console program, so no build has an address.
+        Assert.All(
+            await GetAsync<List<DeploymentDto>>($"api/projects/{ProjectNumber}/deployments"),
+            build => Assert.Null(build.Url));
+
         // A command of an earlier step does not take the item back.
         var done = await StateAsync();
         await WalkthroughAsync("move", "quoted", "Develop");

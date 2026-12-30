@@ -13,6 +13,7 @@ public record RequestTestingRequest(
 /// <summary>
 /// One round of testing. The answers are about the deployment with DeploymentId
 /// and no other, and RevisionNumber is the item's revision that was tested.
+/// Url is null when the build has no address.
 /// Findings is what did not pass in the answers so far. Outcome, DecidedByName
 /// and DecidedAtUtc are null until the round is signed off.
 /// </summary>
@@ -21,7 +22,7 @@ public record TestingRoundDto(
     int RevisionNumber,
     int DeploymentId,
     string BuildVersion,
-    string Url,
+    string? Url,
     string RequestedByName,
     DateTime RequestedAtUtc,
     IReadOnlyList<RoundRecipientDto> Recipients,

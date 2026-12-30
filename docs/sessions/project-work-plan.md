@@ -62,7 +62,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 48 | The walk-through's session plan and its form | no | 2026-12-29 |
 | 49 | The walk-through starts with one command | no | 2026-12-29 |
 | 50 | The walk-through kit after its first whole walk | no | 2026-12-30 |
-| 51 | A build without an address, and what "Access denied" says | — | not declared |
+| 51 | A build without an address, and what "Access denied" says | no | 2026-12-30 |
 | 52 | Find the item to link, and one scrollbar | — | not declared |
 | 53 | The queue of assignments | — | not declared |
 | 54 | Correct a submitted form | — | not declared |
@@ -408,3 +408,9 @@ Make the walk-through start with one command and ask the person for ten steps on
 **Releasable: no.**
 
 Correct the walk-through kit after its first whole walk, changing nothing in Tracker: scripts/start-walkthrough.ps1 declares the csv-parser suite expensive in the dabbler.yaml it writes, with its test holding that; and the kit's walkthrough.form.json and session-plan.md say at step 7 that the private window is signed in for that one form only and is closed once the form is submitted, and at step 8 to go back to the window signed in as admin@local.test, with WalkthroughFormTests.cs holding the two together.
+
+### Session 51 — A build without an address, and what "Access denied" says
+
+**Releasable: no.**
+
+Let a deployment be recorded without an address: Url becomes optional in the domain, the contracts and the database, an address that is given is checked as today, and the testing form of a build without one names none. The walk-through kit then sends no address with its builds, because its sample is a console program. AccessDeniedCard tells someone whose sign-in a form link opened that the sign-in is for one form only, links back to that form and offers to sign in to Tracker; everyone else reads what they read today.

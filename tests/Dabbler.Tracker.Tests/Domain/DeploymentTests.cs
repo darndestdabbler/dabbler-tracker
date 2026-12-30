@@ -38,6 +38,18 @@ public sealed class DeploymentTests
         Assert.Equal(rowVersion, items[0].RowVersion);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void Record_WithoutAnAddress_KeepsNone(string? url)
+    {
+        var deployment = Deployment.Record(
+            Website, Details with { Url = url }, [Item(Website, 12)], 11, Now, out var error)!;
+
+        Assert.Null(error);
+        Assert.Null(deployment.Url);
+    }
+
     [Fact]
     public void Record_WithWrongDetails_IsRefused_AndAddsNoHistory()
     {
