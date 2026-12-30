@@ -1,0 +1,54 @@
+diff --git a/CsvParser.Parser/PersonCsvParser.cs b/CsvParser.Parser/PersonCsvParser.cs
+index 5a16dcb..2433fe0 100644
+--- a/CsvParser.Parser/PersonCsvParser.cs
++++ b/CsvParser.Parser/PersonCsvParser.cs
+@@ -74,18 +74,24 @@ public sealed class PersonCsvParser
+     /// <summary>
+     /// The fields of a row, without the double quotes around a quoted one. A
+     /// field is quoted when it starts with a double quote, and can then hold a
+-    /// comma.
++    /// comma, and a double quote that is written as two.
+     /// </summary>
+     private static List<string> SplitFields(string row, int lineNumber)
+     {
+         var fields = new List<string>();
+         var field = new StringBuilder();
+         var isQuoted = false;
+-        foreach (var character in row)
++        for (var index = 0; index < row.Length; index++)
+         {
++            var character = row[index];
+             if (isQuoted)
+             {
+-                if (character == '"')
++                if (character == '"' && index + 1 < row.Length && row[index + 1] == '"')
++                {
++                    field.Append('"');
++                    index++;
++                }
++                else if (character == '"')
+                 {
+                     isQuoted = false;
+                 }
+diff --git a/CsvParser.Tests/PersonCsvParserTests.cs b/CsvParser.Tests/PersonCsvParserTests.cs
+index 3716e33..5e5369e 100644
+--- a/CsvParser.Tests/PersonCsvParserTests.cs
++++ b/CsvParser.Tests/PersonCsvParserTests.cs
+@@ -117,6 +117,17 @@ public class PersonCsvParserTests
+         Assert.Equal(new Person(1, "Ada", "Lovelace, Countess", new DateOnly(1815, 12, 10)), person);
+     }
+ 
++    [Theory]
++    [InlineData("\"Ada \"\"Countess\"\" Byron\"", "Ada \"Countess\" Byron")]
++    [InlineData("\"\"\"Ada\"\", Countess\"", "\"Ada\", Countess")]
++    [InlineData("\"Ada \"\"Countess\"\"\"", "Ada \"Countess\"")]
++    public void Parse_DoubledQuotesInQuotedField_AreReadAsOne(string field, string expected)
++    {
++        var people = _parser.Parse($"id,first name,last name,dob{Environment.NewLine}1,{field},Lovelace,1815-12-10");
++
++        Assert.Equal(expected, Assert.Single(people).FirstName);
++    }
++
+     [Fact]
+     public void Parse_QuoteInsideUnquotedField_IsKept()
+     {

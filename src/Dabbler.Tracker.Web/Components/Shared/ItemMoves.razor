@@ -1,0 +1,139 @@
+@* The moves that the person may make on a work item: to another stage, closing, blocking and deferring. *@
+@inject TrackerApiClient Api
+
+@if (Moves().ToList() is { Count: > 0 } moves)
+{
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Move this item</MudText>
+    <MudPaper Class="pa-4 mb-4">
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" role="alert" data-testid="move-error">@_error</MudAlert>
+        }
+        <div class="timeline-head" data-testid="moves">
+            @foreach (var move in moves)
+            {
+                <MudButton @key="move.Label" Variant="Variant.Outlined" Disabled="_busy" OnClick="@(() => ChooseAsync(move))">@move.Label</MudButton>
+            }
+        </div>
+        @if (_asked is { } asked)
+        {
+            <form @onsubmit="@(() => SendAsync(asked))" class="mt-4" data-testid="move-form">
+                <MudText Typo="Typo.h6" HtmlTag="h3">@asked.Label</MudText>
+                @if (asked.To == WorkItemStage.Closed)
+                {
+                    <MudSelect T="WorkItemResolution?" @bind-Value="_resolution" Label="Resolution" Disabled="_busy" Class="mb-2"
+                               ToStringFunc="@(resolution => resolution?.Label() ?? "")">
+                        @foreach (var resolution in Enum.GetValues<WorkItemResolution>().Where(r => r != WorkItemResolution.NotIntended))
+                        {
+                            <MudSelectItem T="WorkItemResolution?" Value="resolution">@resolution.Label()</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                <MudTextField @bind-Value="_reason" Label="@(asked.NeedsReason ? "Reason" : "Reason, if there is one to give")"
+                              Lines="2" MaxLength="1000" Immediate="true" AutoFocus="true" Disabled="_busy" InputId="move-reason" Class="mb-2" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@(_busy || !IsComplete(asked))">Confirm</MudButton>
+                <MudButton Disabled="_busy" OnClick="@(() => _asked = null)">Cancel</MudButton>
+            </form>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public WorkItemDto Item { get; set; } = null!;
+
+    [Parameter, EditorRequired] public WorkItemActionsDto Actions { get; set; } = null!;
+
+    /// <summary>After a move, for the page to read the item again.</summary>
+    [Parameter] public EventCallback OnMoved { get; set; }
+
+    // The move whose reason or resolution is being asked for.
+    private Move? _asked;
+    private WorkItemResolution? _resolution;
+    private string _reason = "";
+    private string? _error;
+    private bool _busy;
+
+    private IEnumerable<Move> Moves()
+    {
+        foreach (var (to, needsReason) in Actions.Moves)
+        {
+            yield return to == WorkItemStage.Closed
+                ? new("Close", "transition", to, Asks: true)
+                : new(LabelOf(Item.Type, to), "transition", to, Asks: needsReason, needsReason);
+        }
+        if (Actions.CanBlock)
+        {
+            yield return new("Block", "block", Asks: true, NeedsReason: true);
+        }
+        if (Actions.CanUnblock)
+        {
+            yield return new("Unblock", "unblock", Asks: true);
+        }
+        if (Actions.CanDefer)
+        {
+            yield return new("Defer", "defer", Asks: true, NeedsReason: true);
+        }
+        if (Actions.CanResume)
+        {
+            yield return new("Resume", "resume", Asks: true);
+        }
+    }
+
+    /// <summary>What the button says that sends an item to this stage. A task is only started and completed.</summary>
+    public static string LabelOf(WorkItemType type, WorkItemStage to) => (type, to) switch
+    {
+        (WorkItemType.Task, WorkItemStage.Develop) => "Start",
+        (WorkItemType.Task, WorkItemStage.Done) => "Complete",
+        _ => $"Move to {to}"
+    };
+
+    private bool IsComplete(Move move) =>
+        (!move.NeedsReason || !string.IsNullOrWhiteSpace(_reason))
+        && (move.To != WorkItemStage.Closed || _resolution is not null);
+
+    private async Task ChooseAsync(Move move)
+    {
+        (_asked, _resolution, _reason, _error) = (null, null, "", null);
+        if (move.Asks)
+        {
+            _asked = move;
+        }
+        else
+        {
+            await SendAsync(move);
+        }
+    }
+
+    private async Task SendAsync(Move move)
+    {
+        _busy = true;
+        _error = null;
+        var reason = string.IsNullOrWhiteSpace(_reason) ? null : _reason;
+        try
+        {
+            await Api.SendAsync(
+                HttpMethod.Post,
+                $"{ApiRoutes.Projects}/{ProjectId}/items/{Item.Number}/{move.Action}",
+                move.To is { } to ? new TransitionWorkItemRequest(Item.RowVersion, to, _resolution, reason)
+                    : move.NeedsReason ? new FlagWorkItemRequest(Item.RowVersion, reason!)
+                    : new UnflagWorkItemRequest(Item.RowVersion, reason));
+            _asked = null;
+            await OnMoved.InvokeAsync();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>Action is the last part of the Api's address. A move that asks is sent from the form.</summary>
+    private sealed record Move(
+        string Label, string Action, WorkItemStage? To = null, bool Asks = false, bool NeedsReason = false);
+}

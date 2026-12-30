@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 045 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 045 transcript</h1>
+<p class="stamp">Rendered 2026-12-26T01:05:39.923Z by dabbler-ai-router 3.48.0 at aa7a46121ae6e7c76694f46246cf7b7cd14d8d27.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T19:44:56.979-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 45: Run evidence and the analyst's check</h3>
+<ol><li>Register.</li><li>Add the endpoint dabbler uses, with a project token, to post a run's evidence: screenshots in order and a recording, each with a title and a caption, as attachments of the run's item. It is idempotent by run id and evidence key, and is refused with 409 for a run built against an outdated revision, as run events are. Tests in <code>DabblerEndpointsTests.cs</code>.</li><li>Add the analyst's check. From a run's evidence and the revision's acceptance criteria, draft a form for a BA: the evidence as a walkthrough, and for each criterion Looks right, Wrong or Change request, tied to a step where one shows it, with notes required only on Wrong or Change request. A Wrong lets the BA send the item back to Develop with the notes as the reason, and a Change request opens a Clarify round. It is a check of recordings and not a test of the application: it satisfies no gate, and the Verify → Deploy gate still needs sign-off against a Deployment. Tests in <code>AnalystCheckTests.cs</code> and <code>TestingFormDrafterTests.cs</code>, with <code>PipelineTests.cs</code> showing that the gate is not satisfied by it.</li></ol>
+<p>Sessions 41 to 45 use the <code>walkthrough</code> field that html-json-form-app gains in its sessions 18 to 20: a workflow as a series of images or recordings, shown as a slide show, with questions tied to its steps. Mockups go to people in Clarify before work starts, and what a run built goes to a BA before users are asked to test. Where the evidence comes from is dabbler's side and the target repository's, by Playwright's screenshots and recordings or by hand; a proposal for that is not part of this plan. 0.4.0 (session 46) is a proposal for the person to approve with this plan, a minor release: it adds features and breaks nothing.</p>
+<h2>Work Plan</h2>
+<p>Let dabbler post what a run shows, and let a BA check it before users are asked to test. With a project token, dabbler posts each screenshot or recording of a recorded run on its own, with the run's id, a key, a place in the order, a title, a caption and, when it shows one, the id of an acceptance criterion. The file becomes an attachment of the run's item. Posting a key again is answered with what was recorded first, and evidence of a run of an outdated revision, or for an item that is not in Develop, is refused with 409, as runs are. For an item in Verify, a PM or BA then asks one PM or BA for an analyst's check of the latest passed run: Tracker makes the form without AI, with the evidence as a walkthrough and, for each criterion, Looks right, Wrong or Change request, tied to the step that shows it, with notes required only on the last two. Once it is answered, a PM or BA closes it: a Wrong sends the item back to Develop with the notes as the reason, a Change request sends it to Clarify and opens a round there. The check is a round of a kind of its own that no gate looks at, so Verify to Deploy still needs sign-off against a deployment. As with testing rounds, the check is requested and closed through the Api, and only its form has a page.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/4ac5b24a5403db62876e23b2180a1b04053e14bf"><code>4ac5b24a5403db62876e23b2180a1b04053e14bf</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Evidence domain</td><td><p>Add the RunEvidence entity to Domain (run, key, order, title, caption, criterion shown if any, attachment), with its rules and its tests in RunEvidenceTests.cs, map it in TrackerDbContext with one row for each run and key, and add the migration.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261226004818_AddRunEvidence.Designer.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261226004818_AddRunEvidence.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/Attachments/Attachment.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/RunEvidence.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/RunEvidenceTests.cs</span></td><td>done</td></tr>
+<tr><td>Evidence endpoint</td><td><p>Add POST api/dabbler/items/{number}/runs/evidence to DabblerController, as multipart form data: it stores the file as an attachment of the item, answers a repeated key with what was recorded, and refuses an outdated revision with 409. Share the size limit and the storing of bytes with AttachmentsController instead of copying them. Leave run evidence out of the spec pack, where it would read as part of what is asked for. Tests in DabblerEndpointsTests.cs and SpecPackExporterTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Attachments/AttachmentOptions.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Attachments/AttachmentStoring.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/DabblerController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/SpecPacks/SpecPackExporter.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/DevelopmentRunContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DabblerEndpointsTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs</span></td><td>done</td></tr>
+<tr><td>Check form</td><td><p>Add the analyst's check form to TestingFormDrafter: the evidence as a walkthrough, and for each criterion Looks right, Wrong or Change request, tied by aboutStep to the first step that shows it, with notes required only on Wrong or Change request. Tests in TestingFormDrafterTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Drafting/TestingFormDrafter.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Drafting/TestingFormDrafterTests.cs</span></td><td>done</td></tr>
+<tr><td>Check domain</td><td><p>Add the Check kind of RefinementRound, pinned to the run it is about, with how it is requested and closed, and the rule in Pipeline that finds the run to check of an item in Verify. Add the migration. Tests in RefinementRoundTests.cs and in PipelineTests.cs, which shows that a check satisfies no gate.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261226005224_AddCheckedRun.Designer.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261226005224_AddCheckedRun.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/Pipeline.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/RefinementRoundTests.cs</span></td><td>done</td></tr>
+<tr><td>Check endpoints</td><td><p>Add AnalystChecksController at /analyst-checks below an item: list the checks with what was found, request one from a PM or BA, and close an answered one, which leaves the item, sends it back to Develop with the notes, or sends it to Clarify with a round for whoever asked for the change. Share sending an item back with SignOffController. Tests in AnalystCheckTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/AnalystChecksController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/SignOffController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/SendingBack.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/TestFindings.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Notifications/Notifier.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/AnalystCheckContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AnalystCheckTests.cs</span></td><td>done</td></tr>
+<tr><td>Docs and stack</td><td><p>Describe posting evidence and the analyst's check in README.md and ApiRoutes, and say there that a check is not a test of the application. Then bring the compose stack up with this session's code and migrations for the e2e suite.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[00:44:57]</span> <span class="muted">run-started</span> session=045 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[00:44:57]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[00:47:12]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[00:47:12]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[00:47:12]</span> <span class="muted">plan-accepted</span> steps=[&quot;evidence-domain&quot;,&quot;evidence-endpoint&quot;,&quot;check-form&quot;,&quot;check-domain&quot;,&quot;check-endpoints&quot;,&quot;docs-and-stack&quot;]</div>
+<div class="line"><span class="at">[00:47:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[00:47:14]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=evidence-domain</div>
+<div class="line"><span class="at">[00:49:02]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:49:02]</span> <span class="muted">answer-taken</span> seq=2 step=evidence-domain status=done notes=RunEvidence entity, its rules, mapping, migration and tests</div>
+<div class="line"><span class="at">[00:49:03]</span> <span class="muted">report-accepted</span> seq=2 step=evidence-domain files=[&quot;src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261226004818_AddRunEvidence.Designer.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261226004818_AddRunEvidence.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs&quot;,&quot;src/Dabbler.Tracker.Domain/Attachments/Attachment.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/RunEvidence.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerDbContextTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/RunEvidenceTests.cs&quot;] notes=RunEvidence entity, its rules, mapping, migration and tests</div>
+<div class="line"><span class="at">[00:49:03]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=evidence-endpoint</div>
+<div class="line"><span class="at">[00:50:31]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:50:31]</span> <span class="muted">answer-taken</span> seq=3 step=evidence-endpoint status=done notes=POST runs/evidence, with shared size limit and storing; evidence left out of the spec pack</div>
+<div class="line"><span class="at">[00:50:33]</span> <span class="muted">report-accepted</span> seq=3 step=evidence-endpoint files=[&quot;src/Dabbler.Tracker.Api/Attachments/AttachmentOptions.cs&quot;,&quot;src/Dabbler.Tracker.Api/Attachments/AttachmentStoring.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/DabblerController.cs&quot;,&quot;src/Dabbler.Tracker.Api/SpecPacks/SpecPackExporter.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/DevelopmentRunContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DabblerEndpointsTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/SpecPackExporterTests.cs&quot;] notes=POST runs/evidence, with shared size limit and storing; evidence left out of the spec pack</div>
+<div class="line"><span class="at">[00:50:33]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=check-form</div>
+<div class="line"><span class="at">[00:51:35]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:51:35]</span> <span class="muted">answer-taken</span> seq=4 step=check-form status=done notes=TestingFormDrafter.DraftCheck: the evidence as a walkthrough and a tied question for each criterion</div>
+<div class="line"><span class="at">[00:51:37]</span> <span class="muted">report-accepted</span> seq=4 step=check-form files=[&quot;src/Dabbler.Tracker.Drafting/TestingFormDrafter.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Drafting/TestingFormDrafterTests.cs&quot;] notes=TestingFormDrafter.DraftCheck: the evidence as a walkthrough and a tied question for each criterion</div>
+<div class="line"><span class="at">[00:51:37]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=check-domain</div>
+<div class="line"><span class="at">[00:52:48]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:52:48]</span> <span class="muted">answer-taken</span> seq=5 step=check-domain status=done notes=RefinementKind.Check pinned to its run, RequestCheck and CloseCheck, Pipeline.FindRunToCheck, migration</div>
+<div class="line"><span class="at">[00:52:51]</span> <span class="muted">report-accepted</span> seq=5 step=check-domain files=[&quot;src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261226005224_AddCheckedRun.Designer.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261226005224_AddCheckedRun.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/Pipeline.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/RefinementRoundTests.cs&quot;] notes=RefinementKind.Check pinned to its run, RequestCheck and CloseCheck, Pipeline.FindRunToCheck, migration</div>
+<div class="line"><span class="at">[00:52:51]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=check-endpoints</div>
+<div class="line"><span class="at">[00:55:12]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:55:12]</span> <span class="muted">answer-taken</span> seq=6 step=check-endpoints status=done notes=AnalystChecksController: list, request and close; sending back shared with SignOffController</div>
+<div class="line"><span class="at">[00:55:14]</span> <span class="muted">report-accepted</span> seq=6 step=check-endpoints files=[&quot;src/Dabbler.Tracker.Api/Controllers/AnalystChecksController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/SignOffController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/SendingBack.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/TestFindings.cs&quot;,&quot;src/Dabbler.Tracker.Api/Notifications/Notifier.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/AnalystCheckContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AnalystCheckTests.cs&quot;] notes=AnalystChecksController: list, request and close; sending back shared with SignOffController</div>
+<div class="line"><span class="at">[00:55:14]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=docs-and-stack</div>
+<div class="line"><span class="at">[00:58:19]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:58:19]</span> <span class="muted">answer-taken</span> seq=7 step=docs-and-stack status=done notes=README and ApiRoutes describe evidence and the analyst's check; stack rebuilt and migrated</div>
+<div class="line"><span class="at">[00:58:20]</span> <span class="muted">report-accepted</span> seq=7 step=docs-and-stack files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;] notes=README and ApiRoutes describe evidence and the analyst's check; stack rebuilt and migrated</div>
+<div class="line"><span class="at">[00:58:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[00:58:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[00:58:23]</span> <span class="muted">job-started</span> name=verification pid=21160 log=.dabbler/runs/s45/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[01:00:25]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s45/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[01:00:25]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[01:00:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[01:00:25]</span> <span class="muted">instruction-issued</span> seq=8 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[01:00:39]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[01:00:39]</span> <span class="muted">answer-taken</span> seq=8 round=1 dispositions=1</div>
+<div class="line"><span class="at">[01:00:39]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[01:00:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[01:00:39]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[01:02:06]</span> <span class="muted">run-resumed</span> session=045 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[01:02:06]</span> <span class="muted">answer-taken</span> seq=9 step=fix-round-1 status=done notes=An analyst's check takes the latest passed run, with commits or without; the gate and the build to test still need commits</div>
+<div class="line"><span class="at">[01:02:07]</span> <span class="muted">report-accepted</span> seq=9 step=fix-round-1 files=[&quot;src/Dabbler.Tracker.Domain/WorkItems/Pipeline.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs&quot;] notes=An analyst's check takes the latest passed run, with commits or without; the gate and the build to test still need commits</div>
+<div class="line"><span class="at">[01:02:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[01:02:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[01:02:09]</span> <span class="muted">job-started</span> name=verification pid=63900 log=.dabbler/runs/s45/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[01:03:35]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s45/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[01:03:35]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[01:03:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[01:03:36]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[01:03:37]</span> <span class="muted">job-started</span> name=run of record: tracker pid=44908 log=.dabbler/runs/s45/driver/jobs/run-of-record-tracker.log usual=0:35</div>
+<div class="line"><span class="at">[01:04:14]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s45/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[01:04:14]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[01:04:15]</span> <span class="muted">job-started</span> name=run of record: e2e pid=14244 log=.dabbler/runs/s45/driver/jobs/run-of-record-e2e.log usual=0:53</div>
+<div class="line"><span class="at">[01:05:12]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s45/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[01:05:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[01:05:15]</span> <span class="muted">committing</span> subject=Session 45: Run evidence and the analyst's check</div>
+<div class="line"><span class="at">[01:05:17]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[01:05:21]</span> <span class="muted">landed</span> commit=4ac5b24a5403db62876e23b2180a1b04053e14bf</div>
+<div class="line"><span class="at">[01:05:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[01:05:22]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[01:05:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[01:05:23]</span> <span class="muted">job-started</span> name=close pid=56396 log=.dabbler/runs/s45/driver/jobs/close.log</div>
+<div class="line"><span class="at">[01:05:39]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s45/driver/jobs/close.log</div>
+<div class="line"><span class="at">[01:05:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[01:05:39]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Analyst checks can inspect an older run instead of the latest passed run**</td><td>fixed — An analyst's check takes the latest passed run, with commits or without; the gate and the build to test still need commits — (src/Dabbler.Tracker.Domain/WorkItems/Pipeline.cs, tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>34s</td><td>1159</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>54s</td><td>80</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

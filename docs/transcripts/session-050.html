@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 050 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 050 transcript</h1>
+<p class="stamp">Rendered 2026-12-30T14:46:08.130Z by dabbler-ai-router 4.2.1 at e7489698f84f1f6844a1d746c292eae0c03c9925.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-30T09:32:29.119-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 50: The walk-through kit after its first whole walk</h3>
+<ol><li>Register.</li><li>Have <code>scripts/start-walkthrough.ps1</code> declare the suite <code>csv-parser</code> with <code>expensive: true</code> in the <code>dabbler.yaml</code> it writes. The suite covers <code>.</code>, and dabbler refuses such a suite that is not declared expensive, which stopped session 1 of the walk-through after its review. The script's test reads the <code>dabbler.yaml</code> of a project it made and finds the suite declared so.</li><li>In the kit's <code>walkthrough.form.json</code> and <code>session-plan.md</code>, say at step 7 that the private window is signed in for that one form only, and to close it once the form is submitted; and at step 8, to go back to the window that is signed in as <code>admin@local.test</code>. The engine says the same when it gives the person the page of step 8. <code>WalkthroughFormTests.cs</code> holds the two together as before.</li></ol>
+<p>This session changes the kit and nothing in Tracker. The made-up address of a build and the item numbers that steps 2 and 6 ask for are put right in sessions 51 and 52, with the pages they depend on.</p>
+<h2>Work Plan</h2>
+<p>Correct the walk-through kit after its first whole walk, changing nothing in Tracker: scripts/start-walkthrough.ps1 declares the csv-parser suite expensive in the dabbler.yaml it writes, with its test holding that; and the kit's walkthrough.form.json and session-plan.md say at step 7 that the private window is signed in for that one form only and is closed once the form is submitted, and at step 8 to go back to the window signed in as admin@local.test, with WalkthroughFormTests.cs holding the two together.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/0a49edc1103cacc907cfebedf0d5331a99c3bf5c"><code>0a49edc1103cacc907cfebedf0d5331a99c3bf5c</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Expensive suite</td><td><p>In scripts/start-walkthrough.ps1, declare the suite csv-parser with expensive: true in the dabbler.yaml it writes. In WalkthroughScriptTests.cs, have the test of a project the script made read its dabbler.yaml and find the suite csv-parser declared expensive.</p></td><td><span class="mono">scripts/start-walkthrough.ps1</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs</span></td><td>done</td></tr>
+<tr><td>Window guidance</td><td><p>In samples/csv-walkthrough/walkthrough.form.json, say at step 7 that the private window is signed in for that one form only and to close it once the form is submitted, and at step 8 to go back to the window signed in as admin@local.test. In samples/csv-walkthrough/docs/sessions/session-plan.md, say the same at steps 7 and 8, so that the engine tells the person when it gives the page of step 8. In WalkthroughFormTests.cs, test that the form and the plan both say it at those steps.</p></td><td><span class="mono">samples/csv-walkthrough/docs/sessions/session-plan.md</span><br><span class="mono">samples/csv-walkthrough/walkthrough.form.json</span><br><span class="mono">tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[14:32:29]</span> <span class="muted">run-started</span> session=050 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[14:32:31]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[14:33:44]</span> <span class="muted">run-resumed</span> session=050 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[14:33:44]</span> <span class="muted">answer-taken</span> seq=1 steps=2</div>
+<div class="line"><span class="at">[14:33:44]</span> <span class="muted">plan-accepted</span> steps=[&quot;expensive-suite&quot;,&quot;window-guidance&quot;]</div>
+<div class="line"><span class="at">[14:33:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[14:33:56]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=expensive-suite</div>
+<div class="line"><span class="at">[14:35:31]</span> <span class="muted">run-resumed</span> session=050 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:35:31]</span> <span class="muted">answer-taken</span> seq=2 step=expensive-suite status=done notes=start-walkthrough.ps1 declares csv-parser expensive, and the test of a made project finds it declared so</div>
+<div class="line"><span class="at">[14:35:39]</span> <span class="muted">report-accepted</span> seq=2 step=expensive-suite files=[&quot;scripts/start-walkthrough.ps1&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/WalkthroughScriptTests.cs&quot;] notes=start-walkthrough.ps1 declares csv-parser expensive, and the test of a made project finds it declared so</div>
+<div class="line"><span class="at">[14:35:39]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=window-guidance</div>
+<div class="line"><span class="at">[14:36:48]</span> <span class="muted">run-resumed</span> session=050 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:36:48]</span> <span class="muted">answer-taken</span> seq=3 step=window-guidance status=done notes=The form and the kit's plan say at steps 7 and 8 which window to use and when to close the private one, and a test holds them together</div>
+<div class="line"><span class="at">[14:36:53]</span> <span class="muted">report-accepted</span> seq=3 step=window-guidance files=[&quot;samples/csv-walkthrough/docs/sessions/session-plan.md&quot;,&quot;samples/csv-walkthrough/walkthrough.form.json&quot;,&quot;tests/Dabbler.Tracker.Tests/WalkthroughFormTests.cs&quot;] notes=The form and the kit's plan say at steps 7 and 8 which window to use and when to close the private one, and a test holds them together</div>
+<div class="line"><span class="at">[14:36:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[14:36:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[14:37:06]</span> <span class="muted">job-started</span> name=verification pid=75292 log=.dabbler/runs/s50/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[14:38:22]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s50/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[14:38:23]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[14:38:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[14:38:29]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[14:38:30]</span> <span class="muted">job-started</span> name=run of record: tracker pid=75148 log=.dabbler/runs/s50/driver/jobs/run-of-record-tracker.log usual=0:41</div>
+<div class="line"><span class="at">[14:39:28]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s50/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[14:39:32]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[14:39:33]</span> <span class="muted">job-started</span> name=run of record: e2e pid=71740 log=.dabbler/runs/s50/driver/jobs/run-of-record-e2e.log usual=2:49</div>
+<div class="line"><span class="at">[14:44:04]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s50/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[14:44:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[14:44:22]</span> <span class="muted">committing</span> subject=Session 50: The walk-through kit after its first whole walk</div>
+<div class="line"><span class="at">[14:44:27]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[14:44:44]</span> <span class="muted">landed</span> commit=0a49edc1103cacc907cfebedf0d5331a99c3bf5c</div>
+<div class="line"><span class="at">[14:44:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[14:44:48]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[14:44:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[14:44:55]</span> <span class="muted">job-started</span> name=close pid=74128 log=.dabbler/runs/s50/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:46:08]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s50/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:46:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[14:46:08]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>46s</td><td>1170</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>260s</td><td>87</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
