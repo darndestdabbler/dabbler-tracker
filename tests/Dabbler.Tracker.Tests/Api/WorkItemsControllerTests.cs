@@ -429,6 +429,23 @@ public sealed class WorkItemsControllerTests : IDisposable
         Assert.Equal(may ? HttpStatusCode.OK : HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(TrackerApiFactory.Pm, 3)]
+    [InlineData(TrackerApiFactory.Developer, 0)]
+    public async Task List_GivesTheMovesThatTheItemsActionsGive_AndItsRowVersion(int userId, int moves)
+    {
+        using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
+        using var client = _api.CreateClientFor(userId);
+        var item = await ReadAsync(await SetTagsAsync(pm, await CreateAsync(pm), "ui"));
+
+        var listed = Assert.Single((await client.GetFromJsonAsync<List<WorkItemSummaryDto>>(ItemsUrl))!);
+
+        var actions = await client.GetFromJsonAsync<WorkItemActionsDto>($"{ItemsUrl}/{item.Number}/actions");
+        Assert.Equal(moves, listed.Moves.Count);
+        Assert.Equal(actions!.Moves, listed.Moves);
+        Assert.Equal(item.RowVersion, listed.RowVersion);
+    }
+
     private static async Task<WorkItemDto> ReadAsync(HttpResponseMessage response)
     {
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());

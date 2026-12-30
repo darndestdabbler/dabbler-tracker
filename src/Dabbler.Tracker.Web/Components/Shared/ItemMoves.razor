@@ -17,24 +17,11 @@
         </div>
         @if (_asked is { } asked)
         {
-            <form @onsubmit="@(() => SendAsync(asked))" class="mt-4" data-testid="move-form">
+            <div class="mt-4">
                 <MudText Typo="Typo.h6" HtmlTag="h3">@asked.Label</MudText>
-                @if (asked.To == WorkItemStage.Closed)
-                {
-                    <MudSelect T="WorkItemResolution?" @bind-Value="_resolution" Label="Resolution" Disabled="_busy" Class="mb-2"
-                               ToStringFunc="@(resolution => resolution?.Label() ?? "")">
-                        @foreach (var resolution in Enum.GetValues<WorkItemResolution>().Where(r => r != WorkItemResolution.NotIntended))
-                        {
-                            <MudSelectItem T="WorkItemResolution?" Value="resolution">@resolution.Label()</MudSelectItem>
-                        }
-                    </MudSelect>
-                }
-                <MudTextField @bind-Value="_reason" Label="@(asked.NeedsReason ? "Reason" : "Reason, if there is one to give")"
-                              Lines="2" MaxLength="1000" Immediate="true" AutoFocus="true" Disabled="_busy" InputId="move-reason" Class="mb-2" />
-                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
-                           Disabled="@(_busy || !IsComplete(asked))">Confirm</MudButton>
-                <MudButton Disabled="_busy" OnClick="@(() => _asked = null)">Cancel</MudButton>
-            </form>
+                <MoveForm @key="asked" IsClosing="@(asked.To == WorkItemStage.Closed)" NeedsReason="asked.NeedsReason" Disabled="_busy"
+                          OnConfirm="@(answer => SendAsync(asked, answer))" OnCancel="@(() => _asked = null)" />
+            </div>
         }
     </MudPaper>
 }
@@ -51,8 +38,6 @@
 
     // The move whose reason or resolution is being asked for.
     private Move? _asked;
-    private WorkItemResolution? _resolution;
-    private string _reason = "";
     private string? _error;
     private bool _busy;
 
@@ -90,34 +75,30 @@
         _ => $"Move to {to}"
     };
 
-    private bool IsComplete(Move move) =>
-        (!move.NeedsReason || !string.IsNullOrWhiteSpace(_reason))
-        && (move.To != WorkItemStage.Closed || _resolution is not null);
-
     private async Task ChooseAsync(Move move)
     {
-        (_asked, _resolution, _reason, _error) = (null, null, "", null);
+        (_asked, _error) = (null, null);
         if (move.Asks)
         {
             _asked = move;
         }
         else
         {
-            await SendAsync(move);
+            await SendAsync(move, new());
         }
     }
 
-    private async Task SendAsync(Move move)
+    private async Task SendAsync(Move move, MoveForm.Answer answer)
     {
         _busy = true;
         _error = null;
-        var reason = string.IsNullOrWhiteSpace(_reason) ? null : _reason;
+        var (resolution, reason) = answer;
         try
         {
             await Api.SendAsync(
                 HttpMethod.Post,
                 $"{ApiRoutes.Projects}/{ProjectId}/items/{Item.Number}/{move.Action}",
-                move.To is { } to ? new TransitionWorkItemRequest(Item.RowVersion, to, _resolution, reason)
+                move.To is { } to ? new TransitionWorkItemRequest(Item.RowVersion, to, resolution, reason)
                     : move.NeedsReason ? new FlagWorkItemRequest(Item.RowVersion, reason!)
                     : new UnflagWorkItemRequest(Item.RowVersion, reason));
             _asked = null;

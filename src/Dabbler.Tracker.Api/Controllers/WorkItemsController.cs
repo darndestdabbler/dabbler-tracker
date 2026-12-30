@@ -56,7 +56,7 @@ public class WorkItemsController(
     public async Task<ActionResult<IReadOnlyList<WorkItemSummaryDto>>> List(
         int projectId, [FromQuery] WorkItemQuery query, CancellationToken ct)
     {
-        if (await db.FindMembershipAsync(projectId, User, ct) is null)
+        if (await db.FindActingRolesAsync(projectId, User, ct) is not { } roles)
         {
             return NotFound();
         }
@@ -162,6 +162,8 @@ public class WorkItemsController(
                 i.Item.DeferredReason,
                 i.Item.PriorityRank,
                 i.Item.Tags,
+                i.Item.RowVersion,
+                MovesFor(i.Item, roles),
                 ToShared(i.Item.Origin),
                 i.Verification,
                 AssigneeOf(i.Item, assignees),

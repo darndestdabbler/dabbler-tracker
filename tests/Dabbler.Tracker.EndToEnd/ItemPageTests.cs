@@ -14,7 +14,7 @@ public sealed partial class ItemPageTests
         await using var app = await RunningApp.OpenAsync();
         var page = await app.NewPageAsync();
         await app.SignInAsync(page);
-        await SubmitIssueAsync(page);
+        await SubmitIssueAsync(page, "Item page");
         var facts = page.GetByTestId("facts");
         await Assertions.Expect(facts).ToContainTextAsync("Backlog");
 
@@ -50,7 +50,7 @@ public sealed partial class ItemPageTests
         await using var app = await RunningApp.OpenAsync();
         var page = await app.NewPageAsync();
         await app.SignInAsync(page);
-        await SubmitIssueAsync(page);
+        await SubmitIssueAsync(page, "Item page");
 
         await ButtonOf(page, "Add task").ClickAsync();
         await page.Locator("#task-title").FillAsync("Write the last rows");
@@ -78,11 +78,11 @@ public sealed partial class ItemPageTests
         await Assertions.Expect(page.GetByTestId("tasks-done")).ToContainTextAsync("1 of 1 done");
     }
 
-    /// <summary>Creates a project and submits an issue in it, which leads to the issue's page.</summary>
-    private static async Task SubmitIssueAsync(IPage page)
+    /// <summary>Creates a project, named with the time behind, and submits an issue in it, which leads to the issue's page.</summary>
+    internal static async Task SubmitIssueAsync(IPage page, string projectName)
     {
         await RunningApp.GoToAsync(page, "/projects");
-        await page.Locator("#new-project-name").FillAsync($"Item page {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}");
+        await page.Locator("#new-project-name").FillAsync($"{projectName} {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}");
         await ButtonOf(page, "Create project").ClickAsync();
         await page.GetByTestId("new-item").ClickAsync();
         await page.GetByRole(AriaRole.Radio, new() { NameRegex = new Regex("^Issue") }).CheckAsync();

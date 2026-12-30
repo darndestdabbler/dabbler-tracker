@@ -502,6 +502,13 @@
       "dateTime": "2026-12-30T16:07:27.415000-05:00",
       "task": "Widen the search of a project's work items and let the list be sorted and paged. On the Api, WorkItemQuery's text is also looked for in the current revision's summary and specification, and the query gains the reporter, the days from and to which an item was reported and last changed, a sort by number, title, stage, priority, assignee, due date or last change in either direction, and a page of a given size; the answer stays a JSON list and a response header carries the number of items found, so that no other caller changes. The last change is the latest entry in the item's history, a revision or an event, so no migration is needed. On BoardPage, the search field, the reporter and the dates join the filters, the headings of the list view sort by their column, and the list shows a page at a time with the number of items found, all of it kept in the page's address. Tests in WorkItemQueriesTests, TrackerApiClientTests and BoardPageTests; the README describes it.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 60,
+      "dateTime": "2026-12-30T16:48:51.698000-05:00",
+      "task": "Let a card on the board be dragged to another column, which makes the same move as the buttons on the item's page. The Api's list of items gains, for each item, its RowVersion and the moves that the person who asks may make, worked out by the method that the item's page already relies on. The board uses MudBlazor's own drop container, so that a column the item cannot go to does not take it; a move that needs a reason or a resolution asks for it in a dialog before it is made, with the same form as the item's page; and a move that the Api refuses leaves the card in its column and says why in the Api's words. Each card also has a Move to menu, which works from the keyboard. Api tests, bUnit tests, and one browser test that drags a card and reads the new stage.",
+      "releasable": false
     }
   ]
 }

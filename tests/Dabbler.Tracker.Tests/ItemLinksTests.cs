@@ -32,7 +32,7 @@ public sealed class ItemLinksTests : BunitContext, IAsyncLifetime
         _api.Answer("GET " + Links, _links);
         _api.Answer("GET api/projects/7/items", new List<WorkItemSummaryDto>
         {
-            new(2, "ISS-2", WorkItemType.Issue, "Slow", WorkItemStage.Backlog, null, null, 1, [])
+            new(2, "ISS-2", WorkItemType.Issue, "Slow", WorkItemStage.Backlog, null, null, 1, [], RowVersion: 1, Moves: [])
         });
     }
 

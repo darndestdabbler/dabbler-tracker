@@ -45,6 +45,12 @@ html, body {
     padding: 8px;
 }
 
+/* While a card is dragged, each column that takes it */
+.board-can-drop {
+    outline: 2px dashed var(--mud-palette-primary);
+    outline-offset: -2px;
+}
+
 /* A long tag wraps inside its chip */
 .board-column .mud-chip {
     height: auto;

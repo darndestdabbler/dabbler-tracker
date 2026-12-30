@@ -195,6 +195,8 @@ On the Api it is `PUT api/projects/{projectId}/items/{number}/assignment` with `
 
 A project's work items are shown as a board or as a list, with the same filters. **Search** looks for the text in the title, the summary and the specification as they are now, in upper or lower case, and finds an item by its key, such as `REQ-12`, or its number too. Other filters are the person who reported the item, and the first and last day on which it was reported or last changed. The days are in UTC. An item last changed when the latest entry was added to its history; a change of its tags is not in the history, so it does not count.
 
+On the board, drag a card to another column to move the item to that stage, or use **Move to** on the card, which works from the keyboard too. While a card is dragged, the columns that take it have a dashed outline; a card that you cannot move has no **Move to** and stays in place. The rules are those of the buttons on the item's page: a move that needs a reason or a resolution asks for it first, and a move that is refused leaves the card where it was and says why.
+
 In the list, choose the heading of a column to sort by it, and choose it again to turn the order around. An item that has nothing in that column, such as no due date, comes last either way. The list shows 50 items at a time, and says how many were found.
 
 The page's address carries the filters, the order and the page, so a bookmark keeps a search.
@@ -210,7 +212,7 @@ On the Api it is `GET api/projects/{projectId}/items`, which takes, beside the o
 | `Sort=DueDate`, `Descending=true` | sorts by `Number`, `Title`, `Stage`, `Priority`, `Assignee`, `DueDate` or `LastChange`. Without `Sort`, the items come type by type, each in its order of priority |
 | `PageSize=50`, `Page=2` | gives one page, of at most 200 items. Without `PageSize`, all of them come |
 
-The answer's `X-Total-Count` header says how many items match, on every page together.
+Each item comes with the moves that the caller may make on it, and with its `rowVersion`, which a move sends back. The answer's `X-Total-Count` header says how many items match, on every page together.
 
 ## Business database migrations
 
@@ -648,6 +650,8 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 `MvpLoopTests` takes one requirement from the intake page to Done, with one testing round that fails. It leaves a project named "MVP loop" and the time behind on each run, and needs no Claude key. For the steps that no page offers yet it calls the Api as the seeded admin, so it needs the Api's address, `TRACKER_API_URL` (default `http://localhost:5020`), and its internal key, `TRACKER_INTERNAL_API_KEY` (default: the development key).
 
 `ItemPageTests` takes an issue from Backlog to Closed on its page, and leaves a project named "Item page" and the time behind on each run.
+
+`BoardPageTests` drags a card to another column of the board, and leaves a project named "Board" and the time behind on each run.
 
 `AssignmentPageTests` opens a long form in a window of 1280 by 720 and checks that only the form scrolls. It uses the Api in the same way, and leaves projects named "Long form", "Queue" and "Correction" and the time behind on each run.
 

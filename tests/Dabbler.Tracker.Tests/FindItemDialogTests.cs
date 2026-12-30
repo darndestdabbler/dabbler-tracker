@@ -144,5 +144,5 @@ public sealed class FindItemDialogTests : BunitContext, IAsyncLifetime
     private string Text(string testId) => _dialogs.Find($"[data-testid={testId}]").TextContent.Trim();
 
     private static WorkItemSummaryDto Item(int number, string key, WorkItemType type, string title) =>
-        new(number, key, type, title, WorkItemStage.Backlog, null, null, 1, []);
+        new(number, key, type, title, WorkItemStage.Backlog, null, null, 1, [], RowVersion: 1, Moves: []);
 }

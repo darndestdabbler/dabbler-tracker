@@ -16,9 +16,11 @@ namespace Dabbler.Tracker.Tests;
 public sealed class BoardPageTests : BunitContext, IAsyncLifetime
 {
     private const string Items = "GET api/projects/7/items";
+    private const string Transition = "POST api/projects/7/items/1/transition";
 
     private readonly FakeTrackerApi _api = new();
     private IRenderedComponent<MudPopoverProvider>? _popovers;
+    private IRenderedComponent<MudDialogProvider>? _dialogs;
 
     public BoardPageTests()
     {
@@ -399,10 +401,142 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
         Assert.Empty(page.FindAll("[data-testid=board]"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACard_GoesToAnotherStage_WhenItIsDragged_OrByItsMenu(bool isDragged)
+    {
+        AnswerItems([Movable(new WorkItemMoveDto(WorkItemStage.Clarify, false))]);
+        var page = RenderPage();
+        _api.Answer(Transition);
+        AnswerItems([Movable() with { Stage = WorkItemStage.Clarify }]);
+
+        await (isDragged ? DragAsync(page, WorkItemStage.Clarify) : ChooseAsync(page, WorkItemStage.Clarify));
+
+        page.WaitForAssertion(() => Assert.Equal("REQ-1 is now in Clarify.", page.Find("[data-testid=moved]").TextContent));
+        Assert.Equal(Transition + " {\"rowVersion\":4,\"to\":\"Clarify\",\"resolution\":null,\"reason\":null}", Assert.Single(Moves));
+        Assert.Equal(Items, _api.Requests[^1]);
+        Assert.Equal("Clarify", StageOfTheCard(page));
+    }
+
+    [Fact]
+    public async Task AColumnTheItemCannotGoTo_DoesNotTakeItsCard()
+    {
+        AnswerItems([Movable(new WorkItemMoveDto(WorkItemStage.Clarify, false))]);
+        var page = RenderPage();
+
+        await page.Find(".mud-drop-item").DragStartAsync(new());
+
+        Assert.Equal("stage-Clarify", Assert.Single(page.FindAll(".board-can-drop")).GetAttribute("aria-labelledby"));
+
+        await Column(page, WorkItemStage.Verify).DropAsync(new());
+
+        Assert.Empty(Moves);
+        Assert.Equal("Backlog", StageOfTheCard(page));
+    }
+
+    [Fact]
+    public void ACardWithoutAMove_IsNotDragged_AndHasNoMenu()
+    {
+        AnswerItems([Movable()]);
+
+        var page = RenderPage();
+
+        Assert.Equal("false", page.Find(".mud-drop-item").GetAttribute("draggable"));
+        Assert.Empty(page.FindAll("[data-testid=move-to]"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMoveThatNeedsAReason_AsksForItFirst_AndCanBeCalledOff(bool isDragged)
+    {
+        AnswerItems([Movable(new WorkItemMoveDto(WorkItemStage.Develop, true))]);
+        var page = RenderPage();
+        _api.Answer(Transition);
+        Task Move() => isDragged ? DragAsync(page, WorkItemStage.Develop) : ChooseAsync(page, WorkItemStage.Develop);
+
+        var move = Move();
+        _dialogs!.WaitForElement("[data-testid=move-form]");
+        Assert.Contains("Move REQ-1 to Develop", _dialogs!.Markup);
+        await _dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await move;
+
+        Assert.Empty(Moves);
+        Assert.Equal("Backlog", StageOfTheCard(page));
+
+        move = Move();
+        _dialogs.WaitForElement("#move-reason").Input("A clear bug");
+        await _dialogs!.Find("[data-testid=move-form]").SubmitAsync();
+        await move;
+
+        page.WaitForAssertion(() => Assert.EndsWith(
+            "\"to\":\"Develop\",\"resolution\":null,\"reason\":\"A clear bug\"}", Assert.Single(Moves)));
+    }
+
+    [Fact]
+    public async Task ADragToClosed_AsksForTheResolution()
+    {
+        AnswerItems([Movable(new WorkItemMoveDto(WorkItemStage.Closed, false))]);
+        var page = RenderPage();
+        _api.Answer(Transition);
+
+        var move = DragAsync(page, WorkItemStage.Closed);
+        _dialogs!.WaitForElement("[data-testid=move-form]");
+        var resolution = _dialogs!.FindComponent<MudSelect<WorkItemResolution?>>();
+        await page.InvokeAsync(() => resolution.Instance.ValueChanged.InvokeAsync(WorkItemResolution.WontDo));
+        await _dialogs!.Find("[data-testid=move-form]").SubmitAsync();
+        await move;
+
+        page.WaitForAssertion(() => Assert.EndsWith(
+            "\"to\":\"Closed\",\"resolution\":\"WontDo\",\"reason\":null}", Assert.Single(Moves)));
+    }
+
+    [Fact]
+    public async Task AMoveThatTheApiRefuses_PutsTheCardBack_AndSaysWhy()
+    {
+        AnswerItems([Movable(new WorkItemMoveDto(WorkItemStage.Clarify, false))]);
+        var page = RenderPage();
+        _api.Refuse(Transition, HttpStatusCode.Conflict, new { detail = "The item was changed elsewhere." });
+
+        await DragAsync(page, WorkItemStage.Clarify);
+
+        page.WaitForAssertion(() => Assert.Equal(
+            "REQ-1 was not moved. The item was changed elsewhere.", page.Find("[data-testid=move-error]").TextContent.Trim()));
+        Assert.Equal("Backlog", StageOfTheCard(page));
+        Assert.Equal(Items, _api.Requests[^1]);
+        Assert.Equal("true", page.Find(".mud-drop-item").GetAttribute("draggable"));
+    }
+
+    private List<string> Moves => _api.Requests.Where(request => request.StartsWith(Transition)).ToList();
+
+    /// <summary>A requirement in Backlog, with the moves the person may make on it.</summary>
+    private static WorkItemSummaryDto Movable(params WorkItemMoveDto[] moves) =>
+        Item(1, "REQ-1", WorkItemType.Requirement, WorkItemStage.Backlog, 1) with { Moves = moves };
+
+    private static async Task DragAsync(IRenderedComponent<BoardPage> page, WorkItemStage to)
+    {
+        await page.Find(".mud-drop-item").DragStartAsync(new());
+        await Column(page, to).DropAsync(new());
+    }
+
+    private async Task ChooseAsync(IRenderedComponent<BoardPage> page, WorkItemStage to)
+    {
+        await page.Find("[aria-label='Move to another stage: REQ-1']").ClickAsync(new());
+        await _popovers!.WaitForElements(".mud-menu-item").Single(o => o.TextContent.Trim() == to.ToString()).ClickAsync(new());
+    }
+
+    private static IElement Column(IRenderedComponent<BoardPage> page, WorkItemStage stage) =>
+        page.Find($".board-column[aria-labelledby=stage-{stage}]");
+
+    private static string? StageOfTheCard(IRenderedComponent<BoardPage> page) =>
+        page.Find("[data-testid=card]").Closest(".board-column")!.GetAttribute("identifier");
+
     private IRenderedComponent<BoardPage> RenderPage(string query = "")
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo("/projects/7/board" + query);
         _popovers = Render<MudPopoverProvider>();
+        _dialogs = Render<MudDialogProvider>();
         return Render<BoardPage>(parameters => parameters.Add(p => p.ProjectId, 7));
     }
 
@@ -410,7 +544,7 @@ public sealed class BoardPageTests : BunitContext, IAsyncLifetime
 
     private static WorkItemSummaryDto Item(
         int number, string key, WorkItemType type, WorkItemStage stage, int? rank, params string[] tags) =>
-        new(number, key, type, $"Item {number}", stage, null, null, rank, tags);
+        new(number, key, type, $"Item {number}", stage, null, null, rank, tags, RowVersion: 4, Moves: []);
 
     private static IElement Button(IRenderedComponent<BoardPage> page, string label) =>
         page.FindAll("button").Single(button => button.TextContent.Trim() == label);

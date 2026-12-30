@@ -75,31 +75,64 @@ else
 
     @if (!IsList)
     {
-        <div class="board" role="region" aria-label="Board" tabindex="0" data-testid="board">
-            @foreach (var stage in Enum.GetValues<WorkItemStage>())
-            {
-                var items = _items.Where(item => item.Stage == stage).ToList();
-                <section class="board-column" aria-labelledby="@($"stage-{stage}")" @key="stage">
-                    <MudText Typo="Typo.subtitle1" HtmlTag="h2" id="@($"stage-{stage}")">@stage (@items.Count)</MudText>
-                    @foreach (var item in items)
+        @if (_refusal is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="move-error">@_refusal</MudAlert>
+        }
+        <MudText Class="mb-2" role="status" data-testid="moved">@_moved</MudText>
+        <MudDropContainer T="WorkItemSummaryDto" Items="_items" ItemsSelector="@((item, stage) => item.Stage.ToString() == stage)"
+                          CanDrop="@((item, stage) => item.Moves.Any(move => move.To.ToString() == stage))"
+                          ItemDisabled="@(item => _isMoving || item.Moves.Count == 0)" ItemDropped="DropAsync"
+                          ApplyDropClassesOnDragStarted="true" CanDropClass="board-can-drop"
+                          Class="board" role="region" aria-label="Board" tabindex="0" data-testid="board">
+            <ChildContent>
+                @foreach (var stage in Enum.GetValues<WorkItemStage>())
+                {
+                    <MudDropZone @key="stage" T="WorkItemSummaryDto" Identifier="@stage.ToString()" Class="board-column"
+                                 role="region" aria-labelledby="@($"stage-{stage}")">
+                        <MudText Typo="Typo.subtitle1" HtmlTag="h2" id="@($"stage-{stage}")">@stage (@_items.Count(item => item.Stage == stage))</MudText>
+                    </MudDropZone>
+                }
+            </ChildContent>
+            <ItemRenderer Context="item">
+                <MudPaper Class="pa-3" data-testid="card">
+                    <MudLink Href="@ItemUrl(item)" draggable="false">@item.Key @item.Title</MudLink>
+                    <MudText Typo="Typo.body2">
+                        @item.Type@(item.PriorityRank is { } rank ? $", priority {rank}" : "")
+                    </MudText>
+                    @if (item.Assignee is { } assigned)
                     {
-                        <MudPaper Class="pa-3" @key="item.Number" data-testid="card">
-                            <MudLink Href="@ItemUrl(item)">@item.Key @item.Title</MudLink>
-                            <MudText Typo="Typo.body2">
-                                @item.Type@(item.PriorityRank is { } rank ? $", priority {rank}" : "")
-                            </MudText>
-                            @if (item.Assignee is { } assigned)
-                            {
-                                <MudText Typo="Typo.body2" data-testid="assignee">Assigned to @assigned.Name</MudText>
-                            }
-                            <DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" />
-                            @Flags(item)
-                            @Tagged(item)
-                        </MudPaper>
+                        <MudText Typo="Typo.body2" data-testid="assignee">Assigned to @assigned.Name</MudText>
                     }
-                </section>
-            }
-        </div>
+                    <DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" />
+                    @Flags(item)
+                    @Tagged(item)
+                    @if (item.Moves.Count > 0)
+                    {
+                        <MudMenu Label="Move to" AriaLabel="@($"Move to another stage: {item.Key}")" Size="Size.Small" Dense="true"
+                                 EndIcon="@Icons.Material.Filled.ArrowDropDown" Disabled="_isMoving" data-testid="move-to">
+                            @foreach (var move in item.Moves)
+                            {
+                                <MudMenuItem @key="move.To" OnClick="@(() => ChooseAsync(new(item, move.To, move.NeedsReason)))">@move.To</MudMenuItem>
+                            }
+                        </MudMenu>
+                    }
+                </MudPaper>
+            </ItemRenderer>
+        </MudDropContainer>
+        <MudDialog Visible="@(_asked is not null)" VisibleChanged="@(isVisible => _asked = isVisible ? _asked : null)"
+                   Options="@(new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true })" DefaultFocus="DefaultFocus.FirstChild">
+            <TitleContent>
+                <MudText Typo="Typo.h6" HtmlTag="h2">@_asked?.Label</MudText>
+            </TitleContent>
+            <DialogContent>
+                @if (_asked is { } asked)
+                {
+                    <MoveForm IsClosing="@(asked.To == WorkItemStage.Closed)" NeedsReason="asked.NeedsReason"
+                              OnConfirm="@(answer => SendAsync(asked, answer))" OnCancel="@(() => _asked = null)" />
+                }
+            </DialogContent>
+        </MudDialog>
     }
     else if (_total > 0)
     {
@@ -230,7 +263,15 @@ else
     private List<WorkItemSummaryDto>? _items;
     private int _total;
     private string? _error;
-    private string? _asked;
+    private string? _loaded;
+
+    // The move whose reason or resolution is being asked for.
+    private Move? _asked;
+
+    // What came of the last move on the board: why the Api refused it, or where the item is now.
+    private string? _refusal;
+    private string? _moved;
+    private bool _isMoving;
 
     private bool IsList => View == "list";
 
@@ -238,12 +279,18 @@ else
     {
         var url = $"{ApiRoutes.Projects}/{ProjectId}/items{new Uri(Navigation.Uri).Query}"
             + (IsList ? $"&{nameof(PageSize)}={PageSize}" : "");
-        if (url == _asked)
+        if (url == _loaded)
         {
             return;
         }
 
-        _asked = url;
+        _loaded = url;
+        (_refusal, _moved) = (null, null);
+        await LoadAsync(url);
+    }
+
+    private async Task LoadAsync(string url)
+    {
         try
         {
             if (_project is null)
@@ -253,18 +300,64 @@ else
             }
 
             var (items, total) = await Api.GetPageAsync<WorkItemSummaryDto>(url);
-            if (url == _asked)
+            if (url == _loaded)
             {
                 (_items, _total, _error) = (items, total, null);
             }
         }
         catch (TrackerApiException ex)
         {
-            if (url == _asked)
+            if (url == _loaded)
             {
                 _error = ex.Message;
             }
         }
+    }
+
+    private Task DropAsync(MudItemDropInfo<WorkItemSummaryDto> drop) =>
+        drop.Item is { } item && item.Moves.FirstOrDefault(move => move.To.ToString() == drop.DropzoneIdentifier) is { } move
+            ? ChooseAsync(new(item, move.To, move.NeedsReason))
+            : Task.CompletedTask;
+
+    /// <summary>Makes the move, or first asks for what it needs. The card stays where it is until the Api has made it.</summary>
+    private async Task ChooseAsync(Move move)
+    {
+        if (move.NeedsReason || move.To == WorkItemStage.Closed)
+        {
+            _asked = move;
+        }
+        else
+        {
+            await SendAsync(move, new());
+        }
+    }
+
+    private async Task SendAsync(Move move, MoveForm.Answer answer)
+    {
+        var (item, to, _) = move;
+        _asked = null;
+        (_refusal, _moved, _isMoving) = (null, null, true);
+        try
+        {
+            await Api.SendAsync(
+                HttpMethod.Post,
+                $"{ApiRoutes.Projects}/{ProjectId}/items/{item.Number}/transition",
+                new TransitionWorkItemRequest(item.RowVersion, to, answer.Resolution, answer.Reason));
+            _moved = $"{item.Key} is now in {to}.";
+        }
+        catch (TrackerApiException ex)
+        {
+            _refusal = $"{item.Key} was not moved. {ex.Message}";
+        }
+
+        // After a refusal too: someone else may have changed the item.
+        await LoadAsync(_loaded!);
+        _isMoving = false;
+    }
+
+    private sealed record Move(WorkItemSummaryDto Item, WorkItemStage To, bool NeedsReason)
+    {
+        public string Label => $"Move {Item.Key} to {To}";
     }
 
     /// <summary>

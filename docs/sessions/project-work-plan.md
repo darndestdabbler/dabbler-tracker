@@ -71,7 +71,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 57 | An assignee and a due date | no | 2026-12-30 |
 | 58 | Tasks on Web | no | 2026-12-30 |
 | 59 | Search, sort and pages | no | 2026-12-30 |
-| 60 | Drag a card to another stage | — | not declared |
+| 60 | Drag a card to another stage | no | 2026-12-30 |
 | 61 | My work, and my forms | — | not declared |
 | 62 | Projects: search, and back from the archive | — | not declared |
 | 63 | Users and their roles | — | not declared |
@@ -462,3 +462,9 @@ Show and work the tasks of a requirement or an issue on Web. The Api gets one re
 **Releasable: no.**
 
 Widen the search of a project's work items and let the list be sorted and paged. On the Api, WorkItemQuery's text is also looked for in the current revision's summary and specification, and the query gains the reporter, the days from and to which an item was reported and last changed, a sort by number, title, stage, priority, assignee, due date or last change in either direction, and a page of a given size; the answer stays a JSON list and a response header carries the number of items found, so that no other caller changes. The last change is the latest entry in the item's history, a revision or an event, so no migration is needed. On BoardPage, the search field, the reporter and the dates join the filters, the headings of the list view sort by their column, and the list shows a page at a time with the number of items found, all of it kept in the page's address. Tests in WorkItemQueriesTests, TrackerApiClientTests and BoardPageTests; the README describes it.
+
+### Session 60 — Drag a card to another stage
+
+**Releasable: no.**
+
+Let a card on the board be dragged to another column, which makes the same move as the buttons on the item's page. The Api's list of items gains, for each item, its RowVersion and the moves that the person who asks may make, worked out by the method that the item's page already relies on. The board uses MudBlazor's own drop container, so that a column the item cannot go to does not take it; a move that needs a reason or a resolution asks for it in a dialog before it is made, with the same form as the item's page; and a move that the Api refuses leaves the card in its column and says why in the Api's words. Each card also has a Move to menu, which works from the keyboard. Api tests, bUnit tests, and one browser test that drags a card and reads the new stage.

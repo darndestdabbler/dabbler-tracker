@@ -10,7 +10,8 @@ namespace Dabbler.Tracker.Shared.WorkItems;
 /// item that is not a requirement, and Verification for one that is not an
 /// inferred requirement at Done. IsOverdue is true once DueDate has passed, in
 /// UTC, on an item that is not Done or Closed. LastChangedAtUtc is when the
-/// latest entry was added to its history.
+/// latest entry was added to its history. RowVersion goes back with a change to
+/// it, and Moves is as in <see cref="WorkItemActionsDto"/>.
 /// </summary>
 public record WorkItemSummaryDto(
     int Number,
@@ -22,6 +23,8 @@ public record WorkItemSummaryDto(
     string? DeferredReason,
     int? PriorityRank,
     IReadOnlyList<string> Tags,
+    int RowVersion,
+    IReadOnlyList<WorkItemMoveDto> Moves,
     RequirementOrigin? Origin = null,
     RequirementVerification? Verification = null,
     ItemAssigneeDto? Assignee = null,
