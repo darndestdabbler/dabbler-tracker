@@ -221,7 +221,7 @@ public sealed class AttachmentsControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task AddToResponse_StoresTheFile_WhichOnlyThePersonWhoAnswersDownloads()
+    public async Task AddToResponse_StoresTheFile_WhichOnlyThePersonWhoAnswersDownloadsThere()
     {
         var url = await SaveDraftAsync();
 
@@ -232,6 +232,30 @@ public sealed class AttachmentsControllerTests : IDisposable
         await AssertNotFoundAsync(_pm.GetAsync($"{url}/{added.Id}"));
         await AssertNotFoundAsync(_pmInB.GetAsync($"{url}/{added.Id}"));
         await AssertNotFoundAsync(SendAsync(_pmInB, url, "screen.png", Png));
+    }
+
+    [Fact]
+    public async Task DownloadFromAssignment_IsForAPmAndASystemAdmin_AndForThatAssignmentsFilesOnly()
+    {
+        var url = await SaveDraftAsync();
+        var added = await AddAsync(_developer, url, "screen.png", Png);
+        var other = await SaveDraftAsync();
+        var item = await AddAsync(_pm, await CreateItemAsync(_pm, _api.ProjectA), "item.png", Png);
+        string FilesOf(string response) =>
+            $"{ApiRoutes.Projects}/{_api.ProjectA.Id}/assignments/{response.Split('/')[2]}/attachments";
+        using var admin = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+
+        Assert.Equal(Png, await _pm.GetByteArrayAsync($"{FilesOf(url)}/{added.Id}"));
+        await AssertNotFoundAsync(_pm.GetAsync($"{FilesOf(other)}/{added.Id}"));
+        await AssertNotFoundAsync(_pm.GetAsync($"{FilesOf(url)}/{item.Id}"));
+        Assert.Equal(
+            HttpStatusCode.Forbidden, (await _developer.GetAsync($"{FilesOf(url)}/{added.Id}")).StatusCode);
+        await AssertNotFoundAsync(_pmInB.GetAsync($"{FilesOf(url)}/{added.Id}"));
+        await AssertNotFoundAsync(admin.GetAsync($"{FilesOf(url)}/{added.Id}"));
+
+        _api.MakeSystemAdmin(TrackerApiFactory.NotOnTheProject);
+
+        Assert.Equal(Png, await admin.GetByteArrayAsync($"{FilesOf(url)}/{added.Id}"));
     }
 
     [Fact]

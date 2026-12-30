@@ -51,6 +51,20 @@ public sealed class RendererHostTests : BunitContext
     }
 
     [Fact]
+    public async Task AReadOnlyForm_IsLoadedAsOne_WithoutButtons()
+    {
+        var host = Render<RendererHost>(parameters => parameters
+            .Add(p => p.DefinitionJson, Definition)
+            .Add(p => p.DraftJson, SavedForm)
+            .Add(p => p.ReadOnly, true));
+
+        await host.InvokeAsync(host.Instance.RendererReady);
+
+        Assert.Equal([Definition, SavedForm, null, true], _bridge.VerifyInvoke("loadForm").Arguments);
+        Assert.Empty(host.FindAll("button"));
+    }
+
+    [Fact]
     public async Task RendererReady_LoadsTheFormAndTheDraft()
     {
         var host = Render<RendererHost>(parameters => parameters
@@ -60,7 +74,7 @@ public sealed class RendererHostTests : BunitContext
 
         await host.InvokeAsync(host.Instance.RendererReady);
 
-        Assert.Equal([Definition, SavedForm, "1.0"], _bridge.VerifyInvoke("loadForm").Arguments);
+        Assert.Equal([Definition, SavedForm, "1.0", false], _bridge.VerifyInvoke("loadForm").Arguments);
     }
 
     [Fact]

@@ -61,9 +61,11 @@ public sealed class ProjectsPageTests : BunitContext, IAsyncLifetime
         var page = await StepInAsync(answer);
 
         Assert.Equal(
-            ["Intranet|Active|Step in as PM", "Old site|Archived|Step in as PM"],
+            ["Intranet|Active|Assignments|Step in as PM", "Old site|Archived|Assignments|Step in as PM"],
             page.FindAll("[data-testid=to-step-in] tbody tr").Select(row =>
                 string.Join("|", row.Children.Select(cell => cell.TextContent.Trim()))));
+        Assert.Equal(
+            "/projects/4/assignments", page.Find("[aria-label='Assignments of Intranet']").GetAttribute("href"));
         Assert.Equal(stepsIn, _api.Requests.Contains("POST api/projects/4/step-in"));
         Assert.Equal(stepsIn, Services.GetRequiredService<NavigationManager>().Uri.EndsWith("/projects/4"));
     }

@@ -13,8 +13,8 @@ namespace Dabbler.Tracker.Api.Forms;
 /// The attachments that the steps of a form's walkthroughs name as
 /// <c>attachment:&lt;id&gt;</c>, in the src of an image, a video or a poster. They
 /// are files of the items of the form's project and of their comments. The files of a
-/// response are not among them: only the person who answers sees those, and
-/// they are deleted with an old draft.
+/// response are not among them: they are for the person who answers and for
+/// those who run the project, and they are deleted with an old draft.
 /// </summary>
 public sealed class WalkthroughMedia(TrackerDbContext db, AttachmentLinks links)
 {

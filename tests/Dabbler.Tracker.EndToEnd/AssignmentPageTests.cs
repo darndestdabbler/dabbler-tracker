@@ -8,8 +8,8 @@ using Xunit;
 namespace Dabbler.Tracker.EndToEnd;
 
 /// <summary>
-/// The page of a form, in a small window, against the running app. The form
-/// goes to the Api, as Web would send it. TRACKER_API_URL and
+/// The page of a form for the person it asks, and for those who run the project,
+/// against the running app. The form goes to the Api, as Web would send it. TRACKER_API_URL and
 /// TRACKER_INTERNAL_API_KEY name it; the defaults are those of development.
 /// </summary>
 [Collection(RunningApp.AdminMailbox)]
@@ -37,7 +37,7 @@ public sealed class AssignmentPageTests : IDisposable
     [Fact]
     public async Task OnlyTheFormScrolls_WhetherTheFilesAreFoldedOrOpen()
     {
-        var assignmentId = await AssignLongFormAsync();
+        var assignmentId = await AssignAsync(await CreateProjectAsync("Long form"), "Many questions", FormOf(40));
         await using var app = await RunningApp.OpenAsync();
         var page = await app.NewPageAsync();
         await page.SetViewportSizeAsync(1280, WindowHeight);
@@ -50,6 +50,39 @@ public sealed class AssignmentPageTests : IDisposable
         await page.GetByRole(AriaRole.Button, new() { Name = "Files for your answers" }).ClickAsync();
         await Assertions.Expect(page.Locator("#files")).ToBeVisibleAsync();
         await AssertOnlyTheFormScrollsAsync(page, leastHeight: 200);
+    }
+
+    [Fact]
+    public async Task APm_FindsAFormInTheQueue_AndReadsIt_WithoutChangingIt()
+    {
+        var project = await CreateProjectAsync("Queue");
+        await AssignAsync(project, "Not answered", FormOf(1));
+        var draftId = await AssignAsync(project, "Half answered", FormOf(2));
+        await PostAsync<FormResponseDto>(
+            $"api/form-assignments/{draftId}/response/save-draft",
+            new SaveFormResponseRequest(FormOf(2, "Every week"), LastSavedAtUtc: null));
+        await using var app = await RunningApp.OpenAsync();
+        var page = await app.NewPageAsync();
+        await app.SignInAsync(page);
+        await RunningApp.GoToAsync(page, $"/projects/{project.Id}");
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Assignments" }).ClickAsync();
+        var rows = page.GetByTestId("assignments").Locator("tbody tr");
+        await Assertions.Expect(rows).ToHaveCountAsync(2);
+        await page.Locator(".assignment-filter", new() { HasText = "State" }).ClickAsync();
+        await page.Locator(".mud-popover-open").GetByText("Draft", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(rows).ToHaveCountAsync(1);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Half answered" }).ClickAsync();
+
+        var answer = page.FrameLocator("iframe").GetByLabel("Question 1");
+        await Assertions.Expect(answer).ToHaveValueAsync("Every week");
+        await Assertions.Expect(answer).ToBeDisabledAsync();
+        await Assertions.Expect(page.FrameLocator("iframe").GetByLabel("Question 2")).ToBeDisabledAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Submit" })).ToHaveCountAsync(0);
+
+        // The list is still narrowed on the way back.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Back to the assignments" }).ClickAsync();
+        await Assertions.Expect(rows).ToHaveCountAsync(1);
     }
 
     private static async Task AssertOnlyTheFormScrollsAsync(IPage page, float leastHeight)
@@ -66,15 +99,16 @@ public sealed class AssignmentPageTests : IDisposable
         Assert.Equal(0, await page.EvaluateAsync<int>("() => window.scrollY"));
     }
 
-    /// <summary>Assigns the admin a form of 40 questions, in a project of its own.</summary>
-    private async Task<int> AssignLongFormAsync()
+    private Task<ProjectDto> CreateProjectAsync(string name) => PostAsync<ProjectDto>(
+        "api/projects", new ProjectNameRequest($"{name} {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}"));
+
+    /// <summary>Asks the admin to fill in a new form of the project.</summary>
+    private async Task<int> AssignAsync(ProjectDto project, string name, JsonElement definition)
     {
-        var project = await PostAsync<ProjectDto>(
-            "api/projects", new ProjectNameRequest($"Long form {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}"));
         var forms = $"api/projects/{project.Id}/forms";
-        var form = await PostAsync<FormDto>(forms, new CreateFormRequest("Many questions"));
+        var form = await PostAsync<FormDto>(forms, new CreateFormRequest(name));
         var version = await PostAsync<FormVersionDto>(
-            $"{forms}/{form.Id}/versions", new PublishFormVersionRequest(FormPurpose.Clarify, LongForm()));
+            $"{forms}/{form.Id}/versions", new PublishFormVersionRequest(FormPurpose.Clarify, definition));
         var assignment = await PostAsync<FormAssignmentDto>(
             $"{forms}/{form.Id}/versions/{version.VersionNumber}/assignments", new AssignFormRequest(1));
         return assignment.Id;
@@ -87,9 +121,10 @@ public sealed class AssignmentPageTests : IDisposable
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 
-    private static JsonElement LongForm() => JsonSerializer.SerializeToElement(new
+    /// <summary>A form with this many questions, the first of them answered when an answer is given.</summary>
+    private static JsonElement FormOf(int questions, string firstAnswer = "") => JsonSerializer.SerializeToElement(new
     {
-        formTitle = "Many questions",
+        formTitle = "Questions",
         sections = new[]
         {
             new
@@ -97,11 +132,12 @@ public sealed class AssignmentPageTests : IDisposable
                 sectionId = "questions",
                 sectionTitle = "Questions",
                 sectionType = "standard",
-                fields = Enumerable.Range(1, 40).Select(number => new
+                fields = Enumerable.Range(1, questions).Select(number => new
                 {
                     fieldId = $"question-{number}",
                     fieldLabel = $"Question {number}",
-                    fieldType = "text"
+                    fieldType = "text",
+                    value = number == 1 ? firstAnswer : ""
                 })
             }
         }

@@ -64,7 +64,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 50 | The walk-through kit after its first whole walk | no | 2026-12-30 |
 | 51 | A build without an address, and what "Access denied" says | no | 2026-12-30 |
 | 52 | Find the item to link, and one scrollbar | no | 2026-12-30 |
-| 53 | The queue of assignments | — | not declared |
+| 53 | The queue of assignments | no | 2026-12-30 |
 | 54 | Correct a submitted form | — | not declared |
 | 55 | Release 0.5.0 (release: 0.5.0) | — | not declared |
 | 56 | Edit, move and close an item from its page | — | not declared |
@@ -420,3 +420,9 @@ Let a deployment be recorded without an address: Url becomes optional in the dom
 **Releasable: no.**
 
 Let a person find the item to link instead of typing its number, and give the page of a form one vertical scrollbar. The Api's list of a project's items takes a search text that matches part of a title, a key or a number. ItemLinks gets a Find item button that opens a dialog with that search, usable from the keyboard and by a screen reader, in place of the Item number field. The pages that show a form in RendererHost fit the window, the form takes the height that is left, and Files for your answers folds to one line; a browser test in a window of 1280 by 720 proves it. Steps 2 and 6 of the walk-through kit's form, and its session plan where it speaks of them, describe the dialog.
+
+### Session 53 — The queue of assignments
+
+**Releasable: no.**
+
+Give a PM of a project, and a SystemAdmin, the queue of the project's form assignments. The Api gets the list of a project's assignments (form name, whether it asks questions or for a test, item and round, whom it asks, when it was sent, its state and since when), narrowed by person and by state, and the reading of one assignment with its answers and files; everyone else is refused both. Web gets the page /projects/{id}/assignments, reached from the project's page by those who may see it, with the two filters, and each row opens the assignment as its person filled it in, in the pinned renderer, where nothing can be changed. No migration, and the renderer itself is not changed. Tests: the controllers' tests with a member who is not a PM, bUnit tests for the pages, and one browser test.

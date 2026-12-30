@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Dabbler.Security.Authorization;
 using Dabbler.Tracker.Api.ApiTokens;
 using Dabbler.Tracker.Domain.Projects;
 using Microsoft.AspNetCore.Mvc;
@@ -70,6 +71,18 @@ public static class ProjectMembershipExtensions
             [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer],
             "Only a PM, BA or developer of the project can do this.",
             ct);
+
+    /// <summary>
+    /// As <see cref="RefuseUnlessPmAsync"/>, for what a SystemAdmin may do too,
+    /// on or off the project, while it is of their active organization.
+    /// </summary>
+    public static async Task<ActionResult?> RefuseUnlessPmOrSystemAdminAsync(
+        this ControllerBase controller, TrackerDbContext db, int projectId, CancellationToken ct) =>
+        controller.User.IsInRole(BakedInRoles.SystemAdmin)
+            && await db.Projects.AnyAsync(p => p.Id == projectId && p.OrganizationId == db.ActiveOrganizationId, ct)
+            ? null
+            : await controller.RefuseUnlessAsync(
+                db, projectId, [ProjectRole.PM], "Only a PM of the project or a SystemAdmin can do this.", ct);
 
     private static async Task<ActionResult?> RefuseUnlessAsync(
         this ControllerBase controller,

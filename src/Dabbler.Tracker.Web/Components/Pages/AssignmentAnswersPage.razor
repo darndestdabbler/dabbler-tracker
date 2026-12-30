@@ -1,0 +1,78 @@
+@* One assignment as its person filled it in, for a PM of the project or a
+   SystemAdmin to read. The person's own page is AssignmentPage. *@
+@page "/projects/{ProjectId:int}/assignments/{AssignmentId:int}"
+@attribute [DabblerPageAuthorize("/projects")]
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@(_form?.Assignment.FormName ?? "Assignment") — Dabbler.Tracker</PageTitle>
+
+@* The address keeps the list's filters. *@
+<MudLink Href="@($"/projects/{ProjectId}/assignments{new Uri(Navigation.Uri).Query}")">Back to the assignments</MudLink>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+else if (_form is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the form" />
+}
+else
+{
+    var assignment = _form.Assignment;
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-4 item-title">@assignment.FormName</MudText>
+    <MudText Class="mb-2 item-title" data-testid="about">
+        @if (assignment.Item is { } item)
+        {
+            <MudLink Href="@($"/projects/{ProjectId}/items/{item.Number}")">@item.Key @item.Title</MudLink>
+            @(assignment.Round is { } round ? $", {round.Label()}. " : ". ")
+        }
+        Sent to @assignment.Assignee.Name on @AssignmentLabels.Format(assignment.SentAtUtc).
+    </MudText>
+    <MudAlert Severity="@(assignment.State == AssignmentState.Submitted ? Severity.Success : Severity.Info)" Class="mb-2"
+              data-testid="state">
+        @assignment.Progress(). @(assignment.State == AssignmentState.NotOpened ? "The form below is blank." : "")
+    </MudAlert>
+
+    @if (_form.Attachments.Count > 0)
+    {
+        <section aria-labelledby="files-heading" class="mb-2">
+            <MudText Typo="Typo.h6" HtmlTag="h2" id="files-heading">Files</MudText>
+            <ul class="item-list answer-files" data-testid="files">
+                @foreach (var file in _form.Attachments)
+                {
+                    <li @key="file.Id" class="item-title">
+                        <MudLink Href="@AttachmentDownload.AssignmentUrl(ProjectId, AssignmentId, file.Id)"
+                                 download="@file.FileName">@file.FileName</MudLink>
+                        (@AttachmentDownload.SizeLabel(file.ByteSize))
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <RendererHost DefinitionJson="@_form.DefinitionJson" DraftJson="@_form.AnswersJson" ReadOnly="true" />
+}
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    [Parameter] public int AssignmentId { get; set; }
+
+    private ProjectAssignmentAnswersDto? _form;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _form = await Api.GetAsync<ProjectAssignmentAnswersDto>(
+                $"{ApiRoutes.Projects}/{ProjectId}/assignments/{AssignmentId}");
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

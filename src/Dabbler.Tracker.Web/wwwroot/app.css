@@ -70,6 +70,11 @@ html, body {
     flex: 0 1 200px;
 }
 
+/* The two filters of the assignments page */
+.mud-input-control.assignment-filter {
+    flex: 0 1 280px;
+}
+
 /* What FindItemDialog finds, each a button as wide as the list */
 .found-items {
     list-style: none;

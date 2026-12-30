@@ -7,7 +7,7 @@
 @inject IJSRuntime JS
 
 <div class="renderer-host">
-    @if (!Preview)
+    @if (!Preview && !ReadOnly)
     {
         <MudStack Row="true" Justify="Justify.FlexEnd" Class="mb-2">
             <MudButton Variant="Variant.Outlined"
@@ -48,6 +48,9 @@
 
     /// <summary>Only shows the form: nothing that is filled in can be saved or submitted.</summary>
     [Parameter] public bool Preview { get; set; }
+
+    /// <summary>Shows the form as it was filled in: nothing in it can be changed.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>The draft to resume, as JSON text; null for a blank form.</summary>
     [Parameter] public string? DraftJson { get; set; }
@@ -96,7 +99,7 @@
 
     [JSInvokable]
     public async Task RendererReady() =>
-        await _host!.InvokeVoidAsync("loadForm", DefinitionJson, DraftJson, DraftFormVersion);
+        await _host!.InvokeVoidAsync("loadForm", DefinitionJson, DraftJson, DraftFormVersion, ReadOnly);
 
     /// <summary>The versions are given only when the draft was started on another one.</summary>
     [JSInvokable]

@@ -130,9 +130,17 @@ A PM who is ill or has left still counts as the project's PM, so its developers 
 2. They are now a PM like any other, and keep any other roles they had there. On the project's page they can make someone else PM, and take the absent one off the project.
 3. When that is done, they can leave the project again.
 
-Until they step in, a SystemAdmin has no more rights on a project than anyone else.
+Until they step in, a SystemAdmin has no more rights on a project than anyone else, except that they can read its [assignments](#who-was-asked-and-who-answered).
 
 **Have two people who are SystemAdmin**, so that this does not hang on one person either. Only the seeded admin is one at first. No page of Tracker gives the role yet: it is a row in Dabbler.Security's `AppUserRoles` table, for the person's `UserId` and the `RoleId` of `SystemAdmin`, without an `OrganizationMembershipId`. The person also has to be in the organization whose projects they step in on.
+
+### Who was asked, and who answered
+
+**Assignments** on the project's page (`/projects/{projectId}/assignments`) lists every form that someone was asked to fill in on the project, last sent first: whether it asks for answers or for a test, its item and round, the person, when it was sent, and whether it is not opened, a draft or submitted, and since when. Narrow it to one person, to one state, or to both. "Not opened" means that no answers were saved: Tracker does not record that someone only looked at a form, and a draft that was deleted for its age shows as not opened again.
+
+Choose a form to see it as its person filled it in, with the files they attached. Nothing in it can be changed. Drafts can be read too, before the person has submitted them.
+
+A PM of the project sees this, and a SystemAdmin does for every project of their active organization, without stepping in: from the project's page, or from the **Projects** page for a project that they are not on. Everyone else opens only the forms that they were asked to fill in themselves.
 
 ## Business database migrations
 

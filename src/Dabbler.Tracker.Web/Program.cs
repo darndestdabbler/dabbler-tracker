@@ -183,6 +183,10 @@ app.MapGet("/form-link/complete", FormLinkSession.CompleteAsync);
 app.MapGet(AttachmentDownload.Route, AttachmentDownload.GetAsync)
    .RequireAuthorization();
 
+// The files that the page of someone's answers links to.
+app.MapGet(AttachmentDownload.AssignmentRoute, AttachmentDownload.GetFromAssignmentAsync)
+   .RequireAuthorization();
+
 // The files that a spec pack links to: the signature is the authorization.
 app.MapGet(AttachmentDownload.LinkRoute, AttachmentDownload.GetFromLinkAsync)
    .AllowAnonymous();

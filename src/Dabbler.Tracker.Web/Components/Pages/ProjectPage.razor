@@ -26,6 +26,11 @@
             <MudButton Href="@($"/projects/{ProjectId}/api-tokens")" Variant="Variant.Outlined"
                        data-testid="api-tokens">API tokens</MudButton>
         }
+        @if (IsPm || _isSystemAdmin)
+        {
+            <MudButton Href="@($"/projects/{ProjectId}/assignments")" Variant="Variant.Outlined"
+                       data-testid="assignments">Assignments</MudButton>
+        }
         <MudButton Href="@($"/projects/{ProjectId}/baseline")" Variant="Variant.Outlined"
                    data-testid="baseline">Baseline</MudButton>
         <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Outlined" Color="Color.Primary"
@@ -134,11 +139,14 @@ else if (_error is null)
 
     [Parameter] public int ProjectId { get; set; }
 
+    [CascadingParameter] private Task<AuthenticationState>? SignedIn { get; set; }
+
     private ProjectDto? _project;
     private List<ProjectMemberDto> _members = [];
     private string? _error;
     private bool _busy;
     private int _refusals;
+    private bool _isSystemAdmin;
 
     private string _name = "";
     private string _newEmail = "";
@@ -150,7 +158,11 @@ else if (_error is null)
 
     private string MembersUrl => $"{ProjectUrl}/members";
 
-    protected override Task OnParametersSetAsync() => RunAsync(() => Task.CompletedTask);
+    protected override async Task OnParametersSetAsync()
+    {
+        _isSystemAdmin = SignedIn is not null && (await SignedIn).User.IsInRole(BakedInRoles.SystemAdmin);
+        await RunAsync(() => Task.CompletedTask);
+    }
 
     private Task RenameAsync() => RunAsync(() =>
         Api.SendAsync(HttpMethod.Put, ProjectUrl, new ProjectNameRequest(_name)));

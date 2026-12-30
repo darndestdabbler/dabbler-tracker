@@ -66,6 +66,7 @@ else if (_error is null)
             <tr>
                 <th scope="col">Project</th>
                 <th scope="col">Status</th>
+                <th scope="col">Forms</th>
                 <th scope="col">Take over</th>
             </tr>
         </thead>
@@ -75,6 +76,10 @@ else if (_error is null)
                 <tr @key="project.Id">
                     <td>@project.Name</td>
                     <td>@(project.IsArchived ? "Archived" : "Active")</td>
+                    <td>
+                        <MudLink Href="@($"/projects/{project.Id}/assignments")"
+                                 aria-label="@($"Assignments of {project.Name}")">Assignments</MudLink>
+                    </td>
                     <td>
                         <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_steppingIn"
                                    OnClick="@(() => StepInAsync(project))"

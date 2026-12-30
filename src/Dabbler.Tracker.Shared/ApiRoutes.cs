@@ -7,7 +7,9 @@ public static class ApiRoutes
     /// A project's own actions are at /{projectId}, its members at
     /// /{projectId}/members, its API tokens at /{projectId}/api-tokens, its
     /// forms at /{projectId}/forms, its deployments at
-    /// /{projectId}/deployments, the inferred requirements that a PM or BA
+    /// /{projectId}/deployments, everyone's assignments, for a PM or a
+    /// SystemAdmin, at /{projectId}/assignments, each with its answers at
+    /// /{assignmentId} and their files at /attachments/{id} below it, the inferred requirements that a PM or BA
     /// verifies at /{projectId}/items/baseline, and its work items at
     /// /{projectId}/items/{number}, each with its files at /attachments/{id},
     /// its comments at /comments/{id}, its links at

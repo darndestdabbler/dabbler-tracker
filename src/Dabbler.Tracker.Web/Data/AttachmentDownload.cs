@@ -10,14 +10,25 @@ public static class AttachmentDownload
 {
     public const string Route = "/projects/{projectId:int}/items/{number:int}/attachments/{id:int}";
 
+    public const string AssignmentRoute =
+        "/projects/{projectId:int}/assignments/{assignmentId:int}/attachments/{id:int}";
+
     public const string LinkRoute = "/" + WebRoutes.AttachmentLinks + "/{id:int}";
 
     public static string Url(int projectId, int number, int id) =>
         $"/projects/{projectId}/items/{number}/attachments/{id}";
 
+    public static string AssignmentUrl(int projectId, int assignmentId, int id) =>
+        $"/projects/{projectId}/assignments/{assignmentId}/attachments/{id}";
+
     public static Task<IResult> GetAsync(
         int projectId, int number, int id, TrackerApiClient api, HttpContext http) =>
         HandOverAsync($"{ApiRoutes.Projects}/{projectId}/items/{number}/attachments/{id}", api, http);
+
+    /// <summary>A file of someone's answers, for those who may read them.</summary>
+    public static Task<IResult> GetFromAssignmentAsync(
+        int projectId, int assignmentId, int id, TrackerApiClient api, HttpContext http) =>
+        HandOverAsync($"{ApiRoutes.Projects}/{projectId}/assignments/{assignmentId}/attachments/{id}", api, http);
 
     /// <summary>The Api checks the signature, which is in the query.</summary>
     public static Task<IResult> GetFromLinkAsync(int id, TrackerApiClient api, HttpContext http) =>

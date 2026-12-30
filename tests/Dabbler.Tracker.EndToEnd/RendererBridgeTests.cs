@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Playwright;
 using Xunit;
@@ -110,6 +111,41 @@ public sealed class RendererBridgeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AReadOnlyForm_CannotBeChanged_AndItsTabsAndSlideShowStillOpen()
+    {
+        await _page.EvaluateAsync("form => host.loadForm(form, form, null, true)", FormOfEveryControl);
+        await WaitForCallAsync("FormLoaded");
+
+        await Assertions.Expect(NameField).ToHaveValueAsync("Ada");
+        await AssertEveryControlIsLockedAsync();
+
+        // The access code is "open". The renderer then draws the form again, with the locked section.
+        await Renderer.Locator("#access-code-input").FillAsync("open");
+        await Renderer.GetByRole(AriaRole.Button, new() { Name = "Unlock" }).ClickAsync();
+        await Assertions.Expect(Renderer.GetByLabel("Secret")).ToHaveValueAsync("Told");
+        await AssertEveryControlIsLockedAsync();
+
+        await Renderer.GetByRole(AriaRole.Tab, new() { Name = "Second" }).ClickAsync();
+        await Assertions.Expect(Renderer.GetByLabel("On the second tab")).ToBeVisibleAsync();
+        await Renderer.GetByRole(AriaRole.Button, new() { Name = "View as slide show" }).ClickAsync();
+        await Assertions.Expect(Renderer.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+    }
+
+    private async Task AssertEveryControlIsLockedAsync()
+    {
+        foreach (var name in new[] { "Add Row", "Remove Row", "Accept", "Confirm all reviewed", "No change needed" })
+        {
+            await Assertions.Expect(Renderer.GetByRole(AriaRole.Button, new() { Name = name })).ToBeDisabledAsync();
+        }
+
+        await Assertions.Expect(Renderer.GetByLabel("Submitted By")).ToBeDisabledAsync();
+        await Assertions.Expect(Renderer.GetByText("ready to edit")).ToBeHiddenAsync();
+        await Assertions.Expect(Renderer.Locator("#form-sections :is(input, select, textarea):enabled")).ToHaveCountAsync(0);
+        await Assertions.Expect(Renderer.Locator("#form-sections [contenteditable=true]")).ToHaveCountAsync(0);
+        await Assertions.Expect(Renderer.Locator("#form-sections [contenteditable=false]")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task RequestSaveDraft_HandsOverTheFormAsItStands()
     {
         await LoadFormAsync(Form("1.0"));
@@ -195,6 +231,39 @@ public sealed class RendererBridgeTests : IAsyncLifetime
                 "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
                 "alt": "The list of requests" } } ] }
           ] } ]
+        }
+        """;
+
+    /// <summary>
+    /// Each kind of control that changes a form, a tab, a walkthrough, and a
+    /// section that the access code "open" opens.
+    /// </summary>
+    private static readonly string FormOfEveryControl = $$"""
+        {
+          "formTitle": "Everything",
+          "status": "in-progress",
+          "accessCode": { "hashAlgorithm": "SHA-256", "hash": "{{Convert.ToHexStringLower(SHA256.HashData("open"u8))}}",
+            "lockedSections": [ "secret" ] },
+          "sections": [
+            { "sectionId": "plain", "sectionTitle": "Plain", "sectionType": "standard", "fields": [
+              { "fieldId": "name", "fieldLabel": "Full name", "fieldType": "text", "value": "Ada", "requiresHumanReview": true },
+              { "fieldId": "notes", "fieldLabel": "Notes", "fieldType": "textarea",
+                "followUp": { "note": "Say more", "addressed": false } },
+              { "fieldId": "rich", "fieldLabel": "Rich", "fieldType": "richtext" },
+              { "fieldId": "agree", "fieldLabel": "Agree", "fieldType": "checkbox" },
+              { "fieldId": "pick", "fieldLabel": "Pick", "fieldType": "select", "options": [ { "value": "a", "label": "A" } ] },
+              { "fieldId": "one", "fieldLabel": "One", "fieldType": "radio", "options": [ { "value": "a", "label": "A" } ] },
+              { "fieldId": "flow", "fieldLabel": "The flow", "fieldType": "walkthrough", "steps": [
+                { "stepId": "first", "title": "Open the list" } ] } ] },
+            { "sectionId": "rows", "sectionTitle": "Rows", "sectionType": "repeating",
+              "fields": [ { "fieldId": "email", "fieldLabel": "Email", "fieldType": "email" } ],
+              "rows": [ { "email": "a@example.test" }, { "email": "b@example.test" } ] },
+            { "sectionId": "tabs", "sectionTitle": "Tabs", "sectionType": "tabbed", "tabs": [
+              { "tabId": "t1", "tabTitle": "First", "fields": [ { "fieldId": "f1", "fieldLabel": "On the first tab", "fieldType": "text" } ] },
+              { "tabId": "t2", "tabTitle": "Second", "fields": [ { "fieldId": "f2", "fieldLabel": "On the second tab", "fieldType": "text" } ] } ] },
+            { "sectionId": "secret", "sectionTitle": "Locked", "sectionType": "standard", "fields": [
+              { "fieldId": "secret", "fieldLabel": "Secret", "fieldType": "text", "value": "Told" } ] }
+          ]
         }
         """;
 

@@ -13,8 +13,8 @@ namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// The files of a work item and of its comments, for every member of its
-/// project, and those of a form response, for the person who answers. A
-/// signed link opens one file for whoever holds it.
+/// project, and those of a form response, for the person who answers, and for a
+/// PM of the project or a SystemAdmin to read. A signed link opens one file for whoever holds it.
 /// </summary>
 [ApiController]
 public class AttachmentsController(
@@ -142,6 +142,16 @@ public class AttachmentsController(
         await FindResponseAsync(assignmentId, ct) is { } response
             ? Download(await db.Attachments.SingleOrDefaultAsync(a => a.Id == id && a.FormResponseId == response.Id, ct))
             : NotFound();
+
+    /// <summary>A file of anyone's answers, for those who may read all the project's assignments.</summary>
+    [HttpGet(ApiRoutes.Projects + "/{projectId:int}/assignments/{assignmentId:int}/attachments/{id:int}")]
+    public async Task<ActionResult> DownloadFromAssignment(
+        int projectId, int assignmentId, int id, CancellationToken ct) =>
+        await this.RefuseUnlessPmOrSystemAdminAsync(db, projectId, ct)
+            ?? Download(await db.Attachments.SingleOrDefaultAsync(
+                a => a.Id == id && db.FormResponses.Any(r => r.Id == a.FormResponseId
+                    && r.FormAssignmentId == assignmentId && r.ProjectId == projectId),
+                ct));
 
     /// <summary>
     /// The file of a link that <see cref="AttachmentLinks"/> made. Nobody is

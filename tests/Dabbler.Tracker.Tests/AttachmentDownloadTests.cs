@@ -58,6 +58,20 @@ public sealed class AttachmentDownloadTests
     }
 
     [Fact]
+    public async Task GetFromAssignmentAsync_HandsOverTheFileOfTheAnswers()
+    {
+        _api.AnswerFile("GET api/projects/7/assignments/5/attachments/4", [1, 2, 3], "image/png", "screen.png");
+
+        var file = await AttachmentDownload.GetFromAssignmentAsync(7, 5, 4, new TrackerApiClient(_api), _http);
+
+        Assert.Equal([1, 2, 3], await BodyOfAsync(file));
+    }
+
+    [Fact]
+    public void AssignmentUrl_IsWhereTheRouteIs() =>
+        Assert.Equal("/projects/7/assignments/5/attachments/4", AttachmentDownload.AssignmentUrl(7, 5, 4));
+
+    [Fact]
     public void Url_IsWhereTheRouteIs() =>
         Assert.Equal("/projects/7/items/12/attachments/4", AttachmentDownload.Url(7, 12, 4));
 
