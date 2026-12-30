@@ -43,6 +43,8 @@ public class WorkItemsController(
 
     private static readonly ProjectRole[] PmBaOrDeveloper = [ProjectRole.PM, ProjectRole.BA, ProjectRole.Developer];
 
+    private const string NotAMember = "Only a member of the project can be the assignee.";
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>The project's items that match the query, type by type, each in its order of priority.</summary>
@@ -181,11 +183,7 @@ public class WorkItemsController(
         var mayDefer = roles.Intersect(PmOrBa).Any();
         return new WorkItemActionsDto(
             IsEditor(item, roles),
-            Pipeline.MovesOf(item)
-                .Where(to => roles.Intersect(Pipeline.RolesFor(item.Type, item.Stage, to)).Any())
-                .Select(to => new WorkItemMoveDto(
-                    ToShared(to)!.Value, Pipeline.NeedsReason(item.Type, item.Stage, to)))
-                .ToList(),
+            MovesFor(item, roles),
             CanBlock: mayBlockOrAssign && isOpen && item.BlockedReason is null,
             CanUnblock: mayBlockOrAssign && item.BlockedReason is not null,
             CanDefer: mayDefer && isOpen && item.DeferredReason is null,
@@ -195,14 +193,50 @@ public class WorkItemsController(
             CanAssign: mayBlockOrAssign);
     }
 
-    /// <summary>Creates an item with its first revision, last in the order of priority.</summary>
+    /// <summary>The tasks of a requirement or an issue, the deferred ones too, in order of number.</summary>
+    [HttpGet("{number:int}/tasks")]
+    public async Task<ActionResult<IReadOnlyList<ItemTaskDto>>> Tasks(int projectId, int number, CancellationToken ct)
+    {
+        var roles = await db.FindActingRolesAsync(projectId, User, ct);
+        if (roles is null || await FindAsync(projectId, number, ct) is not { } parent)
+        {
+            return NotFound();
+        }
+
+        var tasks = await db.WorkItems.AsNoTracking().Include(i => i.Revisions)
+            .Where(i => i.ParentItemId == parent.Id)
+            .OrderBy(i => i.Number)
+            .ToListAsync(ct);
+        var assignees = await FindAssigneesAsync(tasks, ct);
+        return tasks
+            .Select(task => new ItemTaskDto(
+                ToDto(task, number, verification: null, AssigneeOf(task, assignees)), MovesFor(task, roles)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Creates an item with its first revision, last in the order of priority,
+    /// and tells its assignee, if it has one.
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult<WorkItemDto>> Create(
         int projectId, CreateWorkItemRequest request, CancellationToken ct)
     {
-        if (await db.FindMembershipAsync(projectId, User, ct) is null)
+        if (await db.FindActingRolesAsync(projectId, User, ct) is not { } roles)
         {
             return NotFound();
+        }
+
+        if ((request.AssigneeUserId is not null || request.DueDate is not null)
+            && RefuseUnless(roles, PmBaOrDeveloper) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var assignee = await FindMemberAsync(projectId, request.AssigneeUserId, ct);
+        if (request.AssigneeUserId is not null && assignee is null)
+        {
+            return Invalid(NotAMember);
         }
 
         WorkItem? parent = null;
@@ -219,6 +253,7 @@ public class WorkItemsController(
         var project = await db.Projects.SingleAsync(p => p.Id == projectId, ct);
         var type = Enum.Parse<WorkItemType>(request.Type!.Value.ToString());
         var place = await db.FindNextPlaceAsync(projectId, type, ct);
+        var now = DateTime.UtcNow;
         var item = WorkItem.Create(
             project,
             type,
@@ -227,12 +262,15 @@ public class WorkItemsController(
             parent,
             ToContent(request.Title, request.Summary, request.SpecificationMarkdown, request.AcceptanceCriteria),
             User.UserId(),
-            DateTime.UtcNow,
+            now,
             out var error);
         if (item is null)
         {
             return Invalid(error!);
         }
+
+        item.SetDueDate(request.DueDate, User.UserId(), now);
+        item.Assign(assignee, User.UserId(), now);
 
         db.Add(item);
         try
@@ -245,6 +283,11 @@ public class WorkItemsController(
             return Problem(
                 "Another item was created at the same moment. Try again.",
                 statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (assignee is not null)
+        {
+            await notifier.AssignedAsync(item, User.UserId());
         }
 
         return CreatedAtAction(nameof(Get), new { projectId, number = item.Number }, await ToDtoAsync(item, ct));
@@ -283,8 +326,7 @@ public class WorkItemsController(
     public async Task<ActionResult<WorkItemDto>> Assign(
         int projectId, int number, AssignWorkItemRequest request, CancellationToken ct)
     {
-        var assignee = await db.ProjectMembers.AsNoTracking().SingleOrDefaultAsync(
-            m => m.ProjectId == projectId && m.UserId == request.AssigneeUserId, ct);
+        var assignee = await FindMemberAsync(projectId, request.AssigneeUserId, ct);
         WorkItem? assigned = null;
         var result = await ChangeAsync(
             projectId,
@@ -299,7 +341,7 @@ public class WorkItemsController(
 
                 if (request.AssigneeUserId is not null && assignee is null)
                 {
-                    return Invalid("Only a member of the project can be the assignee.");
+                    return Invalid(NotAMember);
                 }
 
                 if (assignee is not null && assignee.UserId != item.AssigneeUserId)
@@ -651,6 +693,18 @@ public class WorkItemsController(
     private Task<WorkItem?> FindAsync(int projectId, int number, CancellationToken ct) =>
         db.WorkItems.Include(i => i.Revisions)
             .SingleOrDefaultAsync(i => i.ProjectId == projectId && i.Number == number, ct);
+
+    private Task<ProjectMember?> FindMemberAsync(int projectId, int? userId, CancellationToken ct) =>
+        db.ProjectMembers.AsNoTracking().SingleOrDefaultAsync(
+            m => m.ProjectId == projectId && m.UserId == userId, ct);
+
+    /// <summary>The moves that someone with these roles may make on the item now.</summary>
+    private static List<WorkItemMoveDto> MovesFor(WorkItem item, IReadOnlyList<ProjectRole> roles) =>
+        Pipeline.MovesOf(item)
+            .Where(to => roles.Intersect(Pipeline.RolesFor(item.Type, item.Stage, to)).Any())
+            .Select(to => new WorkItemMoveDto(
+                ToShared(to)!.Value, Pipeline.NeedsReason(item.Type, item.Stage, to)))
+            .ToList();
 
     private bool IsEditor(WorkItem item, IReadOnlyList<ProjectRole> roles) =>
         item.ReporterUserId == User.UserId() || roles.Intersect(PmOrBa).Any();

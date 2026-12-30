@@ -62,7 +62,7 @@
         {
             yield return to == WorkItemStage.Closed
                 ? new("Close", "transition", to, Asks: true)
-                : new($"Move to {to}", "transition", to, Asks: needsReason, needsReason);
+                : new(LabelOf(Item.Type, to), "transition", to, Asks: needsReason, needsReason);
         }
         if (Actions.CanBlock)
         {
@@ -81,6 +81,14 @@
             yield return new("Resume", "resume", Asks: true);
         }
     }
+
+    /// <summary>What the button says that sends an item to this stage. A task is only started and completed.</summary>
+    public static string LabelOf(WorkItemType type, WorkItemStage to) => (type, to) switch
+    {
+        (WorkItemType.Task, WorkItemStage.Develop) => "Start",
+        (WorkItemType.Task, WorkItemStage.Done) => "Complete",
+        _ => $"Move to {to}"
+    };
 
     private bool IsComplete(Move move) =>
         (!move.NeedsReason || !string.IsNullOrWhiteSpace(_reason))

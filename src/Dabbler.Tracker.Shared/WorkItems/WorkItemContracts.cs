@@ -130,6 +130,9 @@ public record WorkItemActionsDto(
 
 public record WorkItemMoveDto(WorkItemStage To, bool NeedsReason);
 
+/// <summary>A task of a requirement or an issue. Moves is as in <see cref="WorkItemActionsDto"/>.</summary>
+public record ItemTaskDto(WorkItemDto Item, IReadOnlyList<WorkItemMoveDto> Moves);
+
 /// <summary>A file that an inferred requirement was read from, by its path in the application's repository, and what is there.</summary>
 public record RequirementEvidenceDto(string SourcePath, string Note);
 
@@ -146,14 +149,20 @@ public record AcceptanceCriterionDto(Guid Id, string Text);
 /// <summary>A criterion to save. Id is that of a criterion the item already has, and null for a new one.</summary>
 public record AcceptanceCriterionInput(Guid? Id, [Required] string Text);
 
-/// <summary>A new item. ParentNumber is for a task, and names the requirement or issue it is part of.</summary>
+/// <summary>
+/// A new item. ParentNumber is for a task, and names the requirement or issue
+/// it is part of. AssigneeUserId and DueDate are as in
+/// <see cref="AssignWorkItemRequest"/>, for those who may assign.
+/// </summary>
 public record CreateWorkItemRequest(
     [Required] WorkItemType? Type,
     int? ParentNumber,
     [Required, StringLength(200)] string Title,
     [Required(AllowEmptyStrings = true)] string Summary,
     [Required(AllowEmptyStrings = true)] string SpecificationMarkdown,
-    [Required] IReadOnlyList<AcceptanceCriterionInput> AcceptanceCriteria);
+    [Required] IReadOnlyList<AcceptanceCriterionInput> AcceptanceCriteria,
+    int? AssigneeUserId = null,
+    DateOnly? DueDate = null);
 
 /// <summary>All that the item's next revision holds. RowVersion is that of the copy the edit was made from.</summary>
 public record EditWorkItemRequest(

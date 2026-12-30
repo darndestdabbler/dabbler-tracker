@@ -44,6 +44,40 @@ public sealed partial class ItemPageTests
         await Assertions.Expect(page.GetByTestId("moves")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task ATask_IsAddedReassignedAndCompleted_OnTheIssuesPage()
+    {
+        await using var app = await RunningApp.OpenAsync();
+        var page = await app.NewPageAsync();
+        await app.SignInAsync(page);
+        await SubmitIssueAsync(page);
+
+        await ButtonOf(page, "Add task").ClickAsync();
+        await page.Locator("#task-title").FillAsync("Write the last rows");
+        await page.Locator("#task-description").FillAsync("The buffer is not flushed.");
+        await page.Locator("#task-due-date").FillAsync("2099-01-08");
+        await ButtonOf(page, "Add task").ClickAsync();
+        var tasks = page.GetByTestId("tasks");
+        await Assertions.Expect(tasks).ToContainTextAsync("TASK-2 Write the last rows");
+        await Assertions.Expect(tasks).ToContainTextAsync("Due 8 Jan 2099");
+        await Assertions.Expect(tasks.GetByTestId("assignee")).ToHaveTextAsync("Not assigned");
+        await Assertions.Expect(page.GetByTestId("tasks-done")).ToContainTextAsync("0 of 1 done");
+
+        await ButtonOf(page, "Reassign TASK-2").ClickAsync();
+        await tasks.Locator(".mud-select").First.ClickAsync();
+        // The person who created the project is its only member.
+        await page.GetByRole(AriaRole.Option).ClickAsync();
+        await ButtonOf(page, "Save").ClickAsync();
+        await Assertions.Expect(tasks.GetByTestId("assignee")).ToContainTextAsync("Assigned to");
+        await Assertions.Expect(tasks).ToContainTextAsync("Due 8 Jan 2099");
+
+        await ButtonOf(page, "Start TASK-2").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("task-stage")).ToHaveTextAsync("Develop");
+        await ButtonOf(page, "Complete TASK-2").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("task-stage")).ToHaveTextAsync("Done");
+        await Assertions.Expect(page.GetByTestId("tasks-done")).ToContainTextAsync("1 of 1 done");
+    }
+
     /// <summary>Creates a project and submits an issue in it, which leads to the issue's page.</summary>
     private static async Task SubmitIssueAsync(IPage page)
     {

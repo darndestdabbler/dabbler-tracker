@@ -55,7 +55,7 @@ public sealed class IntakePageTests : BunitContext, IAsyncLifetime
 
         Assert.Equal(
             """
-            POST api/projects/7/items {"type":"Issue","parentNumber":null,"title":"Export fails","summary":"No file arrives","specificationMarkdown":"## Steps","acceptanceCriteria":[]}
+            POST api/projects/7/items {"type":"Issue","parentNumber":null,"title":"Export fails","summary":"No file arrives","specificationMarkdown":"## Steps","acceptanceCriteria":[],"assigneeUserId":null,"dueDate":null}
             """,
             Assert.Single(Sent));
         Assert.Equal("http://localhost/projects/7/items/3", Address);

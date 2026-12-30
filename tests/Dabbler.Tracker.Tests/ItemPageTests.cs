@@ -37,6 +37,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     private readonly FakeTrackerApi _api = new();
     private readonly List<AttachmentDto> _attachments = [];
     private readonly List<RefinementRoundDto> _rounds = [];
+    private readonly List<ItemTaskDto> _tasks = [];
 
     // What the person may do on the item: nothing, unless a test says otherwise.
     private WorkItemActionsDto _actions = new(false, [], false, false, false, false, false);
@@ -510,13 +511,13 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         await Button(page, "Set assignee and due date").ClickAsync(new());
         var assignee = page.FindComponents<MudSelect<int?>>().Single(select => select.Instance.Label == "Assignee");
         Assert.Equal("Ann", assignee.Find("input").GetAttribute("value"));
-        Assert.Equal("2027-01-08", page.Find("#item-due-date").GetAttribute("value"));
+        Assert.Equal("2027-01-08", page.Find("#due-date-12").GetAttribute("value"));
 
         await page.InvokeAsync(() => assignee.Instance.ValueChanged.InvokeAsync(11));
-        page.Find("#item-due-date").Change("2027-02-01");
+        page.Find("#due-date-12").Change("2027-02-01");
         page.Find("[data-testid=assignment-form]").Submit();
         Assert.Equal("It was changed.", Text(page, "assignment-error"));
-        Assert.Equal("2027-02-01", page.Find("#item-due-date").GetAttribute("value"));
+        Assert.Equal("2027-02-01", page.Find("#due-date-12").GetAttribute("value"));
 
         _api.Answer(assignment, Requirement);
         Answer(Requirement with { Assignee = new(11, "Bob"), DueDate = new(2027, 2, 1) });
@@ -528,7 +529,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         await Button(page, "Set assignee and due date").ClickAsync(new());
         assignee = page.FindComponents<MudSelect<int?>>().Single(select => select.Instance.Label == "Assignee");
         await page.InvokeAsync(() => assignee.Instance.ValueChanged.InvokeAsync(null));
-        page.Find("#item-due-date").Change("");
+        page.Find("#due-date-12").Change("");
         page.Find("[data-testid=assignment-form]").Submit();
 
         Assert.Equal(assignment + " {\"rowVersion\":4,\"assigneeUserId\":null,\"dueDate\":null}", Changes[^1]);
@@ -852,6 +853,170 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void TheTasks_AreListed_WithStageAssigneeAndDueDate_AndHowManyAreDone()
+    {
+        var (late, stuck) = (TaskOf(13, WorkItemStage.Develop), TaskOf(14, WorkItemStage.Backlog));
+        _tasks.AddRange(
+        [
+            late with { Item = late.Item with { Assignee = new(11, "Bob"), DueDate = new(2026, 1, 8), IsOverdue = true } },
+            stuck with { Item = stuck.Item with { BlockedReason = "No data", DeferredReason = "Next year" } },
+            TaskOf(15, WorkItemStage.Done)
+        ]);
+
+        var page = RenderPage(Requirement);
+
+        Assert.Equal("1 of 3 done", Text(page, "tasks-done"));
+        Assert.Equal(
+            [
+                "/projects/7/items/13|TASK-13 Part 13|Develop|Assigned to Bob|Due 8 Jan 2026|Overdue",
+                "/projects/7/items/14|TASK-14 Part 14|Backlog, blocked, deferred|Not assigned||",
+                "/projects/7/items/15|TASK-15 Part 15|Done|Not assigned||"
+            ],
+            page.FindAll("[data-testid=tasks] > li").Select(task => string.Join('|',
+                new[] { task.QuerySelector("a")!.GetAttribute("href"), task.QuerySelector("a")!.TextContent }
+                    .Concat(new[] { "task-stage", "assignee", "due", "overdue" }
+                        .Select(part => task.QuerySelector($"[data-testid={part}]")?.TextContent.Trim())))));
+    }
+
+    [Fact]
+    public void OnlyARequirementOrAnIssue_HasTasks()
+    {
+        var page = RenderPage(Requirement);
+        Assert.Empty(page.FindAll("[data-testid=tasks], [data-testid=tasks-done]"));
+        Assert.NotNull(Button(page, "Add task"));
+
+        page = RenderPage(Requirement with { Type = WorkItemType.Task, ParentNumber = 3 });
+
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Add task");
+    }
+
+    [Fact]
+    public async Task ATask_IsAdded_WithAnAssigneeAndADueDate_AndARefusalKeepsWhatWasWritten()
+    {
+        const string items = "POST api/projects/7/items";
+        _actions = _actions with { CanAssign = true, CanDelete = true };
+        var page = RenderPage(Requirement);
+        _api.Refuse(items, HttpStatusCode.Conflict, new { detail = "Try again." });
+        await Button(page, "Add task").ClickAsync(new());
+        Assert.True(Button(page, "Add task").HasAttribute("disabled"));
+
+        page.Find("#task-title").Input("Write the header");
+        page.Find("#task-description").Change("In **one** row");
+        var assignee = page.FindComponents<MudSelect<int?>>().Single(select => select.Instance.Label == "Assignee");
+        await page.InvokeAsync(() => assignee.Instance.ValueChanged.InvokeAsync(11));
+        page.Find("#task-due-date").Change("2027-02-01");
+        page.Find("[data-testid=add-task]").Submit();
+        Assert.Equal("Try again.", Text(page, "tasks-error"));
+        Assert.Equal("Write the header", page.Find("#task-title").GetAttribute("value"));
+
+        _api.Answer(items, Requirement);
+        _tasks.Add(TaskOf(13, WorkItemStage.Backlog));
+        _actions = _actions with { CanDelete = false };
+        Answer(Requirement);
+        page.Find("[data-testid=add-task]").Submit();
+
+        Assert.Equal(
+            items + " {\"type\":\"Task\",\"parentNumber\":12,\"title\":\"Write the header\",\"summary\":\"\","
+                + "\"specificationMarkdown\":\"In **one** row\",\"acceptanceCriteria\":[],\"assigneeUserId\":11,"
+                + "\"dueDate\":\"2027-02-01\"}",
+            Changes[^1]);
+        Assert.Equal("0 of 1 done", Text(page, "tasks-done"));
+        Assert.Empty(page.FindAll("[data-testid=add-task]"));
+        // An item with a task is kept.
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Delete");
+    }
+
+    [Fact]
+    public async Task SomeoneWhoMayNotAssign_AddsATaskWithoutAnAssigneeOrADueDate()
+    {
+        var page = RenderPage(Requirement);
+        _api.Answer("POST api/projects/7/items", Requirement);
+
+        await Button(page, "Add task").ClickAsync(new());
+        Assert.Empty(page.FindAll("#task-due-date"));
+        page.Find("#task-title").Input("Write the header");
+        page.Find("[data-testid=add-task]").Submit();
+
+        Assert.EndsWith("\"assigneeUserId\":null,\"dueDate\":null}", Assert.Single(Changes));
+    }
+
+    [Fact]
+    public async Task ATaskInTheList_IsStartedAndCompleted_AndTheCountFollows()
+    {
+        const string transition = "POST api/projects/7/items/13/transition";
+        _tasks.Add(TaskOf(13, WorkItemStage.Backlog, WorkItemStage.Develop));
+        var page = RenderPage(Requirement);
+        _api.Refuse(transition, HttpStatusCode.Conflict, new { detail = "It was changed." });
+
+        await Button(page, "Start").ClickAsync(new());
+        Assert.Equal("It was changed.", Text(page, "tasks-error"));
+
+        _api.Answer(transition, Requirement);
+        _tasks[0] = TaskOf(13, WorkItemStage.Develop, WorkItemStage.Done);
+        Answer(Requirement);
+        await Button(page, "Start").ClickAsync(new());
+
+        Assert.Equal(transition + " {\"rowVersion\":4,\"to\":\"Develop\",\"resolution\":null,\"reason\":null}", Changes[^1]);
+        Assert.Equal(("Develop", "0 of 1 done"), (Text(page, "task-stage"), Text(page, "tasks-done")));
+        Assert.Equal("Complete TASK-13", Button(page, "Complete").GetAttribute("aria-label"));
+
+        _tasks[0] = TaskOf(13, WorkItemStage.Done);
+        Answer(Requirement);
+        await Button(page, "Complete").ClickAsync(new());
+
+        Assert.Contains("\"to\":\"Done\"", Changes[^1]);
+        Assert.Equal(("Done", "1 of 1 done"), (Text(page, "task-stage"), Text(page, "tasks-done")));
+        Assert.Empty(page.FindAll("[data-testid=tasks] button"));
+    }
+
+    [Fact]
+    public async Task ATaskInTheList_IsReassigned()
+    {
+        const string assignment = "PUT api/projects/7/items/13/assignment";
+        _actions = _actions with { CanAssign = true };
+        var task = TaskOf(13, WorkItemStage.Develop);
+        _tasks.Add(task with { Item = task.Item with { Assignee = new(10, "Ann"), DueDate = new(2027, 1, 8) } });
+        var page = RenderPage(Requirement);
+        _api.Answer(assignment, Requirement);
+
+        await Button(page, "Reassign").ClickAsync(new());
+        var assignee = page.FindComponents<MudSelect<int?>>().Single(select => select.Instance.Label == "Assignee");
+        await page.InvokeAsync(() => assignee.Instance.ValueChanged.InvokeAsync(11));
+        _tasks[0] = task with { Item = task.Item with { Assignee = new(11, "Bob") } };
+        Answer(Requirement);
+        page.Find("[data-testid=tasks] [data-testid=assignment-form]").Submit();
+
+        Assert.Equal(assignment + " {\"rowVersion\":4,\"assigneeUserId\":11,\"dueDate\":\"2027-01-08\"}", Assert.Single(Changes));
+        Assert.Equal("Assigned to Bob", page.Find("[data-testid=tasks] [data-testid=assignee]").TextContent);
+    }
+
+    [Fact]
+    public void SomeoneWhoMayDoNothingOnTheTasks_IsOfferedNothing()
+    {
+        _tasks.Add(TaskOf(13, WorkItemStage.Backlog));
+
+        Assert.Empty(RenderPage(Requirement).FindAll("[data-testid=tasks] button"));
+    }
+
+    [Theory]
+    [InlineData(WorkItemStage.Develop, "Start")]
+    [InlineData(WorkItemStage.Done, "Complete")]
+    public async Task ATasksOwnPage_OffersItsMoveByName_AndReassign(WorkItemStage to, string button)
+    {
+        var task = TaskOf(13, WorkItemStage.Backlog).Item;
+        Assert.DoesNotContain(RenderPage(task).FindAll("button"), b => b.TextContent.Trim() == "Reassign");
+        _actions = _actions with { CanAssign = true, Moves = [new(to, false)] };
+        var page = RenderPage(task);
+        _api.Answer("POST api/projects/7/items/13/transition", task);
+        Assert.Equal([button], MoveButtons(page));
+        Assert.NotNull(Button(page, "Reassign"));
+
+        await Button(page, button).ClickAsync(new());
+
+        Assert.Contains($"\"to\":\"{to}\"", Assert.Single(Changes));
+    }
+
+    [Fact]
     public void ABlockedAndDeferredTask_SaysWhy_AndLinksToItsParent()
     {
         var page = RenderPage(Requirement with
@@ -942,9 +1107,24 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
         _api.Answer($"GET api/projects/7/items/{item.Number}/timeline", timeline);
         _api.Answer($"GET api/projects/7/items/{item.Number}/links", new List<ItemLinkDto>());
         _api.Answer($"GET api/projects/7/items/{item.Number}/attachments", _attachments);
+        _api.Answer($"GET api/projects/7/items/{item.Number}/tasks", _tasks);
         _api.Answer(
             $"GET api/projects/7/items/{item.Number}/rounds", new RefinementRoundsDto(_rounds, _rounds.Count >= 2));
     }
+
+    /// <summary>A task of the requirement, with the moves the person may make on it.</summary>
+    private static ItemTaskDto TaskOf(int number, WorkItemStage stage, params WorkItemStage[] moves) => new(
+        Requirement with
+        {
+            Number = number,
+            Key = $"TASK-{number}",
+            Type = WorkItemType.Task,
+            Title = $"Part {number}",
+            Stage = stage,
+            PriorityRank = null,
+            ParentNumber = 12
+        },
+        moves.Select(to => new WorkItemMoveDto(to, false)).ToList());
 
     private static RefinementRoundDto OpenRound(int number) =>
         new(number, 2, null, "Ann", Morning, [new("Bob", null, null)], null, null, null);

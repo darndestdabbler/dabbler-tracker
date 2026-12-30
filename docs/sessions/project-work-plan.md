@@ -69,7 +69,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 55 | Release 0.5.0 (release: 0.5.0) | yes | 2026-12-30 |
 | 56 | Edit, move and close an item from its page | no | 2026-12-30 |
 | 57 | An assignee and a due date | no | 2026-12-30 |
-| 58 | Tasks on Web | — | not declared |
+| 58 | Tasks on Web | no | 2026-12-30 |
 | 59 | Search, sort and pages | — | not declared |
 | 60 | Drag a card to another stage | — | not declared |
 | 61 | My work, and my forms | — | not declared |
@@ -450,3 +450,9 @@ Let a person edit, move, close and delete a work item from its page. The Api gai
 **Releasable: no.**
 
 Give every work item an optional assignee and an optional due date. WorkItem gains both, with a migration; the assignee is a member of the item's project, and someone who is removed from the project is taken off its items. One Api action sets both, for a PM, a BA or a developer of the project; each change is an event in the item's timeline, and the new assignee is told by mail. The item's page shows both and is where they are set, and the board's cards and the list show them too. A due date that has passed on an item that is not Done or Closed is marked with the word Overdue. WorkItemQuery and the board's filters gain: assigned to me, assigned to one person, without an assignee, and overdue. Tests cover the domain, the controller, the mail, the timeline, each filter and the pages.
+
+### Session 58 — Tasks on Web
+
+**Releasable: no.**
+
+Show and work the tasks of a requirement or an issue on Web. The Api gets one read of an item's tasks, each with the moves the caller may make, and a new item can be given its assignee and due date as it is created, by those who may assign. The item's page lists the tasks with stage, assignee and due date, says how many are done, and adds one with a title, a description, an assignee and a due date. A task offers Start, Complete and Reassign, in that list and on its own page, to those who may. Controller tests, bUnit tests in ItemPageTests.cs, and one browser test that adds a task, reassigns it and completes it.

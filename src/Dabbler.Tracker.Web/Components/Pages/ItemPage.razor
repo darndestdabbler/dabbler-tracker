@@ -110,6 +110,11 @@ else
 
     @* The key gives another item its own links and forms, without what was written for this one. *@
     <div @key="Number">
+        @if (_item.Type != WorkItemType.Task)
+        {
+            <ItemTasks ProjectId="ProjectId" Number="Number" CanAssign="_actions.CanAssign" OnAdded="LoadAsync" />
+        }
+
         @* Another stage asks for other things of it, so it starts again. *@
         <RefinementRounds @key="_item.Stage" ProjectId="ProjectId" Number="Number" InClarify="@(_item.Stage == WorkItemStage.Clarify)" />
 

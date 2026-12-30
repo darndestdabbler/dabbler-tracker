@@ -1,0 +1,35 @@
+@* The two fields of a form that say who is to see to an item and by when. *@
+@using System.Globalization
+
+<MudSelect T="int?" Value="AssigneeUserId" ValueChanged="AssigneeUserIdChanged" Label="Assignee" Clearable="true"
+           Disabled="Disabled" Class="mb-2" ToStringFunc="@(id => Members.FirstOrDefault(member => member.UserId == id)?.Name)">
+    @foreach (var member in Members)
+    {
+        <MudSelectItem T="int?" Value="member.UserId">@member.Name</MudSelectItem>
+    }
+</MudSelect>
+<MudTextField T="string" Value="@DueDate?.ToString(DateFormat, CultureInfo.InvariantCulture)" ValueChanged="SetDueDateAsync"
+              Label="Due date" InputType="InputType.Date" ShrinkLabel="true" Disabled="Disabled" InputId="@DueDateId" />
+
+@code {
+    // How a browser's date field writes a date, whatever the person sees.
+    private const string DateFormat = "yyyy-MM-dd";
+
+    [Parameter, EditorRequired] public IReadOnlyList<ProjectMemberDto> Members { get; set; } = [];
+
+    [Parameter] public int? AssigneeUserId { get; set; }
+
+    [Parameter] public EventCallback<int?> AssigneeUserIdChanged { get; set; }
+
+    [Parameter] public DateOnly? DueDate { get; set; }
+
+    [Parameter] public EventCallback<DateOnly?> DueDateChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The id of the date field, its own among the forms of a page.</summary>
+    [Parameter, EditorRequired] public string DueDateId { get; set; } = "";
+
+    private Task SetDueDateAsync(string? date) => DueDateChanged.InvokeAsync(
+        string.IsNullOrEmpty(date) ? null : DateOnly.ParseExact(date, DateFormat, CultureInfo.InvariantCulture));
+}

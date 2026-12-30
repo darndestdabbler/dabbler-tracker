@@ -93,6 +93,92 @@ public sealed class WorkItemsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Create_WithAnAssigneeAndADueDate_SetsBoth_AndTellsTheAssignee()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        await CreateAsync(client);
+        var due = new DateOnly(2027, 1, 8);
+
+        var task = await ReadAsync(await client.PostAsJsonAsync(ItemsUrl, Request() with
+        {
+            Type = WorkItemType.Task,
+            ParentNumber = 1,
+            AssigneeUserId = TrackerApiFactory.Developer,
+            DueDate = due
+        }));
+
+        Assert.Equal((new ItemAssigneeDto(TrackerApiFactory.Developer, "developer"), due), (task.Assignee, task.DueDate));
+        Assert.Equal("TASK-2 is assigned to you", Assert.Single(_api.Notifications.Sent).Subject);
+        var timeline = await client.GetFromJsonAsync<List<TimelineEntryDto>>($"{ItemsUrl}/2/timeline");
+        Assert.Equal(
+            [TimelineEntryKind.Created, TimelineEntryKind.DueDateChanged, TimelineEntryKind.Assigned],
+            timeline!.Select(e => e.Kind));
+    }
+
+    [Fact]
+    public async Task Create_WithAnAssigneeWhoIsNotAMember_Is400_AndCreatesNothing()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        var response = await client.PostAsJsonAsync(
+            ItemsUrl, Request() with { AssigneeUserId = TrackerApiFactory.NotOnTheProject });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(StoredItems());
+        Assert.Empty(_api.Notifications.Sent);
+    }
+
+    [Fact]
+    public async Task Create_ByAnEndUser_TakesNoAssigneeAndNoDueDate()
+    {
+        _api.StaffProjectA((TrackerApiFactory.Pm, ProjectRole.PM), (TrackerApiFactory.NotOnTheProject, ProjectRole.EndUser));
+        using var client = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        CreateWorkItemRequest[] requests =
+        [
+            Request() with { AssigneeUserId = TrackerApiFactory.Pm },
+            Request() with { DueDate = new DateOnly(2027, 1, 8) }
+        ];
+
+        foreach (var request in requests)
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(ItemsUrl, request)).StatusCode);
+        }
+
+        Assert.Empty(StoredItems());
+    }
+
+    [Fact]
+    public async Task Tasks_ReturnsTheItemsOwnTasks_DeferredOnesToo_WithTheMovesTheCallerMayMake()
+    {
+        _api.StaffProjectA(
+            (TrackerApiFactory.Pm, ProjectRole.PM),
+            (TrackerApiFactory.Developer, ProjectRole.Developer),
+            (TrackerApiFactory.NotOnTheProject, ProjectRole.EndUser));
+        using var pm = _api.CreateClientFor(TrackerApiFactory.Pm);
+        using var developer = _api.CreateClientFor(TrackerApiFactory.Developer);
+        using var endUser = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        await CreateAsync(pm);
+        await CreateAsync(pm, WorkItemType.Issue);
+        var open = await CreateAsync(pm, WorkItemType.Task, parentNumber: 1);
+        await CreateAsync(pm, WorkItemType.Task, parentNumber: 2);
+        var deferred = await CreateAsync(pm, WorkItemType.Task, parentNumber: 1);
+        await ReadAsync(await pm.PostAsJsonAsync(
+            $"{ItemsUrl}/{deferred.Number}/defer", new FlagWorkItemRequest(deferred.RowVersion, "Later")));
+        await ReadAsync(await AssignAsync(pm, open, TrackerApiFactory.Developer, new DateOnly(2027, 1, 8)));
+
+        var tasks = (await developer.GetFromJsonAsync<List<ItemTaskDto>>($"{ItemsUrl}/1/tasks"))!;
+
+        Assert.Equal([(3, 1), (5, 1)], tasks.Select(task => (task.Item.Number, task.Item.ParentNumber!.Value)));
+        Assert.Equal(("developer", new DateOnly(2027, 1, 8)), (tasks[0].Item.Assignee!.Name, tasks[0].Item.DueDate));
+        Assert.Equal(new WorkItemMoveDto(WorkItemStage.Develop, false), Assert.Single(tasks[0].Moves));
+        Assert.Equal("Later", tasks[1].Item.DeferredReason);
+        Assert.Empty(tasks[1].Moves);
+        Assert.All(
+            (await endUser.GetFromJsonAsync<List<ItemTaskDto>>($"{ItemsUrl}/1/tasks"))!, task => Assert.Empty(task.Moves));
+        Assert.Empty((await pm.GetFromJsonAsync<List<ItemTaskDto>>($"{ItemsUrl}/3/tasks"))!);
+    }
+
+    [Fact]
     public async Task Edit_SavesTheNextRevision_AndKeepsTheIdsOfTheCriteriaThatStay()
     {
         using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
@@ -239,6 +325,7 @@ public sealed class WorkItemsControllerTests : IDisposable
         [
             await client.GetAsync(ItemsUrl),
             await client.GetAsync($"{ItemsUrl}/{item.Number}"),
+            await client.GetAsync($"{ItemsUrl}/{item.Number}/tasks"),
             await client.GetAsync($"{ItemsUrl}/baseline"),
             await client.PostAsJsonAsync(ItemsUrl, Request()),
             await EditAsync(client, item),

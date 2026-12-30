@@ -162,8 +162,10 @@ The page of an item offers what the person who looks at it may do, and nothing e
 |-------------|-----|--------------|
 | **Edit** | a PM, a BA or the person who reported the item | saves the title, the summary, the specification and the acceptance criteria as the item's next revision, which needs an approval of its own |
 | **Add tags**, **Edit tags** | the same | sets all of the item's tags; they are not part of a revision |
-| **Set assignee and due date** | a PM, a BA or a developer | says [who is to see to the item, and by when](#an-assignee-and-a-due-date) |
-| **Move to** a stage | a PM or a BA, and a developer too, except out of Backlog; a developer also starts a task | moves the item. Going back, and skipping Clarify, ask for a reason |
+| **Set assignee and due date**, or **Reassign** on a task | a PM, a BA or a developer | says [who is to see to the item, and by when](#an-assignee-and-a-due-date) |
+| **Move to** a stage | a PM or a BA, and a developer too, except out of Backlog | moves the requirement or the issue. Going back, and skipping Clarify, ask for a reason |
+| **Start**, **Complete** | a PM, a BA or a developer | moves a task from Backlog to Develop, and from there to Done |
+| **Add task** | every member of the project | adds [a task](#tasks) to the requirement or the issue |
 | **Close** | a PM or a BA | closes a requirement or an issue for good, with a resolution; a task has no such move |
 | **Block**, **Unblock** | a PM, a BA or a developer | says what the item is stuck on, in the stage it is in |
 | **Defer**, **Resume** | a PM or a BA | parks the item: it keeps its stage, and cannot be moved until it is resumed |
@@ -174,6 +176,12 @@ A stage is offered even when its gate still wants something. The move is then re
 **Only a draft can be deleted:** a requirement or an issue that is in Backlog and was never approved, or a task in Backlog. Its comments, files and links go with it. A draft is kept all the same while it has tasks, when a deployment carries it, and when a published form shows one of its files. Any other requirement or issue is closed instead, so that its history stays. When the project's newest item is deleted, the next new item gets its number.
 
 `GET api/projects/{projectId}/items/{number}/actions` says what the caller may do on the item, and `DELETE api/projects/{projectId}/items/{number}?rowVersion=3` deletes a draft.
+
+### Tasks
+
+The page of a requirement or an issue lists its tasks, each with its stage, its assignee and its due date, and says how many are done. **Add task** takes a title, a description and, from a PM, a BA or a developer, an assignee and a due date. A task is started, completed and reassigned in that list or on its own page. Its parent moves on its own: nothing waits for the tasks to be done.
+
+`GET api/projects/{projectId}/items/{number}/tasks` gives the tasks, each with the moves that the caller may make on it.
 
 ### An assignee and a due date
 
