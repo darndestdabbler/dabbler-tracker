@@ -32,7 +32,8 @@ public record RequestOwnFormLinkRequest([Required] string Token, [Required] stri
 /// is that form as they last saved it, or as it was last corrected since.
 /// AnswersJson and Response are null until they save or submit. Attachments are
 /// the files they added to the answers. LastCorrection is null while nobody
-/// corrected them.
+/// corrected them, and Cancellation unless the form was cancelled, after which
+/// it takes no answers.
 /// </summary>
 public record AssignedFormDto(
     int AssignmentId,
@@ -42,13 +43,17 @@ public record AssignedFormDto(
     string? AnswersJson,
     FormResponseDto? Response,
     IReadOnlyList<AttachmentDto> Attachments,
-    FormCorrectionDto? LastCorrection = null);
+    FormCorrectionDto? LastCorrection = null,
+    FormCancellationDto? Cancellation = null);
 
 /// <summary>When the answers were last saved, and, once they are final, submitted.</summary>
 public record FormResponseDto(DateTime SavedAtUtc, DateTime? SubmittedAtUtc);
 
 /// <summary>Who last corrected a submitted form, when and why. Number is 1 for its first correction.</summary>
 public record FormCorrectionDto(int Number, string CorrectedByName, DateTime CorrectedAtUtc, string Reason);
+
+/// <summary>Who cancelled a form that was not submitted, when and why.</summary>
+public record FormCancellationDto(string CancelledByName, DateTime CancelledAtUtc, string Reason);
 
 /// <summary>
 /// Data is the filled-in form. LastSavedAtUtc is the SavedAtUtc of the answers

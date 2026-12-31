@@ -33,7 +33,11 @@ else
     </MudText>
     <MudAlert Severity="@(assignment.State == AssignmentState.Submitted ? Severity.Success : Severity.Info)" Class="mb-2"
               data-testid="state">
-        @assignment.Progress(). @(assignment.State == AssignmentState.NotOpened ? "The form below is blank." : "")
+        @assignment.Progress(). @(assignment.Response is null ? "The form below is blank." : "")
+        @if (assignment.Cancellation is { } cancelled)
+        {
+            <div class="item-title">Reason: @cancelled.Reason</div>
+        }
     </MudAlert>
 
     @if (_form.LastCorrection is { } last)

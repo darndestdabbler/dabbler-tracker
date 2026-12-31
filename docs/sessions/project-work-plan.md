@@ -72,7 +72,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 58 | Tasks on Web | no | 2026-12-30 |
 | 59 | Search, sort and pages | no | 2026-12-30 |
 | 60 | Drag a card to another stage | no | 2026-12-30 |
-| 61 | My work, and my forms | — | not declared |
+| 61 | My work, and my forms | no | 2026-12-30 |
 | 62 | Projects: search, and back from the archive | — | not declared |
 | 63 | Users and their roles | — | not declared |
 | 64 | Release 0.6.0 (release: 0.6.0) | — | not declared |
@@ -468,3 +468,9 @@ Widen the search of a project's work items and let the list be sorted and paged.
 **Releasable: no.**
 
 Let a card on the board be dragged to another column, which makes the same move as the buttons on the item's page. The Api's list of items gains, for each item, its RowVersion and the moves that the person who asks may make, worked out by the method that the item's page already relies on. The board uses MudBlazor's own drop container, so that a column the item cannot go to does not take it; a move that needs a reason or a resolution asks for it in a dialog before it is made, with the same form as the item's page; and a move that the Api refuses leaves the card in its column and says why in the Api's words. Each card also has a Move to menu, which works from the keyboard. Api tests, bUnit tests, and one browser test that drags a card and reads the new stage.
+
+### Session 61 — My work, and my forms
+
+**Releasable: no.**
+
+Give a person what is their own through all their projects, and let a PM cancel a form that was not submitted. The Api gets one action, GET api/my-work, with the items assigned to the caller, the items they reported, the questions to them that they have not answered yet, and their form assignments with whether each is not opened, a draft or submitted, in the projects that they are on. Home shows these as My work, where each item names its project, stage and due date, and My forms, where a form that is not submitted opens to be filled in. On the queue of assignments a PM cancels one that was not submitted, with a reason that is required and a migration to keep it. The person is mailed, their link then opens a page that says it was cancelled, by whom and why, and it takes no more answers. A submitted one is never cancelled, also when both happen at the same moment. A cancelled assignment is not waited for any more: not by the gate out of Clarify, nor by the sign-off of a testing round, and a testing round of which every assignment was cancelled counts as if nobody was asked.

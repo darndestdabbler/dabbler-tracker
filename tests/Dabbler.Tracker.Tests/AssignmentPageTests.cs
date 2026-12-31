@@ -79,6 +79,25 @@ public sealed class AssignmentPageTests : BunitContext, IAsyncLifetime
         Assert.Empty(page.FindComponents<RendererHost>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACancelledForm_SaysByWhomWhenAndWhy_AndShowsNoForm(bool hasDraft)
+    {
+        _api.Answer(Get, Assigned(hasDraft ? Answers : null, hasDraft ? new FormResponseDto(Saved, null) : null) with
+        {
+            Cancellation = new("Ann", Saved.AddDays(1), "Not needed")
+        });
+
+        var page = RenderPage();
+
+        var cancelled = page.Find("[data-testid=cancelled]").TextContent;
+        Assert.Contains("Ann cancelled this form on 24 December 2026 at 14:05 UTC", cancelled);
+        Assert.Contains("Reason: Not needed", cancelled);
+        Assert.Empty(page.FindComponents<RendererHost>());
+        Assert.Empty(page.FindComponents<FilePicker>());
+    }
+
     [Fact]
     public void ACorrectedForm_SaysByWhomAndWhen_AndWhy()
     {

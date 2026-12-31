@@ -157,7 +157,7 @@ public sealed class FormLinkService(
             .Select(user => (int?)user.Id)
             .SingleOrDefaultAsync(ct);
         var own = await db.FormAssignments.IgnoreQueryFilters().AsNoTracking()
-            .Where(a => a.UserId == userId
+            .Where(a => a.UserId == userId && a.CancelledAtUtc == null
                 && db.FormAssignments.IgnoreQueryFilters().Any(
                     linked => linked.Id == link.FormAssignmentId && linked.FormVersionId == a.FormVersionId))
             .OrderByDescending(a => a.Id)

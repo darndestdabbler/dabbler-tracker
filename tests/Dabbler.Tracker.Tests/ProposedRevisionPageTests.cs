@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Dabbler.Tracker.Tests;
 
-/// <summary>Round 2 of REQ-12, which is at revision 3. Bob answered, and Cid did not.</summary>
+/// <summary>Round 2 of REQ-12, which is at revision 3. Bob answered, Cid did not, and Eve's form was cancelled.</summary>
 public sealed class ProposedRevisionPageTests : BunitContext, IAsyncLifetime
 {
     private const string Item = "api/projects/7/items/12";
@@ -244,7 +244,7 @@ public sealed class ProposedRevisionPageTests : BunitContext, IAsyncLifetime
         $"GET {Item}/rounds",
         new RefinementRoundsDto(
             [
-                new(2, 1, null, "Ann", Morning, [new("Bob", Morning, answeredAt), new("Cid", Morning, null)], outcome,
+                new(2, 1, null, "Ann", Morning, [new("Bob", Morning, answeredAt), new("Cid", Morning, null), new("Eve", Morning, null, Morning)], outcome,
                     outcome is null ? null : "Ann", outcome is null ? null : Morning)
             ],
             true));

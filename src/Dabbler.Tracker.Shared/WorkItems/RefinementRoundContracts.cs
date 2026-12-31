@@ -27,8 +27,12 @@ public record RefinementRoundDto(
     string? DecidedByName,
     DateTime? DecidedAtUtc);
 
-/// <summary>A person to ask: when the form was sent to them, and when they submitted it, each null until then.</summary>
-public record RoundRecipientDto(string Name, DateTime? SentAtUtc, DateTime? AnsweredAtUtc);
+/// <summary>
+/// A person to ask: when the form was sent to them, and when they submitted it
+/// or it was cancelled instead, each null until then.
+/// </summary>
+public record RoundRecipientDto(
+    string Name, DateTime? SentAtUtc, DateTime? AnsweredAtUtc, DateTime? CancelledAtUtc = null);
 
 /// <summary>Opens a round to ask these members of the project. Reason is needed when NextNeedsReason says so.</summary>
 public record RequestClarificationRequest(

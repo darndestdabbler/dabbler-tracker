@@ -221,6 +221,14 @@ public sealed class PipelineTests
         Assert.Equal(notAccepted, Refusal(Tested(isAccepted: false)));
         Assert.Null(Refusal(Tested(), Tested(), Tested(deploymentId: 1, isAccepted: null)));
 
+        // A round whose every form was cancelled asked nobody.
+        var cancelled = Tested(isAccepted: null);
+        Assert.False(cancelled.AsksNobody);
+        Assert.Null(cancelled.Assignments.Single().Cancel(null, "Not needed", 10, Now));
+        Assert.True(cancelled.AsksNobody);
+        Assert.Equal(notTested, Refusal(cancelled));
+        Assert.Null(Refusal(cancelled, Tested()));
+
         string? Refusal(params RefinementRound[] rounds) => Pipeline.ReasonToRefuse(
             item, Deploy, null, null, new GateEvidence
             {

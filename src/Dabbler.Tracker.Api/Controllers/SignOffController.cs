@@ -24,7 +24,7 @@ public class SignOffController(
     private const int MaxTitleLength = 200;
 
     /// <summary>
-    /// Signs the round off, once everyone it asked has answered. A change
+    /// Signs the round off, once everyone it asked has answered, but for those whose form was cancelled. A change
     /// request sends the item to Clarify, with a round that asks who made it;
     /// a failed criterion sends it to Develop, or becomes an issue of its own.
     /// Without either, or with every failure in an issue, the build is accepted.
@@ -62,8 +62,14 @@ public class SignOffController(
             return Conflict(error!);
         }
 
+        if (round.AsksNobody)
+        {
+            return Conflict("Every form of this round was cancelled. Ask someone to test the build again.");
+        }
+
         var answers = await db.ReadAnswersAsync(round, ct);
-        if (answers.Select(a => a.Reference.AssignmentId).Distinct().Count() < round.Assignments.Count)
+        if (answers.Select(a => a.Reference.AssignmentId).Distinct().Count()
+            < round.Assignments.Count(a => a.CancelledAtUtc is null))
         {
             return Conflict("Not everyone who was asked has answered this round yet.");
         }

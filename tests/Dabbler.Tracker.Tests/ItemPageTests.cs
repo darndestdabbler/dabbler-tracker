@@ -205,7 +205,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
     {
         _rounds.Add(new(
             1, 1, null, "Ann", Morning,
-            [new("Bob", Morning, Morning.AddHours(1)), new("Cid", Morning, null)],
+            [new("Bob", Morning, Morning.AddHours(1)), new("Cid", Morning, null), new("Eve", Morning, null, Morning.AddHours(1))],
             RefinementOutcome.AcceptedWithEdits, "Dee", Morning.AddHours(2)));
         _rounds.Add(OpenRound(2) with { Reason = "New scope" });
 
@@ -224,6 +224,7 @@ public sealed class ItemPageTests : BunitContext, IAsyncLifetime
             [
                 "Bob: answered 24 Dec 2026, 10:05 UTC",
                 "Cid: sent 24 Dec 2026, 09:05 UTC, not answered yet",
+                "Eve: cancelled 24 Dec 2026, 10:05 UTC",
                 "Bob: not sent yet"
             ],
             page.FindAll("[data-testid=recipients] li").Select(recipient => recipient.TextContent));

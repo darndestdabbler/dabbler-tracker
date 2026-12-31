@@ -181,6 +181,24 @@ public sealed class FormLinkServiceTests : IDisposable
         Assert.Equal(pmsAssignment.Id, link!.AssignmentId);
     }
 
+    [Fact]
+    public async Task ACancelledForm_IsStillOpenedByItsLink_ButNoLinkIsSentForIt()
+    {
+        var token = await SendAsync(_assignment);
+        _api.Business(db =>
+        {
+            db.FormAssignments.IgnoreQueryFilters().Single(a => a.Id == _assignment.Id)
+                .Cancel(null, "Not needed", TrackerApiFactory.Pm, DateTime.UtcNow);
+            return db.SaveChanges();
+        });
+
+        // The page that it opens says that the form was cancelled.
+        Assert.Equal(FormLinkOutcome.Done, (await RedeemAsync(token)).Outcome);
+        Assert.Equal(FormLinkOutcome.Done, await RequestOwnAsync(token, "developer@example.test"));
+
+        Assert.Single(_api.Mailer.Sent);
+    }
+
     [Theory]
     [InlineData("other@example.test")]
     [InlineData("pm-in-b@example.test")]

@@ -56,6 +56,11 @@ public class FormResponsesController(
             return Problem("This form was already submitted.", statusCode: StatusCodes.Status409Conflict);
         }
 
+        if (assigned.assignment.ReasonToRefuseAnswers is { } cancelled)
+        {
+            return Problem(cancelled, statusCode: StatusCodes.Status409Conflict);
+        }
+
         // A draft that was purged while the form was open is simply saved again.
         if (response is not null && response.SavedAtUtc != request.LastSavedAtUtc)
         {
@@ -89,6 +94,11 @@ public class FormResponsesController(
             return ValidationProblem();
         }
 
+        if (submit)
+        {
+            assigned.assignment.NoteSubmission();
+        }
+
         if (isNew)
         {
             db.Add(response);
@@ -101,7 +111,8 @@ public class FormResponsesController(
         catch (DbUpdateException ex) when (isNew || ex is DbUpdateConcurrencyException)
         {
             // Another save came between the read above and this one. For a new
-            // response, the index that allows one per assignment refuses it.
+            // response, the index that allows one per assignment refuses it. A
+            // submission is refused after a cancellation that came between too.
             return SavedElsewhere();
         }
 
@@ -109,6 +120,6 @@ public class FormResponsesController(
     }
 
     private ObjectResult SavedElsewhere() => Problem(
-        "This form was saved in another window since you opened it. Reload the page to continue from there.",
+        "This form was saved in another window, or cancelled, since you opened it. Reload the page to continue from there.",
         statusCode: StatusCodes.Status409Conflict);
 }

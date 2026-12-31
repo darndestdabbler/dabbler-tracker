@@ -81,7 +81,7 @@ public class TestingRoundsController(
                 names[round.RequestedByUserId],
                 round.RequestedAtUtc,
                 round.Assignments.Select(a => new RoundRecipientDto(
-                    names[a.UserId], a.AssignedAtUtc, answeredAt.GetValueOrDefault(a.Id))).ToList(),
+                    names[a.UserId], a.AssignedAtUtc, answeredAt.GetValueOrDefault(a.Id), a.CancelledAtUtc)).ToList(),
                 findings.Select(f => new TestFindingDto(
                     f.Criterion.Text, f.IsChangeRequest, names[f.UserId], f.Notes, LinkTo(f))).ToList(),
                 round.Outcome is { } outcome ? Enum.Parse<SharedRefinementOutcome>(outcome.ToString()) : null,

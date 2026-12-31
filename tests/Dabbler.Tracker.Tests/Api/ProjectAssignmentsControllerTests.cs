@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Domain.WorkItems;
@@ -311,6 +312,117 @@ public sealed class ProjectAssignmentsControllerTests : IDisposable
         var inB = _api.AssignForm(_api.ProjectB, TrackerApiFactory.PmInB);
         Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(_pm, inB, "{}")).StatusCode);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("save-draft")]
+    public async Task Cancel_AFormThatIsNotSubmitted_TakesNoAnswersAnyMore_AndSaysByWhomAndWhy(string? action)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        var saved = action is null ? null : await StoreAsync(_developer, assignment, action);
+        Assert.True((await ListAsync(_pm)).CanCancel);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await CancelAsync(_pm, assignment)).StatusCode);
+
+        var listed = Assert.Single((await ListAsync(_pm, "?state=Cancelled")).Assignments);
+        Assert.Equal((AssignmentState.Cancelled, saved), (listed.State, listed.Response));
+        Assert.Equal(("pm", "Not needed"), (listed.Cancellation!.CancelledByName, listed.Cancellation.Reason));
+        Assert.Empty((await ListAsync(_pm, "?state=NotOpened")).Assignments);
+        Assert.Empty((await ListAsync(_pm, "?state=Draft")).Assignments);
+        Assert.Equal(listed, (await GetAsync(assignment)).Assignment);
+
+        var own = $"api/form-assignments/{assignment.Id}";
+        Assert.Equal(listed.Cancellation, (await _developer.GetFromJsonAsync<AssignedFormDto>(own))!.Cancellation);
+        Assert.Empty((await _developer.GetFromJsonAsync<MyWorkDto>("api/my-work"))!.Forms);
+        foreach (var store in new[] { "save-draft", "submit" })
+        {
+            await AssertConflictAsync("This form was cancelled.", await _developer.PostAsJsonAsync(
+                $"{own}/response/{store}", new SaveFormResponseRequest(JsonElement.Parse("{}"), saved?.SavedAtUtc)));
+        }
+
+        if (saved is not null)
+        {
+            using var file = new MultipartFormDataContent { { new ByteArrayContent("GIF89a"u8.ToArray()), "file", "one.gif" } };
+            await AssertConflictAsync(
+                "This form was cancelled.", await _developer.PostAsync($"{own}/response/attachments", file));
+        }
+
+        await AssertConflictAsync("This form was already cancelled.", await CancelAsync(_pm, assignment));
+    }
+
+    [Fact]
+    public async Task Cancel_ASubmittedForm_Is409_AndItCanStillBeCorrected()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        await StoreAsync(_developer, assignment, "submit");
+
+        await AssertConflictAsync(
+            "This form was already submitted. Correct its answers instead.", await CancelAsync(_pm, assignment));
+
+        var kept = await GetAsync(assignment);
+        Assert.Equal((AssignmentState.Submitted, true), (kept.Assignment.State, kept.CanCorrect));
+        Assert.Null(kept.Assignment.Cancellation);
+        Assert.Equal(HttpStatusCode.NoContent, (await CorrectAsync(_pm, assignment, """{"a":2}""")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACancellationAndASubmission_AtTheSameMoment_AreNotBothStored(bool isSubmittedFirst)
+    {
+        var id = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer).Id;
+        using var scope = _api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TrackerDbContext>();
+        var assignment = db.FormAssignments.IgnoreQueryFilters().Single(a => a.Id == id);
+
+        // What the other request does between this one's read and its save.
+        if (isSubmittedFirst)
+        {
+            await StoreAsync(_developer, assignment, "submit");
+            Assert.Null(assignment.Cancel(null, "Not needed", TrackerApiFactory.Pm, DateTime.UtcNow));
+        }
+        else
+        {
+            await CancelAsync(_pm, assignment);
+            Assert.Null(assignment.NoteSubmission());
+        }
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db.SaveChangesAsync());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public async Task Cancel_WithoutAReason_Is400(string? reason)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await CancelAsync(_pm, assignment, reason!)).StatusCode);
+
+        Assert.Equal(AssignmentState.NotOpened, (await GetAsync(assignment)).Assignment.State);
+    }
+
+    [Fact]
+    public async Task Cancel_IsForAPmOfTheProject_NotForASystemAdminWhoOnlyReads()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        var inB = _api.AssignForm(_api.ProjectB, TrackerApiFactory.PmInB);
+        _api.MakeSystemAdmin(TrackerApiFactory.NotOnTheProject);
+        using var admin = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        using var pmInB = _api.CreateClientFor(TrackerApiFactory.PmInB);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await CancelAsync(_developer, assignment)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(admin, assignment)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(pmInB, assignment)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(_pm, inB)).StatusCode);
+        Assert.False((await ListAsync(admin)).CanCancel);
+        Assert.Equal(AssignmentState.NotOpened, (await GetAsync(assignment)).Assignment.State);
+    }
+
+    private Task<HttpResponseMessage> CancelAsync(
+        HttpClient client, FormAssignment assignment, string reason = "Not needed") =>
+        client.PostAsJsonAsync($"{Assignments}/{assignment.Id}/cancel", new CancelAssignmentRequest(reason));
 
     private Task<HttpResponseMessage> CorrectAsync(
         HttpClient client, FormAssignment assignment, string json, string reason = "They called", int? last = null) =>

@@ -284,6 +284,20 @@ public sealed class ApproveRevisionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACancelledForm_IsNotWaitedFor()
+    {
+        await SaveDraftAnswerAsync();
+        await SucceedAsync(_pm.PostAsJsonAsync(
+            $"api/projects/{_api.ProjectA.Id}/assignments/{_assignmentIds[1]}/cancel",
+            new CancelAssignmentRequest("Not needed")));
+
+        await AssertRefusedAsync("The current revision is not approved.", MoveAsync(WorkItemStage.Develop));
+
+        var round = Assert.Single((await _pm.GetFromJsonAsync<RefinementRoundsDto>(Item + "/rounds"))!.Rounds);
+        Assert.Equal([false, true], round.Recipients.Select(r => r.CancelledAtUtc is not null));
+    }
+
+    [Fact]
     public async Task ADecidedRound_WaitsForNobodyAnymore()
     {
         await SucceedAsync(NoChangeAsync());

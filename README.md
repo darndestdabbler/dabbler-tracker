@@ -136,7 +136,7 @@ Until they step in, a SystemAdmin has no more rights on a project than anyone el
 
 ### Who was asked, and who answered
 
-**Assignments** on the project's page (`/projects/{projectId}/assignments`) lists every form that someone was asked to fill in on the project, last sent first: whether it asks for answers or for a test, its item and round, the person, when it was sent, and whether it is not opened, a draft or submitted, and since when. Narrow it to one person, to one state, or to both. "Not opened" means that no answers were saved: Tracker does not record that someone only looked at a form, and a draft that was deleted for its age shows as not opened again.
+**Assignments** on the project's page (`/projects/{projectId}/assignments`) lists every form that someone was asked to fill in on the project, last sent first: whether it asks for answers or for a test, its item and round, the person, when it was sent, and whether it is not opened, a draft, submitted or [cancelled](#cancelling-a-form), and since when. Narrow it to one person, to one state, or to both. "Not opened" means that no answers were saved: Tracker does not record that someone only looked at a form, and a draft that was deleted for its age shows as not opened again.
 
 Choose a form to see it as its person filled it in, with the files they attached. Nothing in it can be changed there, except by [a correction](#correcting-a-submitted-form). Drafts can be read too, before the person has submitted them.
 
@@ -153,6 +153,25 @@ When someone calls to say that they meant to answer differently, a PM of the pro
 - **It is too late once the round is decided**, or the testing round signed off. A draft is not corrected either: its person can still change it.
 
 On the Api it is `POST api/projects/{projectId}/assignments/{assignmentId}/corrections` with `{"data": <the whole filled-in form>, "reason": "They called", "lastCorrectionNumber": null}`. `lastCorrectionNumber` is that of the correction that the data was made from, as `GET` on the assignment gives it, or null for the first: a correction made from older answers is refused.
+
+### Cancelling a form
+
+When a form need not be answered any more, a PM of the project chooses **Cancel form** beside it on **Assignments**, and gives the reason. A SystemAdmin who only reads the page cannot. It cannot be undone; ask the person again instead.
+
+- **The person is mailed** who cancelled the form and why. The link they have still opens, to a page that says the same. The form takes no answers any more, and it is gone from their **My forms**. A draft that they saved is not submitted, and is deleted for its age like any other.
+- **Nothing waits for it.** An item can leave Clarify, and a testing round can be signed off, without that answer. When every form of a testing round was cancelled, it counts as if nobody was asked to test the build: ask for another round.
+- **A submitted form is never cancelled.** It is [corrected](#correcting-a-submitted-form).
+
+On the Api it is `POST api/projects/{projectId}/assignments/{assignmentId}/cancel` with `{"reason": "Not needed"}`.
+
+## My work and my forms
+
+**Home** shows what is your own in all the projects that you are on:
+
+- **My work** has the items assigned to you, the items you reported, and the questions to you that you have not answered yet. Each names its project, its stage and its due date; those that are due first come first. Items that are Done or Closed are shown when you ask for them.
+- **My forms** has the forms you were asked to fill in, with how far each is. Those that you have not submitted come first: choose **Fill in** or **Continue**. No link from a mail is needed for that.
+
+On the Api it is `GET api/my-work`.
 
 ## Changing an item on its page
 
@@ -428,7 +447,7 @@ Each testing round is about one deployment: the latest `Test` deployment that ca
 
 ### Signing a round off
 
-Once everyone who was asked has answered, a PM or BA signs the round off with `POST` on `/testing-rounds/{roundNumber}/sign-off` and `{"rowVersion": 7, "failuresGoTo": "Develop"}`. `rowVersion` is the item's, and `failuresGoTo` is needed only when a criterion failed. No page offers it yet. What happens follows from the answers:
+Once everyone who was asked has answered, but for those whose form was [cancelled](#cancelling-a-form), a PM or BA signs the round off with `POST` on `/testing-rounds/{roundNumber}/sign-off` and `{"rowVersion": 7, "failuresGoTo": "Develop"}`. `rowVersion` is the item's, and `failuresGoTo` is needed only when a criterion failed. No page offers it yet. What happens follows from the answers:
 
 | What testing found | What signing off does |
 |--------------------|-----------------------|
@@ -437,7 +456,7 @@ Once everyone who was asked has answered, a PM or BA signs the round off with `P
 | A Fail, with `"LinkedIssues"` | makes an issue of each failed criterion, linked to the item, and accepts the round |
 | A Change request | sends the item to Clarify, and opens a round there for the people who asked for the change; failures go back with it, or to their issues |
 
-Only a round about the latest `Test` deployment can be signed off. When someone does not answer, record the deployment again and ask others. An answer that was not meant can be [corrected](#correcting-a-submitted-form) until the round is signed off.
+Only a round about the latest `Test` deployment can be signed off. When someone does not answer, a PM can [cancel their form](#cancelling-a-form). An answer that was not meant can be [corrected](#correcting-a-submitted-form) until the round is signed off.
 
 ## Importing what an application already does
 
@@ -515,8 +534,9 @@ The Api mails people what they need to act on, through the SMTP server of `Dabbl
 | Someone was asked to fill in a form | that person, with their own link to it |
 | A sign-off, or the closing of an analyst's check, sent an item back to Develop or Clarify | the project's PMs, BAs and developers, except the person who did that, with what was found |
 | Someone's submitted answers [were corrected](#correcting-a-submitted-form) | that person, with who corrected them, why, and a link to the form |
+| A form that someone was asked to fill in [was cancelled](#cancelling-a-form) | that person, with who cancelled it and why |
 
-Only people who are still active are mailed, and only those on the project, except about a correction. A mail that cannot be sent is logged, and undoes nothing. A form link can be mailed again; the others are not repeated, but the item page shows the same.
+Only people who are still active are mailed, and only those on the project, except about a correction or a cancellation. A mail that cannot be sent is logged, and undoes nothing. A form link can be mailed again; the others are not repeated, but the item page shows the same.
 
 ## Deleting a person's data
 

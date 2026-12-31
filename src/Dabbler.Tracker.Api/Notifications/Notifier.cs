@@ -15,7 +15,7 @@ namespace Dabbler.Tracker.Api.Notifications;
 /// <summary>
 /// Mails a project's people what happened to an item that they need to act on, a
 /// person that an item was assigned to them, and a person that their answers
-/// were corrected. It is called once that is saved, so a mail that fails is
+/// were corrected or that a form was cancelled. It is called once that is saved, so a mail that fails is
 /// only logged, and the caller going away does not stop the rest.
 /// </summary>
 public sealed class Notifier(
@@ -96,6 +96,25 @@ public sealed class Notifier(
             html,
             $"the form assignment {response.FormAssignmentId}",
             response.ProjectId);
+    }
+
+    /// <summary>Tells the person who was asked that they need not fill the form in any more, by whom that was decided and why.</summary>
+    public async Task FormCancelledAsync(FormAssignment assignment, FormDefinition form)
+    {
+        var cancelledBy = await security.AppUsers.Where(user => user.Id == assignment.CancelledByUserId)
+            .Select(user => user.DisplayName).SingleAsync();
+        var html = $"""
+            <p>{WebUtility.HtmlEncode(cancelledBy)} cancelled the form <strong>{WebUtility.HtmlEncode(form.Name)}</strong>,
+            which you were asked to fill in. This is why:</p>
+            <blockquote style="white-space: pre-wrap">{WebUtility.HtmlEncode(assignment.CancellationReason)}</blockquote>
+            <p>You need not do anything. The link that you were sent takes no answers any more.</p>
+            """;
+        await SendAsync(
+            await FindEmailsAsync(form.OrganizationId, [assignment.UserId]),
+            "A form was cancelled",
+            html,
+            $"the form assignment {assignment.Id}",
+            form.ProjectId);
     }
 
     private async Task MailAsync(

@@ -165,6 +165,7 @@
     private static string StateOf(RoundRecipientDto recipient) => recipient switch
     {
         { AnsweredAtUtc: { } answeredAt } => $"answered {Format(answeredAt)}",
+        { CancelledAtUtc: { } cancelledAt } => $"cancelled {Format(cancelledAt)}",
         { SentAtUtc: { } sentAt } => $"sent {Format(sentAt)}, not answered yet",
         _ => "not sent yet"
     };

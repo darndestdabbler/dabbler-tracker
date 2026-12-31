@@ -196,7 +196,7 @@ public static class Pipeline
             return NoTestDeployment;
         }
 
-        var rounds = evidence.TestingRounds.Where(r => r.DeploymentId == deployment.Id).ToList();
+        var rounds = evidence.TestingRounds.Where(r => r.DeploymentId == deployment.Id && !r.AsksNobody).ToList();
         return rounds.Count == 0 ? $"Nobody was asked to test build {deployment.BuildVersion}, the latest test deployment."
             : rounds.Any(r => r.Outcome != RefinementOutcome.Accepted)
                 ? $"A testing round of build {deployment.BuildVersion} is not signed off as accepted."

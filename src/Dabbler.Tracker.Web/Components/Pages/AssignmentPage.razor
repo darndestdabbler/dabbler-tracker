@@ -22,7 +22,15 @@
     {
         <MudText Typo="Typo.h4" HtmlTag="h1">@_form.FormName</MudText>
         <MudText Typo="Typo.subtitle1" Class="mb-4" data-testid="project">@_form.ProjectName</MudText>
-        @if (_form.Response?.SubmittedAtUtc is { } submittedAt)
+        @if (_form.Cancellation is { } cancelled)
+        {
+            <MudAlert Severity="Severity.Info" role="status" data-testid="cancelled">
+                @cancelled.CancelledByName cancelled this form on @Format(cancelled.CancelledAtUtc).
+                You need not fill it in any more.
+                <div class="item-title">Reason: @cancelled.Reason</div>
+            </MudAlert>
+        }
+        else if (_form.Response?.SubmittedAtUtc is { } submittedAt)
         {
             <MudAlert Severity="Severity.Success" role="status" data-testid="submitted">
                 You submitted this form on @Format(submittedAt). Your answers are stored,

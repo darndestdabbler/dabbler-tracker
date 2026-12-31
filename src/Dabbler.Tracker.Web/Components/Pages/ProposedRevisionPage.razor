@@ -140,7 +140,7 @@ else if (_error is null)
         _round!.Recipients.Where(r => r.AnsweredAtUtc is not null).Select(r => r.Name).ToList();
 
     private List<string> NotAnswered =>
-        _round!.Recipients.Where(r => r.AnsweredAtUtc is null).Select(r => r.Name).ToList();
+        _round!.Recipients.Where(r => r.AnsweredAtUtc is null && r.CancelledAtUtc is null).Select(r => r.Name).ToList();
 
     private string About => string.Join(' ', new[]
     {

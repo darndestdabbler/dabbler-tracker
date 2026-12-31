@@ -1,5 +1,5 @@
 @* Everyone's assignments on a project, for its PMs and for a SystemAdmin; the Api
-   refuses anyone else. The page's address carries the two filters, with the names
+   refuses anyone else. A PM can cancel one that is not submitted. The page's address carries the two filters, with the names
    of the Api's ProjectAssignmentQuery. *@
 @page "/projects/{ProjectId:int}/assignments"
 @attribute [DabblerPageAuthorize("/projects")]
@@ -65,6 +65,10 @@ else
                 <th scope="col">Person</th>
                 <th scope="col">Sent</th>
                 <th scope="col">State</th>
+                @if (_listed.CanCancel)
+                {
+                    <th scope="col">Cancel</th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -85,7 +89,40 @@ else
                     <td>@assignment.Assignee.Name</td>
                     <td>@AssignmentLabels.Format(assignment.SentAtUtc)</td>
                     <td>@assignment.Progress()</td>
+                    @if (_listed.CanCancel)
+                    {
+                        <td>
+                            @if (assignment.State is AssignmentState.NotOpened or AssignmentState.Draft)
+                            {
+                                <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => Choose(assignment.Id))"
+                                           aria-label="@($"Cancel {assignment.FormName} for {assignment.Assignee.Name}")">Cancel form</MudButton>
+                            }
+                        </td>
+                    }
                 </tr>
+                @if (_cancellingId == assignment.Id)
+                {
+                    <tr @key="@($"cancel-{assignment.Id}")">
+                        <td colspan="8">
+                            <form @onsubmit="CancelAsync" data-testid="cancel-form">
+                                <MudText>
+                                    @assignment.Assignee.Name can then no longer fill in @assignment.FormName, and is mailed your reason.
+                                    This cannot be undone.
+                                </MudText>
+                                @if (_refusal is not null)
+                                {
+                                    <MudAlert Severity="Severity.Error" Class="my-2" role="alert" data-testid="not-cancelled">@_refusal</MudAlert>
+                                }
+                                <MudTextField @bind-Value="_reason" Label="Reason" Required="true" Immediate="true" AutoFocus="true"
+                                              MaxLength="CancelAssignmentRequest.MaxReasonLength" InputId="cancel-reason"
+                                              Disabled="_busy" Class="mb-2" />
+                                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))">Cancel this form</MudButton>
+                                <MudButton Disabled="_busy" OnClick="@(() => Choose(null))">Keep it</MudButton>
+                            </form>
+                        </td>
+                    </tr>
+                }
             }
         </tbody>
     </MudSimpleTable>
@@ -103,6 +140,12 @@ else
     private string? _error;
     private string? _asked;
 
+    // The assignment whose reason to be cancelled is being asked for.
+    private int? _cancellingId;
+    private string _reason = "";
+    private string? _refusal;
+    private bool _busy;
+
     private AssignmentState? ChosenState => Enum.TryParse<AssignmentState>(State, out var state) ? state : null;
 
     private string Query => new Uri(Navigation.Uri).Query;
@@ -116,6 +159,12 @@ else
         }
 
         _asked = url;
+        Choose(null);
+        await LoadAsync(url);
+    }
+
+    private async Task LoadAsync(string url)
+    {
         try
         {
             var listed = await Api.GetAsync<ProjectAssignmentsDto>(url);
@@ -130,6 +179,31 @@ else
             {
                 _error = ex.Message;
             }
+        }
+    }
+
+    private void Choose(int? assignmentId) => (_cancellingId, _reason, _refusal) = (assignmentId, "", null);
+
+    private async Task CancelAsync()
+    {
+        _busy = true;
+        _refusal = null;
+        try
+        {
+            await Api.SendAsync(
+                HttpMethod.Post,
+                $"{ApiRoutes.Projects}/{ProjectId}/assignments/{_cancellingId}/cancel",
+                new CancelAssignmentRequest(_reason));
+            Choose(null);
+            await LoadAsync(_asked!);
+        }
+        catch (TrackerApiException ex)
+        {
+            _refusal = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
         }
     }
 

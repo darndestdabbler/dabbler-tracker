@@ -83,6 +83,11 @@ public class FormAssignmentsController(
             return NotFound();
         }
 
+        if (assignment.ReasonToRefuseAnswers is { } cancelled)
+        {
+            return Problem(cancelled, statusCode: StatusCodes.Status409Conflict);
+        }
+
         return await links.SendAsync(assignment, ct) switch
         {
             FormLinkOutcome.Done => NoContent(),
@@ -99,7 +104,7 @@ public class FormAssignmentsController(
     /// The caller's own assignment, while they are on its project, with the
     /// form it asks for, stamped with what it was issued for and with links to
     /// the files its walkthroughs show, and what they have saved or submitted,
-    /// with its files and with what was corrected since.
+    /// with its files and with what was corrected since, or that it was cancelled.
     /// </summary>
     [HttpGet("/" + ApiRoutes.FormAssignments + "/{assignmentId:int}")]
     public async Task<ActionResult<AssignedFormDto>> Get(int assignmentId, CancellationToken ct)
@@ -116,6 +121,7 @@ public class FormAssignmentsController(
                 && db.ProjectMembers.Any(m => m.ProjectId == project.Id && m.UserId == userId)
             select new
             {
+                Assignment = assignment,
                 version.VersionNumber,
                 FormId = form.Id,
                 ProjectId = project.Id,
@@ -149,7 +155,8 @@ public class FormAssignmentsController(
         {
             DefinitionJson = stamp.ApplyTo(definition),
             AnswersJson = corrected?.AnswersJson ?? assigned.Form.AnswersJson,
-            LastCorrection = corrected?.Correction
+            LastCorrection = corrected?.Correction,
+            Cancellation = (await security.FindCancellationsAsync([assigned.Assignment], ct)).GetValueOrDefault(assignmentId)
         };
     }
 }

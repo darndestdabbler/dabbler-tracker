@@ -69,6 +69,57 @@ public sealed class AssignmentsPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void ThoseNotSubmitted_CanBeCancelled_WithAReason()
+    {
+        const string cancel = "POST api/projects/7/assignments/4/cancel";
+        List(canCancel: true, new(4, "Questions", false, null, null, Ann, Sent, AssignmentState.Draft, new(Saved, null)),
+            new(3, "Survey", false, null, null, Bob, Sent, AssignmentState.NotOpened, null),
+            new(2, "Test", true, null, null, Bob, Sent, AssignmentState.Submitted, new(Saved, Saved)));
+        _api.Refuse(cancel, HttpStatusCode.Conflict, new { detail = "It was submitted." });
+        var page = RenderPage();
+        Assert.Equal(
+            ["Cancel Questions for Ann", "Cancel Survey for Bob"],
+            page.FindAll("tbody button").Select(button => button.GetAttribute("aria-label")));
+
+        page.Find("tbody button").Click();
+        Assert.True(page.Find("[data-testid=cancel-form] button[type=submit]").HasAttribute("disabled"));
+        page.Find("#cancel-reason").Input("Not needed");
+        page.Find("[data-testid=cancel-form]").Submit();
+
+        Assert.Contains("It was submitted.", page.Find("[data-testid=not-cancelled]").TextContent);
+        Assert.Equal($$"""{{cancel}} {"reason":"Not needed"}""", _api.Requests[^1]);
+
+        _api.Answer(cancel, status: HttpStatusCode.NoContent);
+        List(canCancel: true, new ProjectAssignmentDto(
+            4, "Questions", false, null, null, Ann, Sent, AssignmentState.Cancelled, new(Saved, null),
+            new("Dee", Saved, "Not needed")));
+        page.Find("[data-testid=cancel-form]").Submit();
+
+        Assert.Empty(page.FindAll("[data-testid=cancel-form], tbody button"));
+        Assert.Contains("Cancelled 30 Dec 2026, 14:05 UTC, by Dee", page.Find("tbody").TextContent);
+    }
+
+    [Fact]
+    public void KeepingAForm_AsksForNoReasonAnyMore_AndSendsNothing()
+    {
+        List(canCancel: true, new ProjectAssignmentDto(
+            3, "Survey", false, null, null, Bob, Sent, AssignmentState.NotOpened, null));
+        var page = RenderPage();
+        page.Find("tbody button").Click();
+
+        page.Find("[data-testid=cancel-form] button[type=button]").Click();
+
+        Assert.Empty(page.FindAll("[data-testid=cancel-form]"));
+        Assert.Equal(Assignments, _api.Requests[^1]);
+    }
+
+    [Fact]
+    public void WhoeverMayNotCancel_IsNotOfferedIt() => Assert.Empty(RenderPage().FindAll("tbody button"));
+
+    private void List(bool canCancel, params ProjectAssignmentDto[] assignments) =>
+        _api.Answer(Assignments, new ProjectAssignmentsDto("Website", [Ann, Bob], assignments, canCancel));
+
+    [Fact]
     public async Task TheFilters_AreAskedOfTheApi_KeptInTheAddress_AndPassedToTheAssignment()
     {
         var page = RenderPage();

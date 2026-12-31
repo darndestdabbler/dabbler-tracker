@@ -136,6 +136,8 @@ public class TrackerDbContext(
         modelBuilder.Entity<FormAssignment>(assignment =>
         {
             KeepHistory(assignment, "FormAssignments");
+            assignment.Property(a => a.CancellationReason).HasMaxLength(FormAssignment.MaxReasonLength);
+            assignment.Property(a => a.RowVersion).IsConcurrencyToken();
             assignment.HasOne<FormVersion>().WithMany().HasForeignKey(a => a.FormVersionId);
             assignment.HasOne<Deployment>().WithMany().HasForeignKey(a => a.DeploymentId);
             assignment.HasIndex(a => a.OrganizationId);

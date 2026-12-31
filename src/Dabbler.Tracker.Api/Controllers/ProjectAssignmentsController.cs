@@ -4,6 +4,7 @@ using Dabbler.Tracker.Api.Data;
 using Dabbler.Tracker.Api.Forms;
 using Dabbler.Tracker.Api.Notifications;
 using Dabbler.Tracker.Domain.Forms;
+using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Domain.Signing;
 using Dabbler.Tracker.Domain.WorkItems;
 using Dabbler.Tracker.Shared;
@@ -16,7 +17,7 @@ namespace Dabbler.Tracker.Api.Controllers;
 
 /// <summary>
 /// Everyone's assignments on one project, for its PMs and for a SystemAdmin to
-/// read and, once submitted, to correct. The person whom one asks has it from <see cref="FormAssignmentsController"/>.
+/// read and, once submitted, to correct. A PM cancels one that is not submitted. The person whom one asks has it from <see cref="FormAssignmentsController"/>.
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Projects + "/{projectId:int}/assignments")]
@@ -54,8 +55,11 @@ public class ProjectAssignmentsController(
 
         matching = query.State switch
         {
-            AssignmentState.NotOpened => matching.Where(a => a.Response == null),
-            AssignmentState.Draft => matching.Where(a => a.Response != null && a.Response.SubmittedAtUtc == null),
+            AssignmentState.Cancelled => matching.Where(a => a.Assignment.CancelledAtUtc != null),
+            AssignmentState.NotOpened => matching.Where(
+                a => a.Assignment.CancelledAtUtc == null && a.Response == null),
+            AssignmentState.Draft => matching.Where(a => a.Assignment.CancelledAtUtc == null
+                && a.Response != null && a.Response.SubmittedAtUtc == null),
             AssignmentState.Submitted => matching.Where(a => a.Response != null && a.Response.SubmittedAtUtc != null),
             _ => matching
         };
@@ -63,7 +67,8 @@ public class ProjectAssignmentsController(
         return new ProjectAssignmentsDto(
             await db.Projects.Where(p => p.Id == projectId).Select(p => p.Name).SingleAsync(ct),
             people,
-            await ReadAsync(matching, people, ct));
+            await ReadAsync(matching, people, ct),
+            CanCancel: (await db.FindActingRolesAsync(projectId, User, ct))?.Contains(ProjectRole.PM) == true);
     }
 
     /// <summary>
@@ -195,13 +200,57 @@ public class ProjectAssignmentsController(
         return NoContent();
     }
 
+    /// <summary>
+    /// Cancels a form that is not submitted, which then takes no answers. The
+    /// person is mailed.
+    /// </summary>
+    [HttpPost("{assignmentId:int}/cancel")]
+    public async Task<ActionResult> Cancel(
+        int projectId, int assignmentId, CancelAssignmentRequest request, CancellationToken ct)
+    {
+        if (await this.RefuseUnlessPmAsync(db, projectId, ct) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var assigned = await (
+            from assignment in db.FormAssignments
+            join version in db.FormVersions on assignment.FormVersionId equals version.Id
+            join form in db.FormDefinitions on version.FormDefinitionId equals form.Id
+            where assignment.Id == assignmentId && form.ProjectId == projectId
+            select new { assignment, form }).SingleOrDefaultAsync(ct);
+        if (assigned is null)
+        {
+            return NotFound();
+        }
+
+        var response = await db.FormResponses.SingleOrDefaultAsync(r => r.FormAssignmentId == assignmentId, ct);
+        if (assigned.assignment.Cancel(response, request.Reason, User.UserId(), DateTime.UtcNow) is { } reason)
+        {
+            return Conflict(reason);
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // It was submitted, or cancelled, between the reads above and this save.
+            return Conflict("This form was submitted or cancelled since you opened the page. Reload it to see.");
+        }
+
+        await notifier.FormCancelledAsync(assigned.assignment, assigned.form);
+        return NoContent();
+    }
+
     private ObjectResult Conflict(string reason) => Problem(reason, statusCode: StatusCodes.Status409Conflict);
 
     private ObjectResult ChangedElsewhere() => Conflict(
         "This form was corrected, or its round decided, since you opened it. Reload the page to continue from there.");
 
     /// <summary>The assignments, last sent first. The people are those whom they ask, or more.</summary>
-    private static async Task<List<ProjectAssignmentDto>> ReadAsync(
+    private async Task<List<ProjectAssignmentDto>> ReadAsync(
         IQueryable<AssignmentRow> assignments, List<AssigneeDto> people, CancellationToken ct)
     {
         var rows = await assignments
@@ -219,6 +268,7 @@ public class ProjectAssignmentsController(
                     : new FormResponseDto(a.Response.SavedAtUtc, a.Response.SubmittedAtUtc)
             })
             .ToListAsync(ct);
+        var cancellations = await security.FindCancellationsAsync(rows.Select(row => row.Assignment), ct);
 
         return rows.Select(row => new ProjectAssignmentDto(
             row.Assignment.Id,
@@ -231,10 +281,9 @@ public class ProjectAssignmentsController(
                 : null,
             people.Single(person => person.UserId == row.Assignment.UserId),
             row.Assignment.AssignedAtUtc,
-            row.Response is null ? AssignmentState.NotOpened
-                : row.Response.SubmittedAtUtc is null ? AssignmentState.Draft
-                : AssignmentState.Submitted,
-            row.Response)).ToList();
+            AssignmentStates.Of(row.Response, isCancelled: row.Assignment.CancelledAtUtc is not null),
+            row.Response,
+            cancellations.GetValueOrDefault(row.Assignment.Id))).ToList();
     }
 
     private IQueryable<AssignmentRow> AssignmentsOf(int projectId) =>

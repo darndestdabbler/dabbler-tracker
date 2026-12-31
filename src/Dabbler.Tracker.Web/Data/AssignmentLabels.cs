@@ -18,7 +18,12 @@ public static class AssignmentLabels
 
     /// <summary>The state and since when, such as "Draft, saved 30 Dec 2026, 14:05 UTC".</summary>
     public static string Progress(this ProjectAssignmentDto assignment) =>
-        assignment.Response is not { } response ? assignment.State.Label()
+        assignment.Cancellation is { } cancelled
+            ? $"Cancelled {Format(cancelled.CancelledAtUtc)}, by {cancelled.CancelledByName}"
+            : Progress(assignment.State, assignment.Response);
+
+    public static string Progress(AssignmentState state, FormResponseDto? response) =>
+        response is null ? state.Label()
         : response.SubmittedAtUtc is { } submittedAt ? $"Submitted {Format(submittedAt)}"
         : $"Draft, saved {Format(response.SavedAtUtc)}";
 

@@ -61,6 +61,12 @@ public class RefinementRound
     /// </summary>
     public IReadOnlyList<FormAssignment> Assignments => _assignments.AsReadOnly();
 
+    /// <summary>
+    /// Whether every form that was sent for the round was cancelled, so that it
+    /// asks nobody any more. Needs the round's assignments loaded.
+    /// </summary>
+    public bool AsksNobody => _assignments.Count > 0 && _assignments.All(a => a.CancelledAtUtc is not null);
+
     /// <summary>What was last proposed from the answers; null until there is something.</summary>
     public RevisionProposal? Proposal { get; private set; }
 

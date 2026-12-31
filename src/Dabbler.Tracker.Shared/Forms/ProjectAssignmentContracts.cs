@@ -8,18 +8,21 @@ namespace Dabbler.Tracker.Shared.Forms;
 /// <summary>
 /// The forms that people were asked to fill in on a project, last sent first.
 /// People is everyone who was asked, whatever the list was narrowed to.
+/// CanCancel says that the person who asks may cancel those that are not submitted.
 /// </summary>
 public record ProjectAssignmentsDto(
     string ProjectName,
     IReadOnlyList<AssigneeDto> People,
-    IReadOnlyList<ProjectAssignmentDto> Assignments);
+    IReadOnlyList<ProjectAssignmentDto> Assignments,
+    bool CanCancel = false);
 
 public record AssigneeDto(int UserId, string Name);
 
 /// <summary>
 /// One assignment of the project. It asks questions, unless IsTest. Item is
 /// null for a form that is about no item, and Round for one that no round
-/// sent. Response is null while the state is NotOpened.
+/// sent. Response is null while there are no answers, and Cancellation unless
+/// the state is Cancelled.
 /// </summary>
 public record ProjectAssignmentDto(
     int Id,
@@ -30,7 +33,8 @@ public record ProjectAssignmentDto(
     AssigneeDto Assignee,
     DateTime SentAtUtc,
     AssignmentState State,
-    FormResponseDto? Response);
+    FormResponseDto? Response,
+    FormCancellationDto? Cancellation = null);
 
 public record AssignmentItemDto(int Number, string Key, string Title);
 
@@ -65,6 +69,13 @@ public record CorrectFormRequest(
     public const int MaxReasonLength = 1000;
 }
 
+/// <summary>Cancels a form that is not submitted.</summary>
+public record CancelAssignmentRequest(
+    [Required, StringLength(CancelAssignmentRequest.MaxReasonLength)] string Reason)
+{
+    public const int MaxReasonLength = 1000;
+}
+
 /// <summary>Which of a project's assignments to list, sent as the request's query string.</summary>
 public record ProjectAssignmentQuery
 {
@@ -86,7 +97,10 @@ public enum AssignmentState
     /// <summary>The answers so far were saved.</summary>
     Draft,
 
-    Submitted
+    Submitted,
+
+    /// <summary>It was cancelled before it was submitted. A draft of it may still be there.</summary>
+    Cancelled
 }
 
 /// <summary>Writes a state as its name, and refuses a number, which might name none.</summary>

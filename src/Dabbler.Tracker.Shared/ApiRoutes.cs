@@ -9,7 +9,8 @@ public static class ApiRoutes
     /// forms at /{projectId}/forms, its deployments at
     /// /{projectId}/deployments, everyone's assignments, for a PM or a
     /// SystemAdmin, at /{projectId}/assignments, each with its answers at
-    /// /{assignmentId} and their files at /attachments/{id} below it, the inferred requirements that a PM or BA
+    /// /{assignmentId}, with /corrections and /cancel and the files at
+    /// /attachments/{id} below it, the inferred requirements that a PM or BA
     /// verifies at /{projectId}/items/baseline, and its work items at
     /// /{projectId}/items/{number}, each with its files at /attachments/{id},
     /// its comments at /comments/{id}, its links at
@@ -32,6 +33,9 @@ public static class ApiRoutes
     /// files to their draft at /{assignmentId}/response/attachments.
     /// </summary>
     public const string FormAssignments = "api/form-assignments";
+
+    /// <summary>The items, questions and forms that are the caller's own, in all their projects.</summary>
+    public const string MyWork = "api/my-work";
 
     /// <summary>/redeem and /request-own, which need no signed-in user.</summary>
     public const string FormLinks = "api/form-links";

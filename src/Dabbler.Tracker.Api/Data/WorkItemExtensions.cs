@@ -25,7 +25,7 @@ public static class WorkItemExtensions
         AwaitsAnswers = await (
             from round in db.RefinementRounds
             join assignment in db.FormAssignments on round.Id equals assignment.RefinementRoundId
-            where round.WorkItemId == workItemId
+            where round.WorkItemId == workItemId && assignment.CancelledAtUtc == null
                 && round.Kind == RefinementKind.Clarify && round.Outcome == null
                 && !db.FormResponses.Any(r => r.FormAssignmentId == assignment.Id && r.SubmittedAtUtc != null)
             select assignment).AnyAsync(ct),

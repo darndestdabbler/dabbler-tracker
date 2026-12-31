@@ -99,6 +99,16 @@ namespace Dabbler.Tracker.Api.Migrations
                     b.Property<int?>("BaseRevisionId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CancelledByUserId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("DeploymentId")
                         .HasColumnType("int");
 
@@ -109,6 +119,10 @@ namespace Dabbler.Tracker.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("RefinementRoundId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<DateTime>("SysEnd")

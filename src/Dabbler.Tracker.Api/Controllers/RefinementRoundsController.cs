@@ -63,7 +63,8 @@ public class RefinementRoundsController(
                     return new RoundRecipientDto(
                         names[userId],
                         assignment?.AssignedAtUtc,
-                        assignment is null ? null : answeredAt.GetValueOrDefault(assignment.Id));
+                        assignment is null ? null : answeredAt.GetValueOrDefault(assignment.Id),
+                        assignment?.CancelledAtUtc);
                 }).ToList(),
                 round.Outcome is { } outcome ? Enum.Parse<SharedRefinementOutcome>(outcome.ToString()) : null,
                 round.DecidedByUserId is { } decidedBy ? names[decidedBy] : null,

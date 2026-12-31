@@ -126,6 +126,20 @@ public sealed class FormAssignmentsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task SendLink_ForACancelledForm_Is409()
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer, _version.Id);
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        (await client.PostAsJsonAsync(
+            $"api/projects/{_api.ProjectA.Id}/assignments/{assignment.Id}/cancel",
+            new CancelAssignmentRequest("Not needed"))).EnsureSuccessStatusCode();
+
+        Assert.Equal(
+            HttpStatusCode.Conflict, (await SendLinkAsync(client, _api.ProjectA, _version, assignment)).StatusCode);
+        Assert.Empty(_api.Mailer.Sent);
+    }
+
+    [Fact]
     public async Task SendLink_ForAnotherVersionsAssignment_Is404()
     {
         var inB = _api.AssignForm(_api.ProjectB, TrackerApiFactory.PmInB);

@@ -186,6 +186,34 @@ public sealed class NotificationTests : IAsyncLifetime
         Assert.True(_api.Business(db => db.FormAssignments.IgnoreQueryFilters().Any(a => a.Id == assignment.Id)));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACancellation_IsMailedToThePersonWhoWasAsked_AndStandsWhenTheMailFails(bool fails)
+    {
+        var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
+        if (fails)
+        {
+            _api.Notifications.Failing.Add(Developer);
+        }
+
+        await OkAsync(_pm.PostAsJsonAsync(
+            $"{Project}/assignments/{assignment.Id}/cancel", new CancelAssignmentRequest("Asked <b>twice</b>")));
+
+        Assert.NotNull(_api.Business(
+            db => db.FormAssignments.IgnoreQueryFilters().Single(a => a.Id == assignment.Id)).CancelledAtUtc);
+        if (fails)
+        {
+            Assert.Empty(_api.Notifications.Sent);
+            return;
+        }
+
+        var mail = Assert.Single(_api.Notifications.Sent);
+        Assert.Equal((Developer, "A form was cancelled"), (mail.Email, mail.Subject));
+        Assert.Contains("pm cancelled the form <strong>Feedback</strong>", mail.Html);
+        Assert.Contains("Asked &lt;b&gt;twice&lt;/b&gt;", mail.Html);
+    }
+
     [Fact]
     public async Task ACorrection_IsMailedToThePersonWhoAnswered_WithItsAuthorAndItsReason()
     {

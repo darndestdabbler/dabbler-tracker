@@ -69,7 +69,10 @@ public class AnalystChecksController(
                 names[round.RequestedByUserId],
                 round.RequestedAtUtc,
                 new RoundRecipientDto(
-                    names[assignment.UserId], assignment.AssignedAtUtc, answers.FirstOrDefault()?.SubmittedAtUtc),
+                    names[assignment.UserId],
+                    assignment.AssignedAtUtc,
+                    answers.FirstOrDefault()?.SubmittedAtUtc,
+                    assignment.CancelledAtUtc),
                 TestFindings.Read(answers, revision)
                     .Select(f => new CheckFindingDto(f.Criterion.Text, f.IsChangeRequest, f.Notes)).ToList(),
                 round.Outcome is { } outcome ? Enum.Parse<SharedRefinementOutcome>(outcome.ToString()) : null,

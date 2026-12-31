@@ -204,6 +204,37 @@ public sealed class SignOffTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACancelledForm_IsNotWaitedFor()
+    {
+        await AnswerAsync(_developer, Pass, Pass);
+        await CancelAsync("pm");
+
+        Assert.Equal(
+            [("developer", false), ("pm", true)],
+            (await RoundAsync()).Recipients.Select(r => (r.Name, r.CancelledAtUtc is not null)));
+        Assert.Equal(RefinementOutcome.Accepted, (await SignOffAsync()).Outcome);
+        await OkAsync(MoveAsync(WorkItemStage.Deploy));
+    }
+
+    [Fact]
+    public async Task ARoundWithEveryFormCancelled_IsNotSignedOff_AndAnotherTakesItsPlace()
+    {
+        await CancelAsync("developer");
+        await CancelAsync("pm");
+
+        await AssertRefusedAsync(
+            "Every form of this round was cancelled. Ask someone to test the build again.", await TrySignOffAsync());
+        await AssertRefusedAsync(
+            "Nobody was asked to test build 1.0, the latest test deployment.", await MoveAsync(WorkItemStage.Deploy));
+
+        await RequestTestingAsync();
+        await AnswerAsync(_developer, Pass, Pass);
+        await AnswerAsync(_pm, Pass, Pass);
+        await OkAsync(TrySignOffAsync(round: 2));
+        await OkAsync(MoveAsync(WorkItemStage.Deploy));
+    }
+
+    [Fact]
     public async Task AFailure_NeedsSomewhereToGo()
     {
         await AnswerAsync(_developer, Fail, Pass);
@@ -301,6 +332,9 @@ public sealed class SignOffTests : IAsyncLifetime
         var lastSaved = (await saved.Content.ReadFromJsonAsync<FormResponseDto>())!.SavedAtUtc;
         await OkAsync(client.PostAsJsonAsync(url + "/submit", new SaveFormResponseRequest(answers, lastSaved)));
     }
+
+    private Task CancelAsync(string name) => OkAsync(_pm.PostAsJsonAsync(
+        $"{Project}/assignments/{AssignmentOf(name)}/cancel", new CancelAssignmentRequest("Not needed")));
 
     private int AssignmentOf(string name) => _sent.Single(s => s.RecipientName == name).Assignment.Id;
 

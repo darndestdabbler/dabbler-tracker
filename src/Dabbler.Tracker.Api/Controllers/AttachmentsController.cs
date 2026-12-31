@@ -126,6 +126,12 @@ public class AttachmentsController(
             return Problem("This form was already submitted.", statusCode: StatusCodes.Status409Conflict);
         }
 
+        var assignment = await db.FormAssignments.AsNoTracking().SingleAsync(a => a.Id == assignmentId, ct);
+        if (assignment.ReasonToRefuseAnswers is { } cancelled)
+        {
+            return Problem(cancelled, statusCode: StatusCodes.Status409Conflict);
+        }
+
         await using var content = file.OpenReadStream();
         if (RefuseIfTooLarge(content) is { } refusal)
         {

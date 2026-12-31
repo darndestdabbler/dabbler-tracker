@@ -5,7 +5,7 @@ public record GateEvidence
 {
     public static readonly GateEvidence None = new();
 
-    /// <summary>Whether a form of one of the item's undecided Clarify rounds is not submitted yet.</summary>
+    /// <summary>Whether a form of one of the item's undecided Clarify rounds is not submitted yet, and not cancelled.</summary>
     public bool AwaitsAnswers { get; init; }
 
     /// <summary>The item's development runs.</summary>

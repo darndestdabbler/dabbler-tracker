@@ -76,6 +76,23 @@ public sealed class AssignmentAnswersPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void ACancelledForm_SaysByWhomAndWhy_AndStillShowsItsDraft()
+    {
+        _api.Answer(Get, new ProjectAssignmentAnswersDto(
+            new(5, "Survey", false, null, null, new(11, "Bob"), Sent, AssignmentState.Cancelled, new(Saved, null),
+                new("Ann", Saved, "Not needed")),
+            Definition, Answers, []));
+
+        var page = RenderPage();
+
+        var state = page.Find("[data-testid=state]").TextContent;
+        Assert.Contains("Cancelled 30 Dec 2026, 14:05 UTC, by Ann", state);
+        Assert.Contains("Reason: Not needed", state);
+        Assert.DoesNotContain("blank", state);
+        Assert.Equal(Answers, page.FindComponent<RendererHost>().Instance.DraftJson);
+    }
+
+    [Fact]
     public async Task CorrectAnswers_OpensTheFormAsItWas_AndStoresTheChangesWithTheReason()
     {
         _api.Answer(Get, Submitted());
