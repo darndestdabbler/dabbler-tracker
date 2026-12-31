@@ -1,0 +1,43 @@
+@* Items of a person's own, of any of their projects, on Home. *@
+
+<section aria-labelledby="@($"{Id}-heading")" class="mb-6" data-testid="@Id">
+    <MudText Typo="Typo.h6" HtmlTag="h3" id="@($"{Id}-heading")">@Heading</MudText>
+    @if (Items.Count == 0)
+    {
+        <MudText>There are none.</MudText>
+    }
+    else
+    {
+        <MudSimpleTable Hover="true">
+            <thead>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Project</th>
+                    <th scope="col">Stage</th>
+                    <th scope="col">Due date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Items)
+                {
+                    <tr @key="(item.ProjectId, item.Number)">
+                        <td class="item-title">
+                            <MudLink Href="@($"/projects/{item.ProjectId}/items/{item.Number}")">@item.Key @item.Title</MudLink>
+                        </td>
+                        <td class="item-title">@item.ProjectName</td>
+                        <td>@item.Stage</td>
+                        <td><DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" /></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Heading { get; set; } = "";
+
+    [Parameter, EditorRequired] public IReadOnlyList<MyItemDto> Items { get; set; } = [];
+}

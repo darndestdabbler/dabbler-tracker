@@ -1,0 +1,147 @@
+@* What is the signed-in person's own, in all the projects that they are on. *@
+@page "/"
+@attribute [DabblerPageAuthorize("/")]
+@inject TrackerApiClient Api
+
+<PageTitle>Home — Dabbler.Tracker</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">Welcome to Dabbler.Tracker</MudText>
+
+@if (_user is not null)
+{
+    <MudText Class="mb-6" data-testid="api-user">Signed in as <strong>@_user.Email</strong></MudText>
+}
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" data-testid="api-error">@_error</MudAlert>
+}
+else if (_mine is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading your work" />
+}
+else
+{
+    <div class="timeline-head mb-2">
+        <MudText Typo="Typo.h5" HtmlTag="h2">My work</MudText>
+        <MudSwitch T="bool" Label="Show Done and Closed items too" Color="Color.Primary" @bind-Value="_showFinished" />
+    </div>
+    <MudPaper Class="pa-4 mb-6">
+        <MyItemsTable Id="assigned" Heading="Assigned to me" Items="Shown(_mine.Assigned)" />
+        <MyItemsTable Id="reported" Heading="Reported by me" Items="Shown(_mine.Reported)" />
+        <section aria-labelledby="questions-heading" data-testid="questions">
+            <MudText Typo="Typo.h6" HtmlTag="h3" id="questions-heading">Questions for me</MudText>
+            @if (_mine.Questions.Count == 0)
+            {
+                <MudText>There are none that you have not answered.</MudText>
+            }
+            else
+            {
+                <MudSimpleTable Hover="true">
+                    <thead>
+                        <tr>
+                            <th scope="col">Item</th>
+                            <th scope="col">Question</th>
+                            <th scope="col">Asked by</th>
+                            <th scope="col">Project</th>
+                            <th scope="col">Stage</th>
+                            <th scope="col">Due date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var question in _mine.Questions)
+                        {
+                            var item = question.Item;
+                            <tr>
+                                <td class="item-title">
+                                    <MudLink Href="@($"/projects/{item.ProjectId}/items/{item.Number}")">@item.Key @item.Title</MudLink>
+                                </td>
+                                <td class="item-title">@question.Text</td>
+                                <td>@question.AskedByName, @AssignmentLabels.Format(question.AskedAtUtc)</td>
+                                <td class="item-title">@item.ProjectName</td>
+                                <td>@item.Stage</td>
+                                <td><DueDate Date="item.DueDate" IsOverdue="item.IsOverdue" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </section>
+    </MudPaper>
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">My forms</MudText>
+    <MudPaper Class="pa-4" data-testid="forms">
+        @if (_mine.Forms.Count == 0)
+        {
+            <MudText>You were not asked to fill in a form.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true">
+                <thead>
+                    <tr>
+                        <th scope="col">Form</th>
+                        <th scope="col">Item</th>
+                        <th scope="col">Project</th>
+                        <th scope="col">Sent</th>
+                        <th scope="col">State</th>
+                        <th scope="col">Open</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* Those that wait for the person come first. *@
+                    @foreach (var form in _mine.Forms.OrderBy(f => f.State == AssignmentState.Submitted))
+                    {
+                        <tr @key="form.AssignmentId">
+                            <td class="item-title">@form.FormName</td>
+                            <td class="item-title">
+                                @if (form.Item is { } item)
+                                {
+                                    <MudLink Href="@($"/projects/{form.ProjectId}/items/{item.Number}")">@item.Key @item.Title</MudLink>
+                                }
+                            </td>
+                            <td class="item-title">@form.ProjectName</td>
+                            <td>@AssignmentLabels.Format(form.SentAtUtc)</td>
+                            <td>@AssignmentLabels.Progress(form.State, form.Response)</td>
+                            <td>
+                                <MudLink Href="@($"/assignments/{form.AssignmentId}")" aria-label="@($"{OpenLabel(form.State)}: {form.FormName}")">@OpenLabel(form.State)</MudLink>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
+@code {
+    private CurrentUser? _user;
+    private MyWorkDto? _mine;
+    private string? _error;
+    private bool _showFinished;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _user = await Api.GetAsync<CurrentUser>("api/me");
+            _mine = await Api.GetAsync<MyWorkDto>(ApiRoutes.MyWork);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private List<MyItemDto> Shown(IReadOnlyList<MyItemDto> items) =>
+        items.Where(i => _showFinished || i.Stage is not (WorkItemStage.Done or WorkItemStage.Closed)).ToList();
+
+    private static string OpenLabel(AssignmentState state) => state switch
+    {
+        AssignmentState.NotOpened => "Fill in",
+        AssignmentState.Draft => "Continue",
+        _ => "Open"
+    };
+
+    private sealed record CurrentUser(int Id, string Email);
+}

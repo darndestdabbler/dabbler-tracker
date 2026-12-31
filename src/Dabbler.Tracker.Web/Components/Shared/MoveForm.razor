@@ -1,0 +1,40 @@
+@* Asks for the reason of a move, and for the resolution when it closes the item. *@
+
+<form @onsubmit="@(() => OnConfirm.InvokeAsync(new(_resolution, string.IsNullOrWhiteSpace(_reason) ? null : _reason)))" data-testid="move-form">
+    @if (IsClosing)
+    {
+        <MudSelect T="WorkItemResolution?" @bind-Value="_resolution" Label="Resolution" Disabled="Disabled" Class="mb-2"
+                   ToStringFunc="@(resolution => resolution?.Label() ?? "")">
+            @foreach (var resolution in Enum.GetValues<WorkItemResolution>().Where(r => r != WorkItemResolution.NotIntended))
+            {
+                <MudSelectItem T="WorkItemResolution?" Value="resolution">@resolution.Label()</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    <MudTextField @bind-Value="_reason" Label="@(NeedsReason ? "Reason" : "Reason, if there is one to give")"
+                  Lines="2" MaxLength="1000" Immediate="true" AutoFocus="true" Disabled="Disabled" InputId="move-reason" Class="mb-2" />
+    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+               Disabled="@(Disabled || !IsComplete)">Confirm</MudButton>
+    <MudButton Disabled="Disabled" OnClick="OnCancel">Cancel</MudButton>
+</form>
+
+@code {
+    [Parameter] public bool IsClosing { get; set; }
+
+    [Parameter] public bool NeedsReason { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback<Answer> OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private WorkItemResolution? _resolution;
+    private string _reason = "";
+
+    private bool IsComplete =>
+        (!NeedsReason || !string.IsNullOrWhiteSpace(_reason)) && (!IsClosing || _resolution is not null);
+
+    /// <summary>What the person gave. Resolution is null unless the move closes the item, and Reason when there is none.</summary>
+    public sealed record Answer(WorkItemResolution? Resolution = null, string? Reason = null);
+}

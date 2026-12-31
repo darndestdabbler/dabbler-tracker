@@ -1,0 +1,20 @@
+@* Files of a work item or of one of its comments, each a link that downloads it. *@
+
+<ul class="item-list" data-testid="attachments">
+    @foreach (var attachment in Attachments)
+    {
+        <li @key="attachment.Id" class="item-title">
+            <MudLink Href="@AttachmentDownload.Url(ProjectId, Number, attachment.Id)"
+                     download="@attachment.FileName">@attachment.FileName</MudLink>
+            (@AttachmentDownload.SizeLabel(attachment.ByteSize))
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+
+    [Parameter, EditorRequired] public int Number { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<AttachmentDto> Attachments { get; set; } = [];
+}

@@ -1,0 +1,36 @@
+@* A proposed text as a diff: what stays, and each change with the answers behind it. *@
+
+<div class="diff" data-testid="@TestId">
+    @foreach (var part in Parts)
+    {
+        @if (part.Answers.Count == 0)
+        {
+            <div class="diff-text">@part.Before</div>
+        }
+        else
+        {
+            <div class="diff-change" data-testid="change">
+                @if (part.Before is not null)
+                {
+                    <del class="diff-text">@part.Before</del>
+                }
+                @if (part.After is not null)
+                {
+                    <ins class="diff-text">@part.After</ins>
+                }
+                <ul class="item-list diff-answers" data-testid="answers">
+                    @foreach (var answer in part.Answers)
+                    {
+                        <li><strong>@answer.PersonName</strong> on “@answer.Question”@(answer.Step is null ? "" : $", about the step “{answer.Step}”"): @answer.Answer</li>
+                    }
+                </ul>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ProposedPartDto> Parts { get; set; } = [];
+
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+}
