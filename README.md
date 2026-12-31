@@ -116,6 +116,28 @@ On first run, the app seeds **admin@local.test** in the security database, and o
 3. Click **Send sign-in link**
 4. Open Mailpit at <http://localhost:8025>, find the email, and click the link
 
+## Users and their roles
+
+A SystemAdmin has three more links in the menu; anyone else is refused the pages.
+
+- **Users** (`/admin/users`) lists everyone, and **Search by name or address** finds someone by any part of either.
+- **Roles** (`/admin/roles`) lists the roles. There is one, SystemAdmin. PM, BA, End user and Developer are roles on a project, which its PM gives on the project's page.
+- **Audit log** (`/admin/audit`) shows who was given or lost a role, and which users were added, changed or deleted, by their ids.
+
+**To add someone**, choose **New User** and give their address and name. They join your organization, so a project's PM can add them, and they can sign in at once. Tracker does not mail them: tell them the address of the sign-in page.
+
+**To make someone a SystemAdmin**, open them from **Users**, choose **Change roles**, and then **SystemAdmin** under Available Roles. Choosing it under Assigned Roles takes it away. They have to sign in again to see the menu's links.
+
+The page of one user (`/admin/users/{userId}`) shows their projects, with their roles on each, and does the rest:
+
+- **Rename** changes their name wherever Tracker shows it.
+- **Deactivate** stops them from signing in, and the Api refuses them at once if they are signed in. They get no mail. They stay on their projects, and all they did stays under their name. **Activate** lets them in again.
+- **Delete personal data** is for good: see [Deleting a person's data](#deleting-a-persons-data).
+
+On these pages nobody can deactivate themselves, change their own roles or delete their own data, so there is always a SystemAdmin left. A SystemAdmin who is deactivated or loses the role is signed out when they next load a page, or within a minute on a page that is open.
+
+On the Api these are `GET api/users`, and `GET` and `PUT api/users/{userId}`, for a SystemAdmin only.
+
 ## Who runs a project
 
 Whoever creates a project starts as its PM, adds its members, and gives each of them one or more roles: PM, BA, End user and Developer. No project needs a PM or a BA. While a project has no PM, each of its developers serves as one: they may do all that a PM or a BA may, with their own work too, and are mailed what a PM is mailed. The project page says when that is so. Once someone is made PM, a developer has only a developer's rights again. A creator who wants no PM gives themselves the Developer role, and then takes their PM role away. A project always keeps a PM or a developer: the last one cannot be taken off it.
@@ -132,7 +154,7 @@ A PM who is ill or has left still counts as the project's PM, so its developers 
 
 Until they step in, a SystemAdmin has no more rights on a project than anyone else, except that they can read its [assignments](#who-was-asked-and-who-answered) and correct the submitted ones.
 
-**Have two people who are SystemAdmin**, so that this does not hang on one person either. Only the seeded admin is one at first. No page of Tracker gives the role yet: it is a row in Dabbler.Security's `AppUserRoles` table, for the person's `UserId` and the `RoleId` of `SystemAdmin`, without an `OrganizationMembershipId`. The person also has to be in the organization whose projects they step in on.
+**Have two people who are SystemAdmin**, so that this does not hang on one person either. Only the seeded admin is one at first, and [gives the role](#users-and-their-roles) to someone else. The person also has to be in the organization whose projects they step in on.
 
 ### Finding, archiving and restoring a project
 
@@ -550,7 +572,7 @@ Only people who are still active are mailed, and only those on the project, exce
 
 ## Deleting a person's data
 
-`DELETE api/users/{userId}/personal-data` on the Api deletes what identifies a person, for good. The person can do it themselves, and a SystemAdmin can do it for anyone; no page offers it yet.
+**Delete personal data** on a user's [page](#users-and-their-roles) deletes what identifies a person, for good, once a SystemAdmin confirms it. On the Api it is `DELETE api/users/{userId}/personal-data`, which a person can also send for themselves; no page offers them that, and a SystemAdmin's own page does not either.
 
 - **Overwritten:** their name and address in Dabbler.Security, in the tables' history too. They can no longer sign in, and everything they wrote stays, by "Deleted user".
 - **Deleted:** their roles, sign-in codes, external logins and MFA, their form links, and the drafts they never submitted, with the files.
@@ -629,7 +651,7 @@ The script needs no database. The two packages carry the settings files of this 
 | Feature | Location |
 |---------|----------|
 | Magic-link sign-in | `src/Dabbler.Tracker.Web/Components/Pages/Login.razor` |
-| Security dashboard | `/admin/security` (Dabbler.Security.Blazor) |
+| Users, roles and audit | `src/Dabbler.Tracker.Web/Components/Pages/Admin/`, most of them pages of Dabbler.Security.Blazor |
 | Starter API host | `src/Dabbler.Tracker.Api/Program.cs` |
 | Shared contracts library | `src/Dabbler.Tracker.Shared/` |
 | Pinned form renderer | `src/Dabbler.Tracker.Web/wwwroot/renderer/index.html` |
@@ -682,6 +704,8 @@ dotnet test tests/Dabbler.Tracker.EndToEnd/
 `ItemPageTests` takes an issue from Backlog to Closed on its page, and leaves a project named "Item page" and the time behind on each run.
 
 `BoardPageTests` drags a card to another column of the board, and leaves a project named "Board" and the time behind on each run.
+
+`UsersPageTests` adds a user, makes them a SystemAdmin, deactivates them and deletes their personal data, which leaves a "Deleted user" behind on each run.
 
 `AssignmentPageTests` opens a long form in a window of 1280 by 720 and checks that only the form scrolls. It uses the Api in the same way, and leaves projects named "Long form", "Queue" and "Correction" and the time behind on each run.
 

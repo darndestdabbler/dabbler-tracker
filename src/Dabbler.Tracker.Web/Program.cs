@@ -1,12 +1,16 @@
 using System.Globalization;
 using Dabbler.Tracker.Web.Data;
 using Dabbler.Tracker.Web.Services;
+using Dabbler.Security.Abstractions;
 using Dabbler.Security.Extensions;
 using Dabbler.Security.Blazor.Extensions;
+using Dabbler.Security.Data;
 using Dabbler.Security.Options;
+using Dabbler.Security.Services;
 using Dabbler.Testing.Blazor.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -41,7 +45,6 @@ builder.Services.AddDabblerSecurity(options =>
     {
         pages.Add("/", "Home", "Landing page");
         pages.Add("/projects", "Projects", "Projects and their members");
-        pages.Add("/admin/security", "Security Dashboard", "Runtime security configuration");
     });
 });
 
@@ -58,12 +61,18 @@ builder.Services.PostConfigure<CookieAuthenticationOptions>(
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Events.OnValidatePrincipal = SystemAdminSession.ValidateCookieAsync;
     });
 
 // ── Dabbler.Security.Blazor ──────────────────────────────────────────────────
 builder.Services.AddMemoryCache();
 builder.Services.AddTrackedActions(builder.Configuration);
 builder.Services.AddDabblerSecurityBlazor();
+builder.Services.AddScoped<AuthenticationStateProvider, SystemAdminStateProvider>();
+builder.Services.AddScoped<IUserService, OrganizationUserService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.ConfigureDbContext<DabblerSecurityDbContext>(options =>
+    options.AddInterceptors(new RemovedRoleInterceptor()));
 
 // HTTP client factory (used by Login page for magic-link flow)
 builder.Services.AddHttpClient();

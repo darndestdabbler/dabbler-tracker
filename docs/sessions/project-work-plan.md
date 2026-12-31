@@ -74,7 +74,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 60 | Drag a card to another stage | no | 2026-12-30 |
 | 61 | My work, and my forms | no | 2026-12-30 |
 | 62 | Projects: search, and back from the archive | no | 2026-12-31 |
-| 63 | Users and their roles | — | not declared |
+| 63 | Users and their roles | no | 2026-12-31 |
 | 64 | Release 0.6.0 (release: 0.6.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
@@ -480,3 +480,9 @@ Give a person what is their own through all their projects, and let a PM cancel 
 **Releasable: no.**
 
 Make archiving a project mean something, make it reversible, and make projects findable. In the Api, one MVC resource filter refuses every request that would change an archived project or what it holds, with 409 and a message that says the project is archived and that a PM can restore it; it covers the project's own addresses, a person's form assignment, and the addresses of the project's API token. Someone who is not on the project still gets the 404 they get today. A form link of an archived project mails nobody a new link. A PM restores the project with POST api/projects/{projectId}/restore. Exempt, by a marker on the action, are only restoring, archiving again (which changes nothing), a SystemAdmin's stepping in as PM (without which a project whose PM has left could never be restored), and the preview of a draft form, which saves nothing. The deletion of a person's data and the purge of old drafts are not changes to a project by its members, and go on. On ProjectsPage, a search by name filters the lists, and the archived projects are in a table of their own, shown only when a switch asks for them. On ProjectPage, an archived project says that it is archived, offers a PM Restore, and offers no change that the Api would refuse. The README says so in a short section.
+
+### Session 63 — Users and their roles
+
+**Releasable: no.**
+
+Open the user pages of Dabbler.Security.Blazor in Web for a SystemAdmin (the list of users, a new user, a user's roles, the roles and the audit), each routed by a thin page of Tracker's own, because the library's whole assembly cannot be routed: its login page has the same address as Tracker's. The library stays as it is, at its pinned version. The menu's dead Security Dashboard link gives way to links to these pages, for a SystemAdmin only. A user added there joins the organization of the admin who adds them, so that they can be put on a project. Tracker adds what the library lacks: a search of the users by name and address, and a page for one user with their projects and roles on them, their name, deactivation and reactivation, and the deletion of their personal data, all through the Api, which refuses anyone who is not a SystemAdmin. The README is brought up to date.

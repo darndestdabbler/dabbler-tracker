@@ -37,10 +37,18 @@
             <MudNavLink Href="/projects" Icon="@Icons.Material.Filled.Folder" Match="NavLinkMatch.Prefix">
                 Projects
             </MudNavLink>
-            <MudDivider Class="my-2" />
-            <MudNavLink Href="/admin/security" Icon="@Icons.Material.Filled.Shield" Match="NavLinkMatch.Prefix">
-                Security Dashboard
-            </MudNavLink>
+            <AuthorizeView Roles="@BakedInRoles.SystemAdmin">
+                <MudDivider Class="my-2" />
+                <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
+                    Users
+                </MudNavLink>
+                <MudNavLink Href="/admin/roles" Icon="@Icons.Material.Filled.Security" Match="NavLinkMatch.Prefix">
+                    Roles
+                </MudNavLink>
+                <MudNavLink Href="/admin/audit" Icon="@Icons.Material.Filled.History" Match="NavLinkMatch.Prefix">
+                    Audit log
+                </MudNavLink>
+            </AuthorizeView>
         </MudNavMenu>
     </MudDrawer>
 
@@ -70,7 +78,9 @@
             Default = new DefaultTypography
             {
                 FontFamily = ["Roboto", "Helvetica", "Arial", "sans-serif"]
-            }
+            },
+            // The headings of the library's pages, as large as those of Tracker's own.
+            H1 = new H1Typography { FontSize = "2.125rem", FontWeight = "400", LineHeight = "1.235", LetterSpacing = "normal" }
         }
     };
 

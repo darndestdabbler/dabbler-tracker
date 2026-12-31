@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -254,8 +255,10 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         }
     }
 
-    private DabblerSecurityDbContext CreateSecurityContext() => new SqliteSecurityDbContext(
-        new DbContextOptionsBuilder<DabblerSecurityDbContext>().UseSqlite(_security).Options);
+    /// <summary>For what is given a context to keep; <see cref="Security"/> is enough otherwise.</summary>
+    public DabblerSecurityDbContext CreateSecurityContext(params IInterceptor[] interceptors) => new SqliteSecurityDbContext(
+        new DbContextOptionsBuilder<DabblerSecurityDbContext>()
+            .UseSqlite(_security).AddInterceptors(interceptors).Options);
 
     private static AppUser User(int id, string name, int? organizationId) => new()
     {

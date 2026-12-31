@@ -59,7 +59,7 @@ public static class ApiRoutes
     /// </summary>
     public const string Dabbler = "api/dabbler";
 
-    /// <summary>What identifies a person is deleted at /{userId}/personal-data.</summary>
+    /// <summary>One user is at /{userId}, and what identifies them is deleted at /{userId}/personal-data.</summary>
     public const string Users = "api/users";
 }
 

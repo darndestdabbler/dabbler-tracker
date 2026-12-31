@@ -1,0 +1,172 @@
+@* In place of the library's page to edit a user, whose Delete User removes the
+   row that the person's items and comments refer to. *@
+@page "/admin/users/{UserId:int}"
+@using System.Security.Claims
+@inject TrackerApiClient Api
+@inject NavigationManager Navigation
+@inject IDialogService Dialogs
+
+<PageTitle>@(_details?.User.Name ?? "User") — Dabbler.Tracker</PageTitle>
+
+<MudLink Href="/admin/users">All users</MudLink>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="my-4" role="alert" data-testid="error">@_error</MudAlert>
+}
+
+@if (_details is { User: var user })
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@user.Name</MudText>
+        @if (!user.IsActive)
+        {
+            <MudChip T="string" Size="Size.Small" data-testid="inactive">Inactive</MudChip>
+        }
+    </MudStack>
+    <MudText Class="mb-4" data-testid="address">@user.Email</MudText>
+
+    <MudPaper Class="pa-4 mb-4">
+        <form @onsubmit="RenameAsync" data-testid="rename">
+            <MudStack Row="true" AlignItems="AlignItems.Center">
+                <MudTextField @bind-Value="_name" Label="Name" MaxLength="200" Immediate="true" InputId="user-name" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined"
+                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _name == user.Name)">Rename</MudButton>
+            </MudStack>
+        </form>
+    </MudPaper>
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Roles</MudText>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+        <MudText data-testid="roles">@(user.Roles.Count > 0 ? string.Join(", ", user.Roles) : "None, but for those on a project.")</MudText>
+        @if (!_isSelf)
+        {
+            <MudButton Href="@($"/admin/users/{UserId}/roles")" Variant="Variant.Outlined">Change roles</MudButton>
+        }
+    </MudStack>
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Projects</MudText>
+    @if (_details.Projects.Count > 0)
+    {
+        <MudSimpleTable Class="mb-4" data-testid="projects">
+            <thead>
+                <tr>
+                    <th scope="col">Project</th>
+                    <th scope="col">Roles on it</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var project in _details.Projects)
+                {
+                    <tr @key="project.ProjectId">
+                        <td>@project.Name@(project.IsArchived ? " (archived)" : "")</td>
+                        <td>@string.Join(", ", project.Roles.Select(role => role.Label()))</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+    else
+    {
+        <MudText Class="mb-4" data-testid="no-projects">They are not on any project. A project's PM adds them on its page.</MudText>
+    }
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-2">Account</MudText>
+    @if (_isSelf)
+    {
+        <MudText data-testid="own-account">
+            This is your own account. Another SystemAdmin can change your roles, deactivate it, or delete your personal data.
+        </MudText>
+    }
+    else
+    {
+        <MudPaper Class="pa-4 mb-4">
+            <MudText Class="mb-2">
+                @(user.IsActive
+                    ? "Someone who is deactivated can no longer sign in and gets no mail. They stay on their projects, and all they did stays under their name."
+                    : "They cannot sign in, and get no mail, until they are activated again.")
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="@(user.IsActive ? Color.Warning : Color.Primary)" Disabled="_busy"
+                       OnClick="@(() => ChangeAsync(user.Name, !user.IsActive))">@(user.IsActive ? "Deactivate" : "Activate")</MudButton>
+        </MudPaper>
+        <MudPaper Class="pa-4">
+            <MudText Class="mb-2">
+                Deleting their personal data removes their name, address, roles and unsubmitted drafts for good.
+                What they wrote stays, by "Deleted user", and so do the forms they submitted, as they were signed.
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="_busy"
+                       OnClick="DeletePersonalDataAsync">Delete personal data</MudButton>
+        </MudPaper>
+    }
+}
+else if (_error is null)
+{
+    <MudProgressCircular Indeterminate="true" aria-label="Loading the user" />
+}
+
+@code {
+    [Parameter] public int UserId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> SignedIn { get; set; } = null!;
+
+    private UserDetailsDto? _details;
+    private bool _isSelf;
+    private string _name = "";
+    private string? _error;
+    private bool _busy;
+
+    private string UserUrl => $"{ApiRoutes.Users}/{UserId}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isSelf = (await SignedIn).User.FindFirst(ClaimTypes.NameIdentifier)?.Value == UserId.ToString();
+        await RunAsync(LoadAsync);
+    }
+
+    private Task RenameAsync() => ChangeAsync(_name, _details!.User.IsActive);
+
+    private Task ChangeAsync(string name, bool isActive) => RunAsync(async () =>
+    {
+        await Api.SendAsync(HttpMethod.Put, UserUrl, new ChangeUserRequest(name, isActive));
+        await LoadAsync();
+    });
+
+    private async Task DeletePersonalDataAsync()
+    {
+        if (await Dialogs.ShowMessageBoxAsync(
+            "Delete this person's data?",
+            $"This cannot be undone. {_details!.User.Name} can never sign in again. If they are the only PM of a project, give someone else the role first.",
+            yesText: "Delete", cancelText: "Cancel") == true)
+        {
+            await RunAsync(async () =>
+            {
+                await Api.SendAsync(HttpMethod.Delete, $"{UserUrl}/personal-data");
+                Navigation.NavigateTo("/admin/users");
+            });
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _details = await Api.GetAsync<UserDetailsDto>(UserUrl);
+        _name = _details.User.Name;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

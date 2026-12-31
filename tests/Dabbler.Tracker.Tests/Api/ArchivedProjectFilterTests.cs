@@ -81,7 +81,7 @@ public sealed class ArchivedProjectFilterTests : IDisposable
         Assert.Equal(
             [
                 "Drafting.Preview", "FormLinks.Redeem", "FormLinks.RequestOwn", "Projects.Archive", "Projects.Create",
-                "Projects.Restore", "Projects.StepIn", "Users.DeletePersonalData"
+                "Projects.Restore", "Projects.StepIn", "Users.Change", "Users.DeletePersonalData"
             ],
             notCovered.Order());
     }
