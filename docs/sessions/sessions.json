@@ -1462,9 +1462,9 @@
     {
       "number": 61,
       "title": "My work, and my forms",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-30T19:40:46.115000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-30T20:15:29.001000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -1481,6 +1481,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "f861236b8819ce6152573b2c65e37549a2c72e11",
+        "pushed": true
       }
     },
     {
@@ -1512,7 +1519,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "20fccd9af835c67a6a3eca51c29b16dc815450d8",
+    "lookedAt": "f861236b8819ce6152573b2c65e37549a2c72e11",
     "commits": []
   }
 }
