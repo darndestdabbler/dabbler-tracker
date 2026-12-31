@@ -75,7 +75,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 61 | My work, and my forms | no | 2026-12-30 |
 | 62 | Projects: search, and back from the archive | no | 2026-12-31 |
 | 63 | Users and their roles | no | 2026-12-31 |
-| 64 | Release 0.6.0 (release: 0.6.0) | — | not declared |
+| 64 | Release 0.6.0 (release: 0.6.0) | yes | 2026-12-31 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -486,3 +486,9 @@ Make archiving a project mean something, make it reversible, and make projects f
 **Releasable: no.**
 
 Open the user pages of Dabbler.Security.Blazor in Web for a SystemAdmin (the list of users, a new user, a user's roles, the roles and the audit), each routed by a thin page of Tracker's own, because the library's whole assembly cannot be routed: its login page has the same address as Tracker's. The library stays as it is, at its pinned version. The menu's dead Security Dashboard link gives way to links to these pages, for a SystemAdmin only. A user added there joins the organization of the admin who adds them, so that they can be put on a project. Tracker adds what the library lacks: a search of the users by name and address, and a page for one user with their projects and roles on them, their name, deactivation and reactivation, and the deletion of their personal data, all through the Api, which refuses anyone who is not a SystemAdmin. The README is brought up to date.
+
+### Session 64 — Release 0.6.0 (release: 0.6.0)
+
+**Releasable: yes.**
+
+Release 0.6.0: the framework packs and publishes what is on the trunk.
