@@ -1,0 +1,74 @@
+@page "/admin/users"
+@inject TrackerApiClient Api
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+    }
+    <MudPaper Class="pa-4">
+        <MudTextField @bind-Value="_search" Label="Search by name or address" Immediate="true" Clearable="true"
+                      InputType="InputType.Search" InputId="search-users" />
+    </MudPaper>
+</MudContainer>
+
+@if (string.IsNullOrWhiteSpace(_search))
+{
+    <UserListPage />
+}
+else if (_users is not null)
+{
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Users found</MudText>
+        @if (Found is { Count: > 0 } found)
+        {
+            <MudSimpleTable Hover="true" data-testid="found-users">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Address</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Roles</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in found)
+                    {
+                        <tr @key="user.Id">
+                            <td><MudLink Href="@($"/admin/users/{user.Id}")">@user.Name</MudLink></td>
+                            <td>@user.Email</td>
+                            <td>@(user.IsActive ? "Active" : "Inactive")</td>
+                            <td>@string.Join(", ", user.Roles)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        else
+        {
+            <MudText data-testid="none-found">No user was found.</MudText>
+        }
+    </MudContainer>
+}
+
+@code {
+    private List<UserDto>? _users;
+    private string? _search;
+    private string? _error;
+
+    private List<UserDto> Found => _users!.Where(user => IsFound(user.Name) || IsFound(user.Email)).ToList();
+
+    private bool IsFound(string text) => text.Contains(_search!.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _users = await Api.GetAsync<List<UserDto>>(ApiRoutes.Users);
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

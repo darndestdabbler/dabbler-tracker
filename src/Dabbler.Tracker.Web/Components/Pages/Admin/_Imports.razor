@@ -1,0 +1,5 @@
+@* The library's pages ask for a role that Tracker gives nobody. A page routed
+   from here asks for the one that Tracker's first admin has instead: only the
+   page that is routed is asked for its role. *@
+@using Dabbler.Security.Blazor.Pages.Admin
+@attribute [Authorize(Roles = BakedInRoles.SystemAdmin)]

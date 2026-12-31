@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 060 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 060 transcript</h1>
+<p class="stamp">Rendered 2026-12-30T22:18:30.346Z by dabbler-ai-router 4.2.1 at 6e1b52074847450ecd252e5b385f9b3b577e960a.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-30T16:46:39.779-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 60: Drag a card to another stage</h3>
+<ol><li>Register.</li><li>On the board, let a card be dragged to another column. It makes the same move as the button of session 56 and keeps the same rules: a column the item cannot go to does not take it, a move that needs a reason or a resolution asks for it before it is made, and a move that the Api refuses puts the card back and says why. Every move stays possible from the keyboard, through the buttons on the item's page and a <strong>Move to</strong> menu on the card. bUnit tests, and one browser test that drags a card and reads the new stage.</li></ol>
+<h2>Work Plan</h2>
+<p>Let a card on the board be dragged to another column, which makes the same move as the buttons on the item's page. The Api's list of items gains, for each item, its RowVersion and the moves that the person who asks may make, worked out by the method that the item's page already relies on. The board uses MudBlazor's own drop container, so that a column the item cannot go to does not take it; a move that needs a reason or a resolution asks for it in a dialog before it is made, with the same form as the item's page; and a move that the Api refuses leaves the card in its column and says why in the Api's words. Each card also has a Move to menu, which works from the keyboard. Api tests, bUnit tests, and one browser test that drags a card and reads the new stage.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/b21b69e2c7dd76ac22ea8d45d2025d9f87c2a7ee"><code>b21b69e2c7dd76ac22ea8d45d2025d9f87c2a7ee</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>List moves</td><td><p>Add RowVersion and Moves to WorkItemSummaryDto, and fill them in the list of WorkItemsController with the existing MovesFor and the caller's acting roles. Test in WorkItemsControllerTests.cs that the list gives the same moves as the item's actions, for someone who may move an item and for someone who may not.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/WorkItemContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WorkItemsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/BoardPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/FindItemDialogTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemLinksTests.cs</span></td><td>done</td></tr>
+<tr><td>Move form</td><td><p>Take the form that asks for a move's reason and resolution out of ItemMoves.razor into a shared component, MoveForm.razor, that ItemMoves uses with no change in what a person sees. The tests of the moves in ItemPageTests.cs still pass.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/ItemMoves.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/MoveForm.razor</span></td><td>done</td></tr>
+<tr><td>Board moves</td><td><p>On BoardPage, make the columns drop zones of a MudBlazor drop container and the cards draggable where the item has a move, and give such a card a Move to menu with the stages it can go to. Both make the same move through the Api: a column the item cannot go to does not take the card, a move that needs a reason or a resolution asks for it first in a dialog that holds MoveForm, a dialog called off moves nothing, and a refused move puts the card back and shows the Api's reason. Read the items again after a move. bUnit tests of each in BoardPageTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/BoardPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/MoveDialog.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/wwwroot/app.css</span><br><span class="mono">tests/Dabbler.Tracker.Tests/BoardPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Browser test</td><td><p>Add one browser test, BoardPageTests.cs in tests/Dabbler.Tracker.EndToEnd, that drags a card to another column and reads the new stage. Describe dragging and the Move to menu in the README's part about the board. Have Mailpit, the Api and Web running with this session's code, run the browser test, and look at the board in the browser.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/BoardPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/MoveDialog.razor</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/BoardPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.EndToEnd/ItemPageTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[21:46:39]</span> <span class="muted">run-started</span> session=060 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[21:46:43]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[21:48:44]</span> <span class="muted">run-resumed</span> session=060 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[21:48:44]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[21:48:44]</span> <span class="muted">plan-accepted</span> steps=[&quot;list-moves&quot;,&quot;move-form&quot;,&quot;board-moves&quot;,&quot;browser-test&quot;]</div>
+<div class="line"><span class="at">[21:48:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[21:48:58]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=list-moves</div>
+<div class="line"><span class="at">[21:50:45]</span> <span class="muted">run-resumed</span> session=060 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:50:45]</span> <span class="muted">answer-taken</span> seq=2 step=list-moves status=done notes=The list of items gives each item's RowVersion and the moves the caller may make, tested against the item's actions for a PM and a developer.</div>
+<div class="line"><span class="at">[21:50:53]</span> <span class="muted">report-accepted</span> seq=2 step=list-moves files=[&quot;src/Dabbler.Tracker.Api/Controllers/WorkItemsController.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/WorkItemContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WorkItemsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/BoardPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/FindItemDialogTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemLinksTests.cs&quot;] notes=The list of items gives each item's RowVersion and the moves the caller may make, tested against the item's actions for a PM and a developer.</div>
+<div class="line"><span class="at">[21:50:53]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=move-form</div>
+<div class="line"><span class="at">[21:52:18]</span> <span class="muted">run-resumed</span> session=060 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:52:18]</span> <span class="muted">answer-taken</span> seq=3 step=move-form status=done notes=MoveForm.razor asks for the reason and the resolution, and ItemMoves uses it; the item page's tests pass unchanged.</div>
+<div class="line"><span class="at">[21:52:25]</span> <span class="muted">report-accepted</span> seq=3 step=move-form files=[&quot;src/Dabbler.Tracker.Web/Components/Shared/ItemMoves.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/MoveForm.razor&quot;] notes=MoveForm.razor asks for the reason and the resolution, and ItemMoves uses it; the item page's tests pass unchanged.</div>
+<div class="line"><span class="at">[21:52:25]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=board-moves</div>
+<div class="line"><span class="at">[21:55:19]</span> <span class="muted">run-resumed</span> session=060 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:55:19]</span> <span class="muted">answer-taken</span> seq=4 step=board-moves status=done notes=Cards are dragged between columns with MudBlazor's drop container or moved with a Move to menu; a dialog asks for a reason or a resolution, and a refused move leaves the card where it was and says why.</div>
+<div class="line"><span class="at">[21:55:31]</span> <span class="muted">report-accepted</span> seq=4 step=board-moves files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/BoardPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/MoveDialog.razor&quot;,&quot;src/Dabbler.Tracker.Web/wwwroot/app.css&quot;,&quot;tests/Dabbler.Tracker.Tests/BoardPageTests.cs&quot;] notes=Cards are dragged between columns with MudBlazor's drop container or moved with a Move to menu; a dialog asks for a reason or a resolution, and a refused move leaves the card where it was and says why.</div>
+<div class="line"><span class="at">[21:55:31]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=browser-test</div>
+<div class="line"><span class="at">[22:06:47]</span> <span class="muted">run-resumed</span> session=060 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[22:06:47]</span> <span class="muted">answer-taken</span> seq=5 step=browser-test status=done notes=BoardPageTests.cs drags a card to Clarify in the running app and reads the stage on the item's page; the README describes dragging and Move to. After a look in the browser, BoardPage now shows the reason dialog itself, so the menu and the drag end before it opens.</div>
+<div class="line"><span class="at">[22:06:56]</span> <span class="muted">report-accepted</span> seq=5 step=browser-test files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/BoardPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/MoveDialog.razor&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/BoardPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.EndToEnd/ItemPageTests.cs&quot;] notes=BoardPageTests.cs drags a card to Clarify in the running app and reads the stage on the item's page; the README describes dragging and Move to. After a look in the browser, BoardPage now shows the reason dialog itself, so the menu and the drag end before it opens.</div>
+<div class="line"><span class="at">[22:06:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[22:06:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[22:07:09]</span> <span class="muted">job-started</span> name=verification pid=44972 log=.dabbler/runs/s60/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[22:09:11]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s60/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[22:09:14]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[22:09:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[22:09:20]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[22:09:21]</span> <span class="muted">job-started</span> name=run of record: tracker pid=5260 log=.dabbler/runs/s60/driver/jobs/run-of-record-tracker.log usual=0:59</div>
+<div class="line"><span class="at">[22:10:38]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s60/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[22:10:42]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[22:10:43]</span> <span class="muted">job-started</span> name=run of record: e2e pid=74252 log=.dabbler/runs/s60/driver/jobs/run-of-record-e2e.log usual=5:07</div>
+<div class="line"><span class="at">[22:16:17]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s60/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[22:16:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[22:16:34]</span> <span class="muted">committing</span> subject=Session 60: Drag a card to another stage</div>
+<div class="line"><span class="at">[22:16:45]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[22:17:00]</span> <span class="muted">landed</span> commit=b21b69e2c7dd76ac22ea8d45d2025d9f87c2a7ee</div>
+<div class="line"><span class="at">[22:17:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[22:17:05]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[22:17:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[22:17:13]</span> <span class="muted">job-started</span> name=close pid=71164 log=.dabbler/runs/s60/driver/jobs/close.log</div>
+<div class="line"><span class="at">[22:18:30]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s60/driver/jobs/close.log</div>
+<div class="line"><span class="at">[22:18:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[22:18:30]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>63s</td><td>1416</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>316s</td><td>94</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

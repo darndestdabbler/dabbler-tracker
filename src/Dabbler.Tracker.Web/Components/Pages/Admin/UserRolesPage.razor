@@ -1,0 +1,25 @@
+@page "/admin/users/{UserId:int}/roles"
+@using System.Security.Claims
+
+@* So that there is always a SystemAdmin: the library's page takes away the last one's role too. *@
+@if (_isSelf)
+{
+    <MudAlert Severity="Severity.Info" data-testid="own-roles">
+        These are your own roles. Another SystemAdmin can change them.
+    </MudAlert>
+}
+else
+{
+    <RoleAssignmentPage UserId="UserId" />
+}
+
+@code {
+    [Parameter] public int UserId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> SignedIn { get; set; } = null!;
+
+    private bool _isSelf = true;
+
+    protected override async Task OnParametersSetAsync() =>
+        _isSelf = (await SignedIn).User.FindFirst(ClaimTypes.NameIdentifier)?.Value == UserId.ToString();
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 035 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 035 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T10:23:51.422Z by dabbler-ai-router 3.47.0 at f5780cdac79901579cddb4b9d835810a67eb4aad.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T05:09:47.395-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 35: Requirement origin and verification</h3>
+<ol><li>Register.</li><li>Give a requirement an origin and a verification in Domain. <code>Origin</code> is Stated or Inferred, and every item that exists today is Stated; an issue or a task has none. <code>VerifiedRevisionNumber</code> names the revision a PM or BA verified, and is null when none is, or when a later revision made it stale. An inferred requirement carries its <code>Evidence</code>: where it was read from, as a list of a source path and a short note. Add <code>WorkItem.CreateBaseline</code>, the one way an item is created at Done: an Inferred requirement that describes what the application already does, with a <code>Baselined</code> event and no gate run. It is refused for an issue and for a task. Map them and add a migration. Tests in <code>WorkItemTests.cs</code>.</li><li>Add the three verification actions, in Domain and in Api, for a PM or BA only. *Confirm* verifies the current revision. *Correct* writes a new revision and verifies that one, in one action. *Not intended* closes the requirement with a new resolution, <code>NotIntended</code>, and splits a linked Issue in Backlog that carries the requirement's text and evidence, because the application does this and should not. Each adds its event to the history. They are actions of their own: the pipeline's stage moves stay as they are, and Done stays final for every other item. Tests in <code>RequirementVerificationTests.cs</code>, with <code>PipelineTests.cs</code> updated for the resolution.</li></ol>
+<h2>Work Plan</h2>
+<p>Give a requirement an origin and a verification, so that an application can be brought in with what it does inferred as requirements that nobody has verified yet. A requirement is Stated or Inferred, and an issue or a task has no origin; every requirement that exists today becomes Stated. An inferred one carries its evidence, a list of a source path and a note, and WorkItem.CreateBaseline is the one way an item starts at Done. VerifiedRevisionNumber names the revision a PM or BA verified, and any later revision clears it. A PM or BA verifies an inferred requirement that is Done with one of three actions of their own, in Domain and in Api: Confirm, Correct, and Not intended, which closes it with the new resolution NotIntended and splits an Issue in Backlog, linked with the existing relates-to link. The Issue carries the requirement's text and evidence in its specification, and no acceptance criteria, because the requirement's own criteria describe what is not wanted. The pipeline's stage moves stay as they are: an ordinary close cannot use NotIntended, and Done stays final for every other item. Showing origin, verification and evidence in lists and on pages is session 37's, and the import endpoint and the new link kinds are session 36's.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/8ab1d65cf29b53bfed63fd755f98164ce101f23d"><code>8ab1d65cf29b53bfed63fd755f98164ce101f23d</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Origin and baseline</td><td><p>In Domain, add Origin (Stated or Inferred; null for an issue and a task), Evidence and VerifiedRevisionNumber to WorkItem. Create makes a requirement Stated. A new revision clears the verification. Add WorkItem.CreateBaseline: an Inferred requirement at Done with its evidence and a Baselined event, refused for an issue, for a task, and without evidence. Give the timeline the Baselined kind, which it reads by name. Tests in WorkItemTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.WorkItemTests</code></td><td>yes</td></tr>
+<tr><td>Mapping and migration</td><td><p>Map the origin, the evidence as JSON, and the verified revision, and add one migration, which makes every requirement that exists Stated. Test in TrackerDbContextTests.cs that a baseline comes back from the database as it was saved.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~TrackerDbContextTests</code><br><code>dotnet ef migrations has-pending-model-changes --project src/Dabbler.Tracker.Api --context TrackerDbContext</code></td><td>yes</td></tr>
+<tr><td>Verification in domain</td><td><p>Add Confirm, Correct and MarkNotIntended to WorkItem, each for an inferred requirement that is Done, and each with its event. MarkNotIntended closes the requirement with the new resolution NotIntended and returns the Issue it splits off. The pipeline refuses that resolution for an ordinary close. Shared gets the resolution and the event kinds by the same names, and the item page a readable label for the resolution. Tests in WorkItemTests.cs, PipelineTests.cs and ItemPageTests.cs.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~Domain.WorkItemTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~PipelineTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~ItemPageTests</code></td><td>yes</td></tr>
+<tr><td>Verification in api</td><td><p>Add POST confirm, correct and not-intended to WorkItemsController, for a PM or BA only, with the item's RowVersion. Not intended saves the closed requirement, its Issue and the link in one transaction. Tests in RequirementVerificationTests.cs: each action with its history, the roles, a stale copy, and the items each is refused for. Describe the actions in the README, and add the resolution to the solution plan's list of them.</p></td><td></td><td><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~RequirementVerificationTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemsControllerTests</code><br><code>dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --filter FullyQualifiedName~WorkItemTransitionsTests</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[10:09:47]</span> <span class="muted">run-started</span> session=035 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[10:09:47]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[10:12:25]</span> <span class="muted">run-resumed</span> session=035 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[10:12:25]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[10:12:25]</span> <span class="muted">plan-accepted</span> steps=[&quot;origin-and-baseline&quot;,&quot;mapping-and-migration&quot;,&quot;verification-in-domain&quot;,&quot;verification-in-api&quot;]</div>
+<div class="line"><span class="at">[10:12:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[10:12:28]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=origin-and-baseline</div>
+<div class="line"><span class="at">[10:13:23]</span> <span class="muted">run-resumed</span> session=035 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:13:23]</span> <span class="muted">answer-taken</span> seq=2 step=origin-and-baseline status=done notes=Requirements have an origin, evidence and a verified revision; CreateBaseline starts an inferred one at Done</div>
+<div class="line"><span class="at">[10:13:26]</span> <span class="muted">check-started</span> step=origin-and-baseline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[10:13:33]</span> <span class="muted">check-ended</span> step=origin-and-baseline argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[10:13:35]</span> <span class="muted">report-accepted</span> seq=2 step=origin-and-baseline files=[] notes=Requirements have an origin, evidence and a verified revision; CreateBaseline starts an inferred one at Done</div>
+<div class="line"><span class="at">[10:13:35]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=mapping-and-migration</div>
+<div class="line"><span class="at">[10:15:48]</span> <span class="muted">run-resumed</span> session=035 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:15:48]</span> <span class="muted">answer-taken</span> seq=3 step=mapping-and-migration status=done notes=Mapped the three columns and added the migration; its idempotent script was also run on a throwaway SQL Server database, where a requirement became Stated and an issue got no origin</div>
+<div class="line"><span class="at">[10:15:50]</span> <span class="muted">check-started</span> step=mapping-and-migration argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;]</div>
+<div class="line"><span class="at">[10:16:00]</span> <span class="muted">check-ended</span> step=mapping-and-migration argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~TrackerDbContextTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[10:16:00]</span> <span class="muted">check-started</span> step=mapping-and-migration argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;]</div>
+<div class="line"><span class="at">[10:16:05]</span> <span class="muted">check-ended</span> step=mapping-and-migration argv=[&quot;dotnet&quot;,&quot;ef&quot;,&quot;migrations&quot;,&quot;has-pending-model-changes&quot;,&quot;--project&quot;,&quot;src/Dabbler.Tracker.Api&quot;,&quot;--context&quot;,&quot;TrackerDbContext&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[10:16:06]</span> <span class="muted">report-accepted</span> seq=3 step=mapping-and-migration files=[] notes=Mapped the three columns and added the migration; its idempotent script was also run on a throwaway SQL Server database, where a requirement became Stated and an issue got no origin</div>
+<div class="line"><span class="at">[10:16:06]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=verification-in-domain</div>
+<div class="line"><span class="at">[10:17:09]</span> <span class="muted">run-resumed</span> session=035 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:17:09]</span> <span class="muted">answer-taken</span> seq=4 step=verification-in-domain status=done notes=Confirm, Correct and MarkNotIntended for an inferred requirement that is Done, each with its event; an ordinary close cannot use NotIntended</div>
+<div class="line"><span class="at">[10:17:12]</span> <span class="muted">check-started</span> step=verification-in-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItemTests&quot;]</div>
+<div class="line"><span class="at">[10:17:19]</span> <span class="muted">check-ended</span> step=verification-in-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~Domain.WorkItemTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[10:17:19]</span> <span class="muted">check-started</span> step=verification-in-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;]</div>
+<div class="line"><span class="at">[10:17:26]</span> <span class="muted">check-ended</span> step=verification-in-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~PipelineTests&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[10:17:26]</span> <span class="muted">check-started</span> step=verification-in-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;]</div>
+<div class="line"><span class="at">[10:17:34]</span> <span class="muted">check-ended</span> step=verification-in-domain argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~ItemPageTests&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[10:17:35]</span> <span class="muted">report-accepted</span> seq=4 step=verification-in-domain files=[] notes=Confirm, Correct and MarkNotIntended for an inferred requirement that is Done, each with its event; an ordinary close cannot use NotIntended</div>
+<div class="line"><span class="at">[10:17:35]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=verification-in-api</div>
+<div class="line"><span class="at">[10:20:13]</span> <span class="muted">run-resumed</span> session=035 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:20:13]</span> <span class="muted">answer-taken</span> seq=5 step=verification-in-api status=done notes=POST confirm, correct and not-intended for a PM or BA; not-intended saves the requirement, its Issue and the link in one transaction; the stack database is migrated and the apps rebuilt for e2e</div>
+<div class="line"><span class="at">[10:20:15]</span> <span class="muted">check-started</span> step=verification-in-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RequirementVerificationTests&quot;]</div>
+<div class="line"><span class="at">[10:20:24]</span> <span class="muted">check-ended</span> step=verification-in-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RequirementVerificationTests&quot;] outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[10:20:24]</span> <span class="muted">check-started</span> step=verification-in-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;]</div>
+<div class="line"><span class="at">[10:20:33]</span> <span class="muted">check-ended</span> step=verification-in-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemsControllerTests&quot;] outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[10:20:33]</span> <span class="muted">check-started</span> step=verification-in-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;]</div>
+<div class="line"><span class="at">[10:20:44]</span> <span class="muted">check-ended</span> step=verification-in-api argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~WorkItemTransitionsTests&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[10:20:45]</span> <span class="muted">report-accepted</span> seq=5 step=verification-in-api files=[] notes=POST confirm, correct and not-intended for a PM or BA; not-intended saves the requirement, its Issue and the link in one transaction; the stack database is migrated and the apps rebuilt for e2e</div>
+<div class="line"><span class="at">[10:20:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[10:20:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[10:20:46]</span> <span class="muted">job-started</span> name=verification pid=34896 log=.dabbler/runs/s35/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:22:20]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s35/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:22:20]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[10:22:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[10:22:20]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[10:22:20]</span> <span class="muted">job-started</span> name=run of record: tracker pid=65464 log=.dabbler/runs/s35/driver/jobs/run-of-record-tracker.log usual=0:32</div>
+<div class="line"><span class="at">[10:22:53]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s35/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[10:22:53]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[10:22:53]</span> <span class="muted">job-started</span> name=run of record: e2e pid=26384 log=.dabbler/runs/s35/driver/jobs/run-of-record-e2e.log usual=0:34</div>
+<div class="line"><span class="at">[10:23:28]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s35/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[10:23:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[10:23:31]</span> <span class="muted">committing</span> subject=Session 35: Requirement origin and verification</div>
+<div class="line"><span class="at">[10:23:32]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[10:23:36]</span> <span class="muted">landed</span> commit=8ab1d65cf29b53bfed63fd755f98164ce101f23d</div>
+<div class="line"><span class="at">[10:23:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[10:23:37]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[10:23:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[10:23:37]</span> <span class="muted">job-started</span> name=close pid=53924 log=.dabbler/runs/s35/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:23:51]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s35/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:23:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[10:23:51]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>31s</td><td>952</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>33s</td><td>76</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

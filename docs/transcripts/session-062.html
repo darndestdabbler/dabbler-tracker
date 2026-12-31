@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 062 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 062 transcript</h1>
+<p class="stamp">Rendered 2026-12-31T09:03:25.575Z by dabbler-ai-router 4.2.1 at 6b060e5a00eca8a0e6bed27bf7e24eda7f9598cd.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-31T03:37:05.992-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 62: Projects: search, and back from the archive</h3>
+<ol><li>Register.</li><li>On <code>ProjectsPage</code>, add a search by name, and show the archived projects apart, only when asked for. Tests.</li><li>Make the archive mean something and undo it. An archived project refuses every change to it and to what it holds, and says that it is archived; a PM can <strong>Restore</strong> it, which the page today says cannot be done. Tests in the controllers' tests: a change to an archived project is refused, and is taken after it is restored.</li></ol>
+<h2>Work Plan</h2>
+<p>Make archiving a project mean something, make it reversible, and make projects findable. In the Api, one MVC resource filter refuses every request that would change an archived project or what it holds, with 409 and a message that says the project is archived and that a PM can restore it; it covers the project's own addresses, a person's form assignment, and the addresses of the project's API token. Someone who is not on the project still gets the 404 they get today. A form link of an archived project mails nobody a new link. A PM restores the project with POST api/projects/{projectId}/restore. Exempt, by a marker on the action, are only restoring, archiving again (which changes nothing), a SystemAdmin's stepping in as PM (without which a project whose PM has left could never be restored), and the preview of a draft form, which saves nothing. The deletion of a person's data and the purge of old drafts are not changes to a project by its members, and go on. On ProjectsPage, a search by name filters the lists, and the archived projects are in a table of their own, shown only when a switch asks for them. On ProjectPage, an archived project says that it is archived, offers a PM Restore, and offers no change that the Api would refuse. The README says so in a short section.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/604126ba8d6964190c59c6c629ea09e678823cdd"><code>604126ba8d6964190c59c6c629ea09e678823cdd</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Api archive</td><td><p>In Dabbler.Tracker.Api, add the filter that refuses changes to an archived project and to what it holds, with its marker for the exempt actions, register it for all controllers, refuse a new form link from FormLinkService for an archived project, and add the Restore action to ProjectsController. Tests in the controllers' tests: changes to an archived project are refused with the reason and nothing is stored, and are taken after it is restored, for the project itself, its members, its items, a form response and its attachments, a form link and the API token's addresses; reading still works; who may restore; and someone off the project still gets 404.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/DraftingController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormLinksController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/ProjectsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Data/ArchivedProjectFilter.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/FormLinkService.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/Projects/Project.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ArchivedProjectFilterTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DabblerEndpointsTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FormLinksControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FormResponsesControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ProjectMembersControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ProjectsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerApiFactory.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WorkItemsControllerTests.cs</span></td><td>done</td></tr>
+<tr><td>Projects page</td><td><p>On ProjectsPage, add a search by name over the projects listed, and show the archived ones in a table apart, only when a switch asks for them. The same search and switch apply to the projects a SystemAdmin can step in on. bUnit tests in ProjectsPageTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ProjectsPage.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ProjectsPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Project page</td><td><p>On ProjectPage, let a PM restore an archived project, say on it that it is archived and refuses changes, offer no rename, member change or new item while it is, and correct the archive question that says it cannot be undone. bUnit tests in ProjectPageTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ProjectPage.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ProjectPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Readme</td><td><p>Add a short section to the README on searching projects, archiving and restoring, with the Api's actions, what is refused and what is exempt.</p></td><td><span class="mono">README.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[08:37:06]</span> <span class="muted">run-started</span> session=062 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[08:37:10]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[08:40:47]</span> <span class="muted">run-resumed</span> session=062 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[08:40:47]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[08:40:47]</span> <span class="muted">plan-accepted</span> steps=[&quot;api-archive&quot;,&quot;projects-page&quot;,&quot;project-page&quot;,&quot;readme&quot;]</div>
+<div class="line"><span class="at">[08:41:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[08:41:01]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=api-archive</div>
+<div class="line"><span class="at">[08:46:37]</span> <span class="muted">run-resumed</span> session=062 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:46:37]</span> <span class="muted">answer-taken</span> seq=2 step=api-archive status=done notes=A resource filter refuses changes to an archived project with 409; Restore added; a form link of an archived project mails no new link. Api tests pass (735).</div>
+<div class="line"><span class="at">[08:46:45]</span> <span class="muted">report-accepted</span> seq=2 step=api-archive files=[&quot;src/Dabbler.Tracker.Api/Controllers/DraftingController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormLinksController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/ProjectsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Data/ArchivedProjectFilter.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/FormLinkService.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;src/Dabbler.Tracker.Domain/Projects/Project.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ArchivedProjectFilterTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DabblerEndpointsTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FormLinksControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FormResponsesControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ProjectMembersControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ProjectsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerApiFactory.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WorkItemsControllerTests.cs&quot;] notes=A resource filter refuses changes to an archived project with 409; Restore added; a form link of an archived project mails no new link. Api tests pass (735).</div>
+<div class="line"><span class="at">[08:46:45]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=projects-page</div>
+<div class="line"><span class="at">[08:48:27]</span> <span class="muted">run-resumed</span> session=062 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:48:27]</span> <span class="muted">answer-taken</span> seq=3 step=projects-page status=done notes=Search by name and a Show archived projects switch on ProjectsPage; archived projects are in tables apart; ProjectsPageTests pass (10).</div>
+<div class="line"><span class="at">[08:48:30]</span> <span class="muted">report-accepted</span> seq=3 step=projects-page files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/ProjectsPage.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/ProjectsPageTests.cs&quot;] notes=Search by name and a Show archived projects switch on ProjectsPage; archived projects are in tables apart; ProjectsPageTests pass (10).</div>
+<div class="line"><span class="at">[08:48:30]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=project-page</div>
+<div class="line"><span class="at">[08:49:24]</span> <span class="muted">run-resumed</span> session=062 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:49:24]</span> <span class="muted">answer-taken</span> seq=4 step=project-page status=done notes=A PM restores an archived project from its page, which says it is archived and offers no change meanwhile; ProjectPageTests pass (16).</div>
+<div class="line"><span class="at">[08:49:31]</span> <span class="muted">report-accepted</span> seq=4 step=project-page files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/ProjectPage.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/ProjectPageTests.cs&quot;] notes=A PM restores an archived project from its page, which says it is archived and offers no change meanwhile; ProjectPageTests pass (16).</div>
+<div class="line"><span class="at">[08:49:31]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=readme</div>
+<div class="line"><span class="at">[08:51:40]</span> <span class="muted">run-resumed</span> session=062 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:51:40]</span> <span class="muted">answer-taken</span> seq=5 step=readme status=done notes=README section on finding, archiving and restoring a project; the compose stack is rebuilt from this session's code and healthy for the e2e suite.</div>
+<div class="line"><span class="at">[08:51:46]</span> <span class="muted">report-accepted</span> seq=5 step=readme files=[&quot;README.md&quot;] notes=README section on finding, archiving and restoring a project; the compose stack is rebuilt from this session's code and healthy for the e2e suite.</div>
+<div class="line"><span class="at">[08:51:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[08:51:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[08:51:57]</span> <span class="muted">job-started</span> name=verification pid=75348 log=.dabbler/runs/s62/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:54:19]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s62/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:54:23]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[08:54:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[08:54:29]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[08:54:31]</span> <span class="muted">job-started</span> name=run of record: tracker pid=58156 log=.dabbler/runs/s62/driver/jobs/run-of-record-tracker.log usual=1:01</div>
+<div class="line"><span class="at">[08:55:46]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s62/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[08:55:50]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[08:55:51]</span> <span class="muted">job-started</span> name=run of record: e2e pid=40408 log=.dabbler/runs/s62/driver/jobs/run-of-record-e2e.log usual=5:07</div>
+<div class="line"><span class="at">[09:01:51]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s62/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[09:01:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[09:02:03]</span> <span class="muted">committing</span> subject=Session 62: Projects: search, and back from the archive</div>
+<div class="line"><span class="at">[09:02:07]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[09:02:19]</span> <span class="muted">landed</span> commit=604126ba8d6964190c59c6c629ea09e678823cdd</div>
+<div class="line"><span class="at">[09:02:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[09:02:20]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[09:02:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[09:02:26]</span> <span class="muted">job-started</span> name=close pid=39896 log=.dabbler/runs/s62/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:03:25]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s62/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:03:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[09:03:25]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `FormLinkService.SendAsync` has no archive guard, so a direct or in-flight `NotifyAsync` can still create and mail a token after archival. A stronger service-level guard would enforce the “no new link” invariant despite timing or future callers.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>65s</td><td>1477</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>353s</td><td>94</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
