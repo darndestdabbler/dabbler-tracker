@@ -1493,9 +1493,9 @@
     {
       "number": 62,
       "title": "Projects: search, and back from the archive",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-31T03:35:55.948000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-31T04:03:01.564000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -1512,6 +1512,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "604126ba8d6964190c59c6c629ea09e678823cdd",
+        "pushed": true
       }
     },
     {
@@ -1534,7 +1541,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "e998b0780ad5bf31ea97805edbba53aa6e785a80",
+    "lookedAt": "604126ba8d6964190c59c6c629ea09e678823cdd",
     "commits": []
   }
 }
