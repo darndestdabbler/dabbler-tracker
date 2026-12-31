@@ -1,0 +1,201 @@
+@* Where a form link leads. Opening it does nothing, because mail scanners open
+   links too: the link is used once the person clicks. The token is after the #
+   in the address, which only the browser and this page's circuit ever see. *@
+@page "/form-link"
+@layout Dabbler.Tracker.Web.Components.Layout.AuthLayout
+@attribute [AllowAnonymous]
+@using Dabbler.Security.Services
+@using Microsoft.Extensions.Caching.Memory
+@inject TrackerApiClient Api
+@inject IMagicLinkService Codes
+@inject IMemoryCache Cache
+@inject NavigationManager Navigation
+@inject ILogger<FormLinkPage> Logger
+
+<PageTitle>Open your form — Dabbler.Tracker</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8" data-testid="form-link-page">
+    <MudPaper Elevation="2" Class="pa-8">
+        <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Open your form</MudText>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4" role="alert" data-testid="error">@_error</MudAlert>
+        }
+
+        @switch (_step)
+        {
+            case Step.Loading:
+                <MudProgressCircular Indeterminate="true" aria-label="Reading the link" />
+                break;
+
+            case Step.NoLink:
+                <MudText data-testid="no-link">
+                    Open this page with the link in your mail. If you were sent a 6-digit code,
+                    type it in the page where you asked for it.
+                </MudText>
+                break;
+
+            case Step.Ready:
+                <MudText Class="mb-4">
+                    You have been asked to fill in a form. To check that the link is yours, we will
+                    send a 6-digit code to the address the link was sent to.
+                </MudText>
+                <MudButton OnClick="SendCodeAsync" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                           Disabled="_busy" data-testid="send-code">Send me the code</MudButton>
+                break;
+
+            case Step.EnterCode:
+                <MudText Class="mb-4" data-testid="code-sent">
+                    We sent a 6-digit code to <strong>@_maskedEmail</strong>. It works for 15 minutes.
+                </MudText>
+                <form @onsubmit="CheckCodeAsync" data-testid="check-code">
+                    <MudTextField @bind-Value="_code" Label="6-digit code" MaxLength="6" Immediate="true"
+                                  InputId="form-link-code" Class="mb-4" Disabled="_busy"
+                                  InputMode="InputMode.numeric" autocomplete="one-time-code" />
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                               FullWidth="true" Class="mb-3"
+                               Disabled="@(_busy || _code.Trim().Length != 6)">Open the form</MudButton>
+                </form>
+                <MudButton OnClick="SendCodeAsync" FullWidth="true" Disabled="_busy"
+                           data-testid="resend-code">Send a new code</MudButton>
+                break;
+
+            case Step.AskForOwn:
+                <MudText Class="mb-4">
+                    Type your own email address. If you were asked to fill in this form too, we will
+                    send you your own link.
+                </MudText>
+                <form @onsubmit="RequestOwnAsync" data-testid="request-own">
+                    <MudTextField @bind-Value="_email" Label="Your email address" InputType="InputType.Email"
+                                  Immediate="true" InputId="form-link-email" Class="mb-4" Disabled="_busy"
+                                  autocomplete="email" />
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                               FullWidth="true" Class="mb-3"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_email))">Send my link</MudButton>
+                </form>
+                <MudButton OnClick="@(() => Show(Step.Ready))" FullWidth="true" Disabled="_busy">Back</MudButton>
+                break;
+
+            case Step.OwnRequested:
+                <MudAlert Severity="Severity.Info" role="status" data-testid="own-requested">
+                    If <strong>@_email.Trim()</strong> was asked to fill in this form, a link is on its way there.
+                </MudAlert>
+                break;
+        }
+
+        @if (_step is Step.Ready or Step.EnterCode)
+        {
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.body2">
+                Not you?
+                <MudButton OnClick="@(() => Show(Step.AskForOwn))" Color="Color.Primary" Size="Size.Small"
+                           Disabled="_busy" data-testid="not-you">Request your own link</MudButton>
+            </MudText>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private enum Step { Loading, NoLink, Ready, EnterCode, AskForOwn, OwnRequested }
+
+    private Step _step;
+    private string _token = "";
+    private string _maskedEmail = "";
+    private string _code = "";
+    private string _email = "";
+    private string? _error;
+    private bool _busy;
+
+    // Runs in the circuit only: while prerendering, there is no fragment to read.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _token = new Uri(Navigation.Uri).Fragment.TrimStart('#');
+        Show(_token.Length > 0 ? Step.Ready : Step.NoLink);
+        if (_token.Length > 0)
+        {
+            // Out of the address bar and the browser's history.
+            Navigation.NavigateTo("/form-link", replace: true);
+        }
+
+        StateHasChanged();
+    }
+
+    private Task SendCodeAsync() => TryAsync(async () =>
+    {
+        var link = await RedeemAsync();
+
+        // The mail also has a sign-in link; it leads here, where it opens nothing.
+        var issued = await Codes.IssueAsync(
+            link.Email, $"{Navigation.BaseUri}form-link", ipAddress: null, CancellationToken.None);
+        if (!issued.Accepted)
+        {
+            _error = "The code could not be sent. Please try again later.";
+            return;
+        }
+
+        _maskedEmail = $"{link.Email[0]}***{link.Email[link.Email.IndexOf('@')..]}";
+        _code = "";
+        _step = Step.EnterCode;
+    });
+
+    private Task CheckCodeAsync() => TryAsync(async () =>
+    {
+        // Again, because the link may have stopped being valid since.
+        var link = await RedeemAsync();
+        var result = await Codes.VerifyByCodeAsync(link.Email, _code.Trim(), CancellationToken.None);
+        if (!result.Success || result.UserId != link.UserId)
+        {
+            _error = "That code is wrong or has expired.";
+            return;
+        }
+
+        Navigation.NavigateTo(
+            FormLinkSession.Prepare(Cache, new FormLinkSignIn(link.UserId, link.OrganizationId, link.AssignmentId)),
+            forceLoad: true);
+    });
+
+    private Task RequestOwnAsync() => TryAsync(async () =>
+    {
+        await Api.SendAsync(
+            HttpMethod.Post, $"{ApiRoutes.FormLinks}/request-own", new RequestOwnFormLinkRequest(_token, _email));
+        _step = Step.OwnRequested;
+    });
+
+    private Task<RedeemedFormLinkDto> RedeemAsync() => Api.SendAsync<RedeemedFormLinkDto>(
+        HttpMethod.Post, $"{ApiRoutes.FormLinks}/redeem", new RedeemFormLinkRequest(_token));
+
+    private void Show(Step step)
+    {
+        _error = null;
+        _step = step;
+    }
+
+    private async Task TryAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (TrackerApiException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The code for a form link could not be sent or checked.");
+            _error = "Something went wrong. Please try again later.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

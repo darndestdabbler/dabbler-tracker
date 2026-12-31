@@ -1,0 +1,234 @@
+@* Lets a person choose files, or paste them anywhere on the page: so there is one of these on a page.
+   They stay in the browser until the page that holds it has them sent, one after another. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject TrackerApiClient Api
+
+<div class="file-picker" @ref="_picker">
+    <label for="files">
+        Paste a screenshot anywhere on this page, or choose images and a form's JSON
+        file@(_limits is null ? "" : $" of up to {AttachmentDownload.SizeLabel(_limits.MaxImageBytes)} each")@if (AllowRecordings)
+        {
+            <text>, or MP4 and WebM recordings@(_limits is null ? "" : $" of up to {AttachmentDownload.SizeLabel(_limits.MaxRecordingBytes)} each")</text>
+        }. At most @MaxFiles files.
+    </label>
+    @* The browser forgets the files of an input at its next choice. So each
+       choice gets an input of its own, which stays until its files are sent. *@
+    @foreach (var input in Files.Select(file => file.Input).Append(_input).Distinct().OrderDescending())
+    {
+        <InputFile @key="input" id="@(input == _input ? "files" : null)" hidden="@(input != _input)"
+                   OnChange="AddFilesAsync" multiple disabled="@(Busy || _limits is null)" accept="@Accept" />
+    }
+    @if (Files.Count > 0)
+    {
+        <ul data-testid="files">
+            @foreach (var file in Files)
+            {
+                <li @key="file">
+                    <span>@file.Name (@AttachmentDownload.SizeLabel(file.Size))</span>
+                    @if (_cancel is not null && file == Files[0])
+                    {
+                        <div class="file-progress" data-testid="sending">
+                            <MudProgressLinear Color="Color.Primary" Value="_percent" aria-label="@($"Sending {file.Name}")" />
+                            <span>@_percent%</span>
+                            <MudButton Size="Size.Small" OnClick="CancelAsync">Cancel</MudButton>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Disabled="Busy"
+                                       OnClick="@(() => RemoveAsync(file))" aria-label="@($"Remove {file.Name}")" />
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private const int MaxFiles = 10;
+
+    /// <summary>The files chosen so far, and not sent yet.</summary>
+    [Parameter, EditorRequired] public List<ChosenFile> Files { get; set; } = [];
+
+    [Parameter] public EventCallback<List<ChosenFile>> FilesChanged { get; set; }
+
+    /// <summary>Whether the page is sending what the person entered.</summary>
+    [Parameter, EditorRequired] public bool Busy { get; set; }
+
+    /// <summary>Why a file was not taken, for the page to show.</summary>
+    [Parameter, EditorRequired] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
+    /// <summary>Whether a screen recording may be chosen too.</summary>
+    [Parameter] public bool AllowRecordings { get; set; }
+
+    private AttachmentLimitsDto? _limits;
+
+    private ElementReference _picker;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _paste;
+
+    // The input to choose with now, and the one that was there at the last render.
+    private int _input;
+    private int _renderedInput;
+
+    // While a file is being sent.
+    private CancellationTokenSource? _cancel;
+    private int _percent;
+
+    private string Accept => "image/png,image/jpeg,image/gif,image/webp,application/json,.json"
+        + (AllowRecordings ? ",video/mp4,video/webm" : "");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _limits = await Api.GetAsync<AttachmentLimitsDto>(ApiRoutes.AttachmentLimits);
+        }
+        catch (TrackerApiException ex)
+        {
+            await ErrorChanged.InvokeAsync(ex.Message);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/paste-files.js");
+            _paste = await _module.InvokeAsync<IJSObjectReference>("forwardPastedFiles", _picker);
+        }
+
+        if (_renderedInput != _input && _module is not null)
+        {
+            _renderedInput = _input;
+            await _module.InvokeVoidAsync("keepFocus", _picker);
+        }
+    }
+
+    private async Task AddFilesAsync(InputFileChangeEventArgs chosen)
+    {
+        if (_limits is null) return;
+
+        if (Files.Count + chosen.FileCount > MaxFiles)
+        {
+            await ErrorChanged.InvokeAsync($"At most {MaxFiles} files can be attached here.");
+            return;
+        }
+
+        string? error = null;
+        var count = Files.Count;
+        foreach (var file in chosen.GetMultipleFiles(MaxFiles))
+        {
+            if (ReasonToRefuse(file) is { } reason)
+            {
+                error = reason;
+            }
+            else
+            {
+                Files.Add(new ChosenFile(file, _input));
+            }
+        }
+
+        if (Files.Count > count) _input++;
+
+        await ErrorChanged.InvokeAsync(error);
+        await FilesChanged.InvokeAsync(Files);
+    }
+
+    /// <summary>What can be told before it is sent. The Api looks at the bytes.</summary>
+    private string? ReasonToRefuse(IBrowserFile file)
+    {
+        var isVideo = file.ContentType.StartsWith("video/");
+        if (isVideo && !AllowRecordings)
+        {
+            return $"{file.Name} is a recording, which cannot be attached here.";
+        }
+
+        if (isVideo && file.ContentType is not ("video/mp4" or "video/webm"))
+        {
+            return $"{file.Name} is not an MP4 or WebM recording.";
+        }
+
+        var limit = isVideo ? _limits!.MaxRecordingBytes : _limits!.MaxImageBytes;
+        return file.Size > limit ? $"{file.Name} is larger than {AttachmentDownload.SizeLabel(limit)}." : null;
+    }
+
+    private Task RemoveAsync(ChosenFile file)
+    {
+        Files.Remove(file);
+        return FilesChanged.InvokeAsync(Files);
+    }
+
+    /// <summary>
+    /// Sends the first of the files from the browser to the address, under
+    /// another name if one is given, and takes it off the list. When that
+    /// fails, or the person cancels it, the file stays.
+    /// </summary>
+    public async Task<AttachmentDto> SendNextAsync(string url, string? name = null)
+    {
+        var file = Files[0];
+        using var cancel = new CancellationTokenSource();
+        (_cancel, _percent) = (cancel, 0);
+        StateHasChanged();
+        try
+        {
+            await using var content = file.OpenRead(cancel.Token);
+            var added = await Api.SendFileAsync(
+                url, name ?? file.Name, content, sent => ShowProgress(sent, file.Size), cancel.Token);
+            Files.Remove(file);
+            return added;
+        }
+        finally
+        {
+            _cancel = null;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowProgress(long sent, long size)
+    {
+        var percent = (int)(sent * 100 / size);
+        if (percent == _percent) return;
+
+        _percent = percent;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private Task CancelAsync() => _cancel?.CancelAsync() ?? Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        // Nobody is left to see a file arrive.
+        await CancelAsync();
+        try
+        {
+            if (_paste is not null)
+            {
+                await _paste.InvokeVoidAsync("dispose");
+                await _paste.DisposeAsync();
+            }
+
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser has gone, and the listener with it.
+        }
+    }
+
+    // A class, so that two files alike are still two files.
+    public sealed class ChosenFile(IBrowserFile file, int input)
+    {
+        public string Name => file.Name;
+
+        public long Size => file.Size;
+
+        /// <summary>Which input the browser keeps the file at.</summary>
+        public int Input => input;
+
+        public Stream OpenRead(CancellationToken ct) => file.OpenReadStream(file.Size, ct);
+    }
+}

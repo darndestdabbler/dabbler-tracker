@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 042 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 042 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T18:09:50.091Z by dabbler-ai-router 3.48.0 at e6242cdb582cef7d7613de5e525327a7f0d77122.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T12:53:40.152-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 42: Walkthrough media from attachments</h3>
+<ol><li>Register.</li><li>Let an attachment be a screen recording. <code>Attachment</code> accepts MP4 and WebM, told by their bytes as the images are. A recording is written to the store as a stream and hashed as it is written, never held whole in memory, and <code>AttachmentOptions</code> gains the largest size of an image and of a recording. A download answers range requests, so that a recording can be moved through. Tests in <code>AttachmentTests.cs</code>, <code>FileSystemAttachmentStoreTests.cs</code> and <code>AttachmentsControllerTests.cs</code>, including a range request and a file over the limit.</li><li>Let a step of a form that Tracker holds name an attachment of the form's project, as <code>attachment:&lt;id&gt;</code>, for an image, a recording or a poster. Publishing a version refuses an id that is not an attachment of that project or is of the wrong kind, and stamps each with the attachment's <code>sha256</code>, so the signed response records what the person was shown. Each time a form is handed to the renderer, the Api writes a fresh signed attachment link in place of each name, because a form link outlives a signed link; a copy somebody downloaded keeps links that expire. Tests in <code>WalkthroughMediaTests.cs</code>, including no attachment across organizations.</li></ol>
+<h2>Work Plan</h2>
+<p>Let an attachment be a screen recording, and let the steps of a walkthrough name attachments of the form's project. Attachment accepts MP4 and WebM by their bytes; the store writes every file as a stream and hashes it as it writes; AttachmentOptions gains the largest size of an image and of a recording; and downloads answer range requests, through Web too, because no browser reaches the Api. A step may name an image, a recording or a poster as attachment:&lt;id&gt;: publishing refuses an id that is not an attachment of the project or is of the wrong kind and stamps each with its sha256, and each time a form is handed to the renderer, to the person who answers or in the preview of a draft, the Api writes a fresh signed link in place of each name. The files of a form response are not offered as media, because only the person who answers sees them and the draft purge deletes them. The file picker in Web keeps taking images and form JSON only: choosing recordings there is not in this session's section.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/4e9a032090f6bc814d02f9e1f85daaf0689f2cd7"><code>4e9a032090f6bc814d02f9e1f85daaf0689f2cd7</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Recordings as streams</td><td><p>Attachment accepts MP4 and WebM, told by their first bytes, and is made from a stream. IAttachmentStore.SaveAsync takes a stream and returns the SHA-256 that FileSystemAttachmentStore computes while it writes, so that no recording is held whole in memory. AttachmentOptions gains the largest size of an image (which also holds for a form's JSON) and of a recording, AttachmentsController refuses a larger file with 413, and the Api's request limits let a recording through. RoundDrafter leaves recordings out of what it reads for the AI. Tests in AttachmentTests.cs, FileSystemAttachmentStoreTests.cs and AttachmentsControllerTests.cs, including a file over the limit, and one for the drafter.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Attachments/AttachmentOptions.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Attachments/FileSystemAttachmentStore.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Attachments/IAttachmentStore.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/RoundDrafter.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/Attachments/Attachment.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Attachments/AttachmentContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DraftPurgeJobTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FileSystemAttachmentStoreTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/TrackerDbFixture.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/AttachmentTests.cs</span></td><td>done</td></tr>
+<tr><td>Range requests</td><td><p>Downloads answer range requests: AttachmentsController turns range processing on, and Web's AttachmentDownload passes the Range header on and streams the Api's answer, whole or partial, to the browser without holding it in memory. Tests in AttachmentsControllerTests.cs, AttachmentDownloadTests.cs and TrackerApiClientTests.cs.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/AttachmentDownload.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/TrackerApiClient.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AttachmentDownloadTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/FakeTrackerApi.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/TrackerApiClientTests.cs</span></td><td>done</td></tr>
+<tr><td>Publish media</td><td><p>Add WalkthroughMedia to the Api. When a form version is published, by FormsController or by sending a Clarify round, each attachment:&lt;id&gt; in the src of a walkthrough step's image, video or poster must be an attachment of an item or a comment of the form's project and of the right kind, or publishing is refused with the reason; each is stamped with the attachment's sha256. A form that names none is stored exactly as it was. Tests in WalkthroughMediaTests.cs, including no attachment across projects and organizations.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/RefinementRoundsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/WalkthroughMedia.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Program.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WalkthroughMediaTests.cs</span></td><td>done</td></tr>
+<tr><td>Fresh links</td><td><p>Each time a form is handed to the renderer, WalkthroughMedia writes a fresh signed attachment link in place of each name, and only for attachments of the form's project: in the assignment the person opens, and in the preview of a draft on ReviewDraftPage, by an Api action that returns the draft with links and stores nothing. The renderer refuses http: addresses, so where Web's own address is http, as in development, the link is relative to Web. Tests in WalkthroughMediaTests.cs and ReviewDraftPageTests.cs.</p></td><td><span class="mono">README.md</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/DraftingController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/WalkthroughMedia.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/WalkthroughMediaTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[17:53:40]</span> <span class="muted">run-started</span> session=042 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[17:53:42]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[17:56:06]</span> <span class="muted">run-resumed</span> session=042 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[17:56:06]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[17:56:06]</span> <span class="muted">plan-accepted</span> steps=[&quot;recordings-as-streams&quot;,&quot;range-requests&quot;,&quot;publish-media&quot;,&quot;fresh-links&quot;]</div>
+<div class="line"><span class="at">[17:56:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[17:56:09]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=recordings-as-streams</div>
+<div class="line"><span class="at">[17:58:08]</span> <span class="muted">run-resumed</span> session=042 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:58:08]</span> <span class="muted">answer-taken</span> seq=2 step=recordings-as-streams status=done notes=MP4 and WebM accepted by their bytes, every file streamed and hashed by the store, separate size limits for images and recordings; the drafter skips recordings</div>
+<div class="line"><span class="at">[17:58:12]</span> <span class="muted">report-accepted</span> seq=2 step=recordings-as-streams files=[&quot;src/Dabbler.Tracker.Api/Attachments/AttachmentOptions.cs&quot;,&quot;src/Dabbler.Tracker.Api/Attachments/FileSystemAttachmentStore.cs&quot;,&quot;src/Dabbler.Tracker.Api/Attachments/IAttachmentStore.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/RoundDrafter.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;src/Dabbler.Tracker.Domain/Attachments/Attachment.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Attachments/AttachmentContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DraftPurgeJobTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/DraftingControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FileSystemAttachmentStoreTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/TrackerDbFixture.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/AttachmentTests.cs&quot;] notes=MP4 and WebM accepted by their bytes, every file streamed and hashed by the store, separate size limits for images and recordings; the drafter skips recordings</div>
+<div class="line"><span class="at">[17:58:12]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=range-requests</div>
+<div class="line"><span class="at">[17:59:34]</span> <span class="muted">run-resumed</span> session=042 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[17:59:34]</span> <span class="muted">answer-taken</span> seq=3 step=range-requests status=done notes=Api downloads answer range requests; Web passes the Range header on and streams the Api's answer</div>
+<div class="line"><span class="at">[17:59:41]</span> <span class="muted">report-accepted</span> seq=3 step=range-requests files=[&quot;src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Web/Data/AttachmentDownload.cs&quot;,&quot;src/Dabbler.Tracker.Web/Data/TrackerApiClient.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/AttachmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AttachmentDownloadTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/FakeTrackerApi.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/TrackerApiClientTests.cs&quot;] notes=Api downloads answer range requests; Web passes the Range header on and streams the Api's answer</div>
+<div class="line"><span class="at">[17:59:41]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=publish-media</div>
+<div class="line"><span class="at">[18:01:36]</span> <span class="muted">run-resumed</span> session=042 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:01:36]</span> <span class="muted">answer-taken</span> seq=4 step=publish-media status=done notes=WalkthroughMedia checks and stamps attachment:&lt;id&gt; media when a form version is published or a Clarify round is sent; README lists the attachment size settings</div>
+<div class="line"><span class="at">[18:01:39]</span> <span class="muted">report-accepted</span> seq=4 step=publish-media files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/RefinementRoundsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/WalkthroughMedia.cs&quot;,&quot;src/Dabbler.Tracker.Api/Program.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WalkthroughMediaTests.cs&quot;] notes=WalkthroughMedia checks and stamps attachment:&lt;id&gt; media when a form version is published or a Clarify round is sent; README lists the attachment size settings</div>
+<div class="line"><span class="at">[18:01:39]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=fresh-links</div>
+<div class="line"><span class="at">[18:04:47]</span> <span class="muted">run-resumed</span> session=042 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:04:47]</span> <span class="muted">answer-taken</span> seq=5 step=fresh-links status=done notes=Assigned forms and draft previews get fresh signed links in place of attachment:&lt;id&gt;, relative to Web where Web is at http; the compose stack was rebuilt with this code for the e2e suite</div>
+<div class="line"><span class="at">[18:04:49]</span> <span class="muted">report-accepted</span> seq=5 step=fresh-links files=[&quot;README.md&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/DraftingController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/WalkthroughMedia.cs&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/ReviewDraftPage.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/WalkthroughMediaTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ReviewDraftPageTests.cs&quot;] notes=Assigned forms and draft previews get fresh signed links in place of attachment:&lt;id&gt;, relative to Web where Web is at http; the compose stack was rebuilt with this code for the e2e suite</div>
+<div class="line"><span class="at">[18:04:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:04:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:04:52]</span> <span class="muted">job-started</span> name=verification pid=60392 log=.dabbler/runs/s42/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:07:07]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s42/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:07:07]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:07:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:07:09]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[18:07:10]</span> <span class="muted">job-started</span> name=run of record: tracker pid=52976 log=.dabbler/runs/s42/driver/jobs/run-of-record-tracker.log usual=0:36</div>
+<div class="line"><span class="at">[18:07:51]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s42/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[18:07:51]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[18:07:52]</span> <span class="muted">job-started</span> name=run of record: e2e pid=58004 log=.dabbler/runs/s42/driver/jobs/run-of-record-e2e.log usual=0:50</div>
+<div class="line"><span class="at">[18:08:53]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s42/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[18:08:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:08:57]</span> <span class="muted">committing</span> subject=Session 42: Walkthrough media from attachments</div>
+<div class="line"><span class="at">[18:09:02]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:09:08]</span> <span class="muted">landed</span> commit=4e9a032090f6bc814d02f9e1f85daaf0689f2cd7</div>
+<div class="line"><span class="at">[18:09:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:09:09]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:09:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:09:11]</span> <span class="muted">job-started</span> name=close pid=63536 log=.dabbler/runs/s42/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:09:50]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s42/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:09:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:09:50]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>35s</td><td>1099</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>58s</td><td>78</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

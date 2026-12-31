@@ -1,0 +1,1577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://darndestdabbler.github.io/html-json-form-app/schemas/form-schema.json",
+  "title": "html-json-form-app Form Definition",
+  "description": "Schema for standalone .form.json files rendered and filled by the single-file HTML form renderer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formTitle",
+    "sections"
+  ],
+  "properties": {
+    "formTitle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "formDescription": {
+      "type": "string"
+    },
+    "formVersion": {
+      "type": "string"
+    },
+    "createdBy": {
+      "type": "string"
+    },
+    "createdDate": {
+      "$ref": "#/$defs/dateTimeOrEmpty"
+    },
+    "submittedBy": {
+      "type": "string"
+    },
+    "submittedDate": {
+      "$ref": "#/$defs/dateTimeOrEmpty"
+    },
+    "archivedAt": {
+      "$ref": "#/$defs/dateTimeOrEmpty",
+      "description": "Legacy ISO 8601 UTC timestamp written by earlier versions of the renderer. The renderer no longer writes it; the property is kept so files saved by those versions still validate."
+    },
+    "status": {
+      "$ref": "#/$defs/formStatus"
+    },
+    "configuration": {
+      "type": "object"
+    },
+    "branding": {
+      "$ref": "#/$defs/branding"
+    },
+    "footer": {
+      "$ref": "#/$defs/footer"
+    },
+    "favicon": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional favicon shown in the browser tab. Accepts an absolute URL, a relative path, or a data URI. Replaces any prior favicon when the form loads."
+    },
+    "navigation": {
+      "$ref": "#/$defs/navigation"
+    },
+    "accessCode": {
+      "$ref": "#/$defs/accessCode"
+    },
+    "assignment": {
+      "$ref": "#/$defs/assignment"
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    }
+  },
+  "$defs": {
+    "autocompleteTokens": {
+      "type": "string",
+      "description": "An HTML autofill detail token list. Tokens are ASCII case-insensitive and separated by ASCII whitespace: \"on\" or \"off\" alone, or an optional \"section-<name>\", an optional \"shipping\" or \"billing\", then a field name (with an optional \"home\", \"work\", \"mobile\", \"fax\" or \"pager\" before a contact name such as \"tel\" or \"email\"), and an optional trailing \"webauthn\". The renderer's field type names (such as \"phone\") are not autofill tokens: use \"tel\".",
+      "pattern": "^[ \\t\\n\\f\\r]*([oO][nN]|[oO][fF][fF]|([sS][eE][cC][tT][iI][oO][nN]-[^ \\t\\n\\f\\r]+[ \\t\\n\\f\\r]+)?(([sS][hH][iI][pP][pP][iI][nN][gG]|[bB][iI][lL][lL][iI][nN][gG])[ \\t\\n\\f\\r]+)?(([nN][aA][mM][eE]|[hH][oO][nN][oO][rR][iI][fF][iI][cC]-[pP][rR][eE][fF][iI][xX]|[gG][iI][vV][eE][nN]-[nN][aA][mM][eE]|[aA][dD][dD][iI][tT][iI][oO][nN][aA][lL]-[nN][aA][mM][eE]|[fF][aA][mM][iI][lL][yY]-[nN][aA][mM][eE]|[hH][oO][nN][oO][rR][iI][fF][iI][cC]-[sS][uU][fF][fF][iI][xX]|[nN][iI][cC][kK][nN][aA][mM][eE]|[uU][sS][eE][rR][nN][aA][mM][eE]|[nN][eE][wW]-[pP][aA][sS][sS][wW][oO][rR][dD]|[cC][uU][rR][rR][eE][nN][tT]-[pP][aA][sS][sS][wW][oO][rR][dD]|[oO][nN][eE]-[tT][iI][mM][eE]-[cC][oO][dD][eE]|[oO][rR][gG][aA][nN][iI][zZ][aA][tT][iI][oO][nN]-[tT][iI][tT][lL][eE]|[oO][rR][gG][aA][nN][iI][zZ][aA][tT][iI][oO][nN]|[sS][tT][rR][eE][eE][tT]-[aA][dD][dD][rR][eE][sS][sS]|[aA][dD][dD][rR][eE][sS][sS]-[lL][iI][nN][eE]1|[aA][dD][dD][rR][eE][sS][sS]-[lL][iI][nN][eE]2|[aA][dD][dD][rR][eE][sS][sS]-[lL][iI][nN][eE]3|[aA][dD][dD][rR][eE][sS][sS]-[lL][eE][vV][eE][lL]4|[aA][dD][dD][rR][eE][sS][sS]-[lL][eE][vV][eE][lL]3|[aA][dD][dD][rR][eE][sS][sS]-[lL][eE][vV][eE][lL]2|[aA][dD][dD][rR][eE][sS][sS]-[lL][eE][vV][eE][lL]1|[cC][oO][uU][nN][tT][rR][yY]|[cC][oO][uU][nN][tT][rR][yY]-[nN][aA][mM][eE]|[pP][oO][sS][tT][aA][lL]-[cC][oO][dD][eE]|[cC][cC]-[nN][aA][mM][eE]|[cC][cC]-[gG][iI][vV][eE][nN]-[nN][aA][mM][eE]|[cC][cC]-[aA][dD][dD][iI][tT][iI][oO][nN][aA][lL]-[nN][aA][mM][eE]|[cC][cC]-[fF][aA][mM][iI][lL][yY]-[nN][aA][mM][eE]|[cC][cC]-[nN][uU][mM][bB][eE][rR]|[cC][cC]-[eE][xX][pP]|[cC][cC]-[eE][xX][pP]-[mM][oO][nN][tT][hH]|[cC][cC]-[eE][xX][pP]-[yY][eE][aA][rR]|[cC][cC]-[cC][sS][cC]|[cC][cC]-[tT][yY][pP][eE]|[tT][rR][aA][nN][sS][aA][cC][tT][iI][oO][nN]-[cC][uU][rR][rR][eE][nN][cC][yY]|[tT][rR][aA][nN][sS][aA][cC][tT][iI][oO][nN]-[aA][mM][oO][uU][nN][tT]|[lL][aA][nN][gG][uU][aA][gG][eE]|[bB][dD][aA][yY]|[bB][dD][aA][yY]-[dD][aA][yY]|[bB][dD][aA][yY]-[mM][oO][nN][tT][hH]|[bB][dD][aA][yY]-[yY][eE][aA][rR]|[sS][eE][xX]|[uU][rR][lL]|[pP][hH][oO][tT][oO])|(([hH][oO][mM][eE]|[wW][oO][rR][kK]|[mM][oO][bB][iI][lL][eE]|[fF][aA][xX]|[pP][aA][gG][eE][rR])[ \\t\\n\\f\\r]+)?([tT][eE][lL]|[tT][eE][lL]-[cC][oO][uU][nN][tT][rR][yY]-[cC][oO][dD][eE]|[tT][eE][lL]-[nN][aA][tT][iI][oO][nN][aA][lL]|[tT][eE][lL]-[aA][rR][eE][aA]-[cC][oO][dD][eE]|[tT][eE][lL]-[lL][oO][cC][aA][lL]|[tT][eE][lL]-[lL][oO][cC][aA][lL]-[pP][rR][eE][fF][iI][xX]|[tT][eE][lL]-[lL][oO][cC][aA][lL]-[sS][uU][fF][fF][iI][xX]|[tT][eE][lL]-[eE][xX][tT][eE][nN][sS][iI][oO][nN]|[eE][mM][aA][iI][lL]|[iI][mM][pP][pP]))([ \\t\\n\\f\\r]+[wW][eE][bB][aA][uU][tT][hH][nN])?)[ \\t\\n\\f\\r]*$"
+    },
+    "accessCode": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional access-code gate. This is a gate, not an authentication boundary. The whole .form.json payload is downloaded to the user's machine before the gate is checked. See schemas/README.md for the verbatim security-boundary statement.",
+      "required": [
+        "hashAlgorithm",
+        "hash",
+        "unlockMessage",
+        "lockedSections"
+      ],
+      "properties": {
+        "hashAlgorithm": {
+          "type": "string",
+          "enum": ["SHA-256"],
+          "description": "Digest algorithm used to hash the access code. Enumerated so future additions are explicit."
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 digest of the unhashed access code (64 hex characters)."
+        },
+        "unlockMessage": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable prompt shown above the unlock input."
+        },
+        "lockedSections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Array of section IDs to gate. The literal value [\"all\"] gates the entire form."
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 UTC timestamp stamped by the renderer at the moment of successful unlock. Absent on a never-unlocked form. Records only the timestamp; the renderer never writes a token fingerprint, hash echo, or other audit-correlation data."
+        }
+      }
+    },
+    "assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional record of what this copy of the form was issued for, written by the host that issued it. This is information, not authorization: anyone holding the file can edit it, so a host decides what a person may do from its own records. The renderer keeps the block unchanged and does not show it.",
+      "required": [
+        "projectId",
+        "assignmentId",
+        "formId",
+        "formVersion",
+        "issuedTo"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The host's id for the project the form belongs to."
+        },
+        "assignmentId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The host's id for the assignment this copy was issued under."
+        },
+        "formId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The host's id for the form."
+        },
+        "formVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The host's version number for the form. Separate from the top-level formVersion, which is a string the form's author writes."
+        },
+        "issuedTo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the person this copy was issued to."
+        }
+      }
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "dateTimeOrEmpty": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "string",
+          "const": ""
+        }
+      ]
+    },
+    "formStatus": {
+      "type": "string",
+      "enum": [
+        "blank",
+        "in-progress",
+        "submitted"
+      ]
+    },
+    "fieldValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "navigationTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sectionId",
+        "fieldId"
+      ],
+      "properties": {
+        "sectionId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "tabId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "fieldId": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "navigationGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groupId",
+        "groupLabel"
+      ],
+      "properties": {
+        "groupId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "groupLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "#/$defs/navigationTarget"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/navigationGroup"
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "target": true
+          },
+          "required": [
+            "target"
+          ]
+        },
+        {
+          "properties": {
+            "children": true
+          },
+          "required": [
+            "children"
+          ]
+        }
+      ]
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groups"
+      ],
+      "properties": {
+        "navigationTitle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/navigationGroup"
+          }
+        }
+      }
+    },
+    "branding": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional lightweight branding that customizes the renderer shell appearance.",
+      "properties": {
+        "logoUrl": {
+          "type": "string",
+          "description": "URL of a logo image displayed in the renderer topbar. May be an absolute URL, a relative path, or a data URI."
+        },
+        "logoAlt": {
+          "type": "string",
+          "description": "Accessible alt text for the logo image. Required when logoUrl is set."
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Custom application name shown in the topbar in place of the default 'Form Workspace' label."
+        },
+        "instructionalText": {
+          "type": "string",
+          "description": "Custom instructional framing displayed in the renderer canvas header alongside the form title and filename."
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Up to three CSS color values used to lightly theme the renderer shell. Accepts any valid CSS color string.",
+          "properties": {
+            "primary": {
+              "type": "string",
+              "description": "Accent color applied to interactive elements such as buttons and active navigation states."
+            },
+            "surface": {
+              "type": "string",
+              "description": "Background color for the renderer topbar."
+            },
+            "onSurface": {
+              "type": "string",
+              "description": "Text color for the renderer topbar, applied to the application name."
+            },
+            "secondary": {
+              "type": "string",
+              "description": "Optional CSS color for the renderer's --secondary color token, checked for contrast against the surface color. No built-in control uses the secondary treatment today. Defaults to the renderer's built-in secondary token when omitted."
+            },
+            "danger": {
+              "type": "string",
+              "description": "Optional CSS color used for required-field markers and invalid-field treatments. Defaults to the renderer's built-in danger color when omitted."
+            }
+          }
+        }
+      },
+      "if": {
+        "required": ["logoUrl"],
+        "properties": {
+          "logoUrl": { "type": "string", "minLength": 1 }
+        }
+      },
+      "then": {
+        "properties": { "logoAlt": true },
+        "required": ["logoAlt"]
+      }
+    },
+    "footer": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional on-screen footer rendered at the bottom of the form. Independent of the print-stylesheet provenance footer; both can coexist.",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Plain-text footer content. Rendered as a text node when 'html' is omitted; used as the screen-reader accessible name when 'html' is also present."
+        },
+        "html": {
+          "type": "string",
+          "description": "Optional HTML footer content. Sanitized through the renderer's shared sanitizer (same allowlist as questionHtml, including the supported call-out tags mark, del, ins and classes important, muted). When both 'text' and 'html' are present, 'html' is the rendered output."
+        }
+      },
+      "anyOf": [
+        { "properties": { "text": true }, "required": ["text"] },
+        { "properties": { "html": true }, "required": ["html"] }
+      ]
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "patternMessage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "inputMask": {
+          "type": "string",
+          "minLength": 1
+        },
+        "customRule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "customRuleMessage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "customRules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "message"],
+            "properties": {
+              "rule": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "notIn": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean" }
+            ]
+          }
+        },
+        "notInMessage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oneOfFields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "oneOfFieldsMessage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "crossFieldEquals": {
+          "type": "string",
+          "minLength": 1
+        },
+        "crossFieldEqualsMessage": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "dependentRequired": {
+        "pattern": [
+          "patternMessage"
+        ],
+        "customRule": [
+          "customRuleMessage"
+        ]
+      },
+      "not": {
+        "properties": { "customRule": true, "customRules": true },
+        "required": ["customRule", "customRules"]
+      }
+    },
+    "visibleWhen": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldId",
+            "operator",
+            "value"
+          ],
+          "properties": {
+            "fieldId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "operator": {
+              "const": "equals"
+            },
+            "value": {
+              "$ref": "#/$defs/fieldValue"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldId",
+            "operator",
+            "value"
+          ],
+          "properties": {
+            "fieldId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "operator": {
+              "const": "notEquals"
+            },
+            "value": {
+              "$ref": "#/$defs/fieldValue"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldId",
+            "operator",
+            "value"
+          ],
+          "properties": {
+            "fieldId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "operator": {
+              "const": "in"
+            },
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldId",
+            "operator"
+          ],
+          "properties": {
+            "fieldId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "operator": {
+              "const": "notEmpty"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldId",
+            "operator"
+          ],
+          "properties": {
+            "fieldId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "operator": {
+              "const": "empty"
+            }
+          }
+        }
+      ]
+    },
+    "baseField": {
+      "type": "object",
+      "required": [
+        "fieldId",
+        "fieldLabel",
+        "fieldType"
+      ],
+      "properties": {
+        "fieldId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "fieldLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldType": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "requiresHumanReview": {
+          "type": "boolean",
+          "description": "When true on a populated field, the renderer treats the value as AI-suggested until the human either edits the field or explicitly confirms it. Preserved in drafts on plain Save; purged on Mark Feedback as Complete because submission is the human certification."
+        },
+        "followUp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note"
+          ],
+          "description": "A request from the AI that the person revisit this field. The AI writes note; the renderer writes addressed, setting it true when the person edits the field or chooses No change needed, and false again on Reopen. Kept as it stands on Save and on Mark Feedback as Complete so the AI reads it on the next round. An open follow-up never blocks completion. Ignored on label and html-block fields. In a repeating section it covers the whole column.",
+          "properties": {
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Plain text written by the AI, shown on the field as typed. Never interpreted as HTML."
+            },
+            "addressed": {
+              "type": "boolean",
+              "description": "Written by the renderer. True once the person has addressed the follow-up; absent means false."
+            }
+          }
+        },
+        "aboutStep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldId",
+            "stepId"
+          ],
+          "description": "The walkthrough step this question is about. The renderer shows a button beside the question that names the step and opens the slide show at it. JSON Schema cannot check that the step exists; where it does not, no button is shown and the form still opens. Has no part in validation.",
+          "properties": {
+            "fieldId": {
+              "$ref": "#/$defs/identifier",
+              "description": "The fieldId of a walkthrough in this form."
+            },
+            "stepId": {
+              "$ref": "#/$defs/identifier",
+              "description": "The stepId of one of its steps."
+            }
+          }
+        },
+        "questionHtml": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional AI-authorable HTML that replaces the standard fieldLabel + helpText rendering for this field's question text. The renderer routes every surfacing path through DOMPurify's sanitizer (RETURN_DOM_FRAGMENT + appendChild). Sanitization is the security boundary; the schema validates shape only and cannot prove an HTML string is safe. style attributes are stripped; to call text out use <mark>, <del>/<ins>, class=\"important\" or class=\"muted\" (every other renderer class is internal; see schemas/README.md). fieldLabel remains required as a plain-text fallback for accessibility tools and for the validation summary listing."
+        },
+        "defaultValue": {},
+        "placeholder": {
+          "type": "string"
+        },
+        "helpText": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "value": {},
+        "validation": {
+          "$ref": "#/$defs/validation"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/visibleWhen"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "textField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "text"
+            },
+            "defaultValue": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "autocomplete": {
+              "type": "string",
+              "minLength": 1,
+              "$ref": "#/$defs/autocompleteTokens",
+              "description": "Optional HTML autofill token list (for example \"name\", \"given-name\", \"family-name\", \"email\", \"tel\", \"street-address\"). The renderer sets it as the control's autocomplete attribute so the browser can fill it in and assistive technology can say what the field is for (WCAG 2.1 SC 1.3.5). Set it only on a field that asks the person filling the form in about themselves; leave it out for anyone else's details."
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "textareaField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "textarea"
+            },
+            "defaultValue": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "numberField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "number"
+            },
+            "defaultValue": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "dateField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "date"
+            },
+            "defaultValue": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "timeField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "time"
+            },
+            "defaultValue": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "time",
+              "pattern": "^$|^\\d{2}:\\d{2}$"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "time",
+              "pattern": "^$|^\\d{2}:\\d{2}$"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "dateTimeField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "datetime"
+            },
+            "defaultValue": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Local date and time in the format YYYY-MM-DDTHH:MM or YYYY-MM-DDTHH:MM:SS.",
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2})?$"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Local date and time in the format YYYY-MM-DDTHH:MM or YYYY-MM-DDTHH:MM:SS.",
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2})?$"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "checkboxField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "checkbox"
+            },
+            "defaultValue": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "checkboxGroupField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "required": [
+            "options"
+          ],
+          "properties": {
+            "options": true,
+            "fieldType": {
+              "const": "checkbox-group"
+            },
+            "defaultValue": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "radioField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "required": [
+            "options"
+          ],
+          "properties": {
+            "options": true,
+            "fieldType": {
+              "const": "radio"
+            },
+            "defaultValue": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "dropdownField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "required": [
+            "options"
+          ],
+          "properties": {
+            "options": true,
+            "fieldType": {
+              "const": "dropdown"
+            },
+            "defaultValue": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "emailField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "email"
+            },
+            "defaultValue": {
+              "type": "string",
+              "format": "email"
+            },
+            "value": {
+              "type": "string"
+            },
+            "autocomplete": {
+              "type": "string",
+              "minLength": 1,
+              "$ref": "#/$defs/autocompleteTokens",
+              "description": "Optional HTML autofill token list (for example \"email\" or \"work email\"). The renderer sets it as the control's autocomplete attribute so the browser can fill it in and assistive technology can say what the field is for (WCAG 2.1 SC 1.3.5). Set it only on a field that asks the person filling the form in about themselves; leave it out for anyone else's details."
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "phoneField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "phone"
+            },
+            "defaultValue": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "autocomplete": {
+              "type": "string",
+              "minLength": 1,
+              "$ref": "#/$defs/autocompleteTokens",
+              "description": "Optional HTML autofill token list (for example \"tel\" or \"mobile tel\"). The renderer sets it as the control's autocomplete attribute so the browser can fill it in and assistive technology can say what the field is for (WCAG 2.1 SC 1.3.5). Set it only on a field that asks the person filling the form in about themselves; leave it out for anyone else's details."
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "currencyField": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "currency"
+            },
+            "defaultValue": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "labelField": {
+      "type": "object",
+      "required": [
+        "fieldId",
+        "fieldLabel",
+        "fieldType"
+      ],
+      "properties": {
+        "fieldId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "fieldLabel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The static text content displayed by the renderer for this label."
+        },
+        "fieldType": {
+          "const": "label"
+        },
+        "helpText": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/visibleWhen"
+        }
+      },
+      "additionalProperties": false
+    },
+    "richtextField": {
+      "description": "Minimal contenteditable field producing sanitized HTML. Output is serialized to a small allowlisted subset (strong, em, ul, ol, li, p, br). The saved value is HTML; required and maxLength validators run against the plain-text extraction of that HTML so users cannot inflate counts with empty markup.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldType": {
+              "const": "richtext"
+            },
+            "defaultValue": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "htmlBlockField": {
+      "type": "object",
+      "description": "Display-only field that renders sanitized AI-authored HTML between fields. Carries no value, is skipped by validation and the pre-fill issues panel, and requires questionHtml. fieldLabel is the plain-text fallback for accessibility tools and for any UI surface that lists fields by label.",
+      "required": [
+        "fieldId",
+        "fieldLabel",
+        "fieldType",
+        "questionHtml"
+      ],
+      "properties": {
+        "fieldId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "fieldLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldType": {
+          "const": "html-block"
+        },
+        "questionHtml": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sanitized HTML displayed in place of the field. Surfaced via DOMPurify with RETURN_DOM_FRAGMENT + appendChild; sanitization is the security boundary, not this schema. Same allowlist and supported call-outs as questionHtml on other fields (<mark>, <del>/<ins>, class=\"important\", class=\"muted\")."
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/visibleWhen"
+        }
+      },
+      "additionalProperties": false
+    },
+    "walkthroughImage": {
+      "type": "object",
+      "description": "The image of one walkthrough step.",
+      "required": [
+        "src",
+        "alt"
+      ],
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the image is: an https: address, a data: address of a PNG, JPEG, GIF or WebP image, or a relative address, which is resolved against the renderer's page and not against the form file. The renderer loads nothing else; it shows alt and a message instead."
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the image shows, in plain text. Never empty: a step's image is never decoration."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the image's bytes, in lower case hexadecimal. The renderer does not check it; it is kept in what is saved and submitted, as a record of which image the person was shown."
+        }
+      },
+      "additionalProperties": false
+    },
+    "walkthroughVideo": {
+      "type": "object",
+      "description": "The screen recording of one walkthrough step. It is never inside the form file: src says where it is.",
+      "required": [
+        "src",
+        "contentType",
+        "description",
+        "poster"
+      ],
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the recording is: an https: address, or a relative address, which is resolved against the renderer's page and not against the form file. The renderer loads nothing else, a data: address included; it shows the poster, the description and a message instead."
+        },
+        "contentType": {
+          "type": "string",
+          "enum": [
+            "video/mp4",
+            "video/webm"
+          ],
+          "description": "The type of the recording."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the recording shows, step by step, in plain text; line breaks are kept. It is always shown under the recording: it is the recording's text alternative, and what a printed or offline copy has in its place."
+        },
+        "poster": {
+          "$ref": "#/$defs/walkthroughImage",
+          "description": "The image shown in place of the recording until it plays, and in print."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the recording's bytes, in lower case hexadecimal. The renderer does not check it; it is kept in what is saved and submitted, as a record of which recording the person was shown."
+        },
+        "captions": {
+          "type": "object",
+          "description": "Captions for what is said in the recording.",
+          "required": [
+            "src",
+            "language"
+          ],
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Where the WebVTT file is: an https: or a relative address, as for the recording. Where it is on another site than the renderer, the servers of both the captions and the recording must allow the renderer's page to read them (CORS)."
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+              "description": "The language of the captions, as a language tag such as en or pt-BR."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "walkthroughStep": {
+      "type": "object",
+      "description": "One step of a walkthrough. It has exactly one of image and video.",
+      "required": [
+        "stepId",
+        "title"
+      ],
+      "oneOf": [
+        { "properties": { "image": true }, "required": ["image"] },
+        { "properties": { "video": true }, "required": ["video"] }
+      ],
+      "properties": {
+        "stepId": {
+          "$ref": "#/$defs/identifier",
+          "description": "Names the step. Each stepId is used once in its field; JSON Schema cannot state that, so whoever writes or checks a form checks it as well."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Plain text, shown beside the step number."
+        },
+        "image": {
+          "$ref": "#/$defs/walkthroughImage"
+        },
+        "video": {
+          "$ref": "#/$defs/walkthroughVideo"
+        },
+        "caption": {
+          "type": "string",
+          "description": "Plain text shown under the image, or under the recording and its description."
+        }
+      },
+      "additionalProperties": false
+    },
+    "walkthroughField": {
+      "type": "object",
+      "description": "Display-only field that shows a workflow as a series of steps, each with a title, an image or a screen recording, and an optional caption. Carries no value and is skipped by validation and the pre-fill issues panel. Everything in it is data: the renderer builds the elements and shows titles, captions and descriptions as plain text.",
+      "required": [
+        "fieldId",
+        "fieldLabel",
+        "fieldType",
+        "steps"
+      ],
+      "properties": {
+        "fieldId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "fieldLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldType": {
+          "const": "walkthrough"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The steps, in the order they are shown.",
+          "items": {
+            "$ref": "#/$defs/walkthroughStep"
+          }
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/visibleWhen"
+        }
+      },
+      "additionalProperties": false
+    },
+    "field": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/textField"
+        },
+        {
+          "$ref": "#/$defs/textareaField"
+        },
+        {
+          "$ref": "#/$defs/numberField"
+        },
+        {
+          "$ref": "#/$defs/dateField"
+        },
+        {
+          "$ref": "#/$defs/timeField"
+        },
+        {
+          "$ref": "#/$defs/dateTimeField"
+        },
+        {
+          "$ref": "#/$defs/checkboxField"
+        },
+        {
+          "$ref": "#/$defs/checkboxGroupField"
+        },
+        {
+          "$ref": "#/$defs/radioField"
+        },
+        {
+          "$ref": "#/$defs/dropdownField"
+        },
+        {
+          "$ref": "#/$defs/emailField"
+        },
+        {
+          "$ref": "#/$defs/phoneField"
+        },
+        {
+          "$ref": "#/$defs/currencyField"
+        },
+        {
+          "$ref": "#/$defs/labelField"
+        },
+        {
+          "$ref": "#/$defs/htmlBlockField"
+        },
+        {
+          "$ref": "#/$defs/walkthroughField"
+        },
+        {
+          "$ref": "#/$defs/richtextField"
+        }
+      ]
+    },
+    "tab": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tabId",
+        "tabTitle",
+        "fields"
+      ],
+      "properties": {
+        "tabId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "tabTitle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      }
+    },
+    "baseSection": {
+      "type": "object",
+      "required": [
+        "sectionId",
+        "sectionTitle",
+        "sectionType"
+      ],
+      "properties": {
+        "sectionId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sectionTitle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sectionType": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tab"
+          }
+        },
+        "minRows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/repeatingRow"
+          }
+        }
+      }
+    },
+    "standardSection": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseSection"
+        },
+        {
+          "type": "object",
+          "required": [
+            "fields"
+          ],
+          "properties": {
+            "fields": true,
+            "sectionType": {
+              "const": "standard"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "repeatingSection": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseSection"
+        },
+        {
+          "type": "object",
+          "required": [
+            "fields"
+          ],
+          "properties": {
+            "fields": true,
+            "sectionType": {
+              "const": "repeating"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "tabbedSection": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseSection"
+        },
+        {
+          "type": "object",
+          "required": [
+            "tabs"
+          ],
+          "properties": {
+            "tabs": true,
+            "sectionType": {
+              "const": "tabbed"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "repeatingRow": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/fieldValue"
+      }
+    },
+    "section": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/standardSection"
+        },
+        {
+          "$ref": "#/$defs/repeatingSection"
+        },
+        {
+          "$ref": "#/$defs/tabbedSection"
+        }
+      ]
+    }
+  }
+}
