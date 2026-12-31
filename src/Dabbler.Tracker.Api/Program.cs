@@ -104,7 +104,7 @@ builder.Services
         new ClaudeRevisionSynthesizer(http, Environment.GetEnvironmentVariable("DABBLER_ANTHROPIC_API_KEY")))
     .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<ArchivedProjectFilter>());
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();

@@ -91,8 +91,19 @@ public class ProjectsController(TrackerDbContext db) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Keeps the project to be read, and refuses changes to it and to what it holds.</summary>
     [HttpPost("{projectId:int}/archive")]
-    public async Task<ActionResult> Archive(int projectId, CancellationToken ct)
+    [AllowOnArchivedProject]
+    public Task<ActionResult> Archive(int projectId, CancellationToken ct) =>
+        SetArchivedAsync(projectId, true, ct);
+
+    /// <summary>Brings an archived project back, as it was.</summary>
+    [HttpPost("{projectId:int}/restore")]
+    [AllowOnArchivedProject]
+    public Task<ActionResult> Restore(int projectId, CancellationToken ct) =>
+        SetArchivedAsync(projectId, false, ct);
+
+    private async Task<ActionResult> SetArchivedAsync(int projectId, bool isArchived, CancellationToken ct)
     {
         if (await this.RefuseUnlessPmAsync(db, projectId, ct) is { } refusal)
         {
@@ -100,7 +111,7 @@ public class ProjectsController(TrackerDbContext db) : ControllerBase
         }
 
         var project = await db.Projects.SingleAsync(p => p.Id == projectId, ct);
-        project.IsArchived = true;
+        project.IsArchived = isArchived;
         await db.SaveChangesAsync(ct);
         return NoContent();
     }
@@ -128,9 +139,11 @@ public class ProjectsController(TrackerDbContext db) : ControllerBase
 
     /// <summary>
     /// Makes a SystemAdmin a PM of the project, as when its own PM is ill or
-    /// has left. Other roles they have on it stay.
+    /// has left. Other roles they have on it stay. An archived project takes
+    /// it too, or nobody could restore one that has no PM.
     /// </summary>
     [HttpPost("{projectId:int}/step-in")]
+    [AllowOnArchivedProject]
     public async Task<ActionResult> StepIn(int projectId, CancellationToken ct)
     {
         if (!User.IsInRole(BakedInRoles.SystemAdmin))

@@ -319,6 +319,12 @@ public sealed class FormResponsesControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(action, First, null)).StatusCode);
     }
 
+    [Theory]
+    [InlineData("save-draft")]
+    [InlineData("submit")]
+    public Task InAnArchivedProject_IsRefused_UntilItIsRestored(string action) =>
+        _api.AssertRefusedUntilRestoredAsync(() => PostAsync(action, First, null), () => Assert.Empty(Stored()));
+
     private async Task<FormResponseDto> StoreAsync(string action, string data, DateTime? lastSaved)
     {
         var response = await PostAsync(action, data, lastSaved);

@@ -134,6 +134,16 @@ Until they step in, a SystemAdmin has no more rights on a project than anyone el
 
 **Have two people who are SystemAdmin**, so that this does not hang on one person either. Only the seeded admin is one at first. No page of Tracker gives the role yet: it is a row in Dabbler.Security's `AppUserRoles` table, for the person's `UserId` and the `RoleId` of `SystemAdmin`, without an `OrganizationMembershipId`. The person also has to be in the organization whose projects they step in on.
 
+### Finding, archiving and restoring a project
+
+The **Projects** page lists the active projects, and **Search by name** finds one by any part of its name. **Show archived projects** adds the archived ones, in a list of their own.
+
+A PM archives a finished project with **Archive** on its page. From then on it can be read, but the Api refuses every change to it and to what it holds: its name, members and API tokens, its items with their comments and files, its forms and their answers, and what dabbler posts with one of its tokens. The refusal is a 409 that says the project is archived. A form link that was already sent still opens its form, to be read, and no new one is mailed.
+
+**Restore** on the same page brings the project back as it was. Only a PM can do that. If the project's PM has left, a SystemAdmin can [step in](#when-a-pm-is-away-or-has-left) on an archived project too, and then restore it.
+
+On the Api these are `POST api/projects/{projectId}/archive` and `POST api/projects/{projectId}/restore`. Two things go on in an archived project, because they are about people's data and not about the project: drafts that were left too long are still purged, and a person's data can still be deleted.
+
 ### Who was asked, and who answered
 
 **Assignments** on the project's page (`/projects/{projectId}/assignments`) lists every form that someone was asked to fill in on the project, last sent first: whether it asks for answers or for a test, its item and round, the person, when it was sent, and whether it is not opened, a draft, submitted or [cancelled](#cancelling-a-form), and since when. Narrow it to one person, to one state, or to both. "Not opened" means that no answers were saved: Tracker does not record that someone only looked at a form, and a draft that was deleted for its age shows as not opened again.

@@ -33,13 +33,28 @@
         }
         <MudButton Href="@($"/projects/{ProjectId}/baseline")" Variant="Variant.Outlined"
                    data-testid="baseline">Baseline</MudButton>
-        <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Outlined" Color="Color.Primary"
-                   data-testid="new-item">New issue or requirement</MudButton>
+        @if (!_project.IsArchived)
+        {
+            <MudButton Href="@($"/projects/{ProjectId}/items/new")" Variant="Variant.Outlined" Color="Color.Primary"
+                       data-testid="new-item">New issue or requirement</MudButton>
+        }
         <MudButton Href="@($"/projects/{ProjectId}/board")" Variant="Variant.Filled" Color="Color.Primary"
                    data-testid="work-items">Work items</MudButton>
     </MudStack>
 
-    @if (IsPm)
+    @if (_project.IsArchived)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="archived-notice">
+            This project is archived. It can be read, but nothing in it can be changed until @(IsPm ? "you restore" : "a PM of the project restores") it.
+        </MudAlert>
+        @if (IsPm)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mb-4" Disabled="_busy"
+                       OnClick="RestoreAsync">Restore</MudButton>
+        }
+    }
+
+    @if (CanChange)
     {
         <MudPaper Class="pa-4 mb-4">
             <form @onsubmit="RenameAsync" data-testid="rename">
@@ -48,11 +63,8 @@
                                   InputId="project-name" />
                     <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined"
                                Disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _name == _project.Name)">Rename</MudButton>
-                    @if (!_project.IsArchived)
-                    {
-                        <MudButton Variant="Variant.Outlined" Color="Color.Warning" Disabled="_busy"
-                                   OnClick="ArchiveAsync">Archive</MudButton>
-                    }
+                    <MudButton Variant="Variant.Outlined" Color="Color.Warning" Disabled="_busy"
+                               OnClick="ArchiveAsync">Archive</MudButton>
                 </MudStack>
             </form>
         </MudPaper>
@@ -74,7 +86,7 @@
                 {
                     <th scope="col">@role.Label()</th>
                 }
-                @if (IsPm)
+                @if (CanChange)
                 {
                     <th scope="col">Remove</th>
                 }
@@ -92,11 +104,11 @@
                         <td>
                             <MudCheckBox T="bool" Value="@member.Roles.Contains(role)"
                                          ValueChanged="@(has => ChangeRoleAsync(member, role, has))"
-                                         Disabled="@(_busy || !IsPm)"
+                                         Disabled="@(_busy || !CanChange)"
                                          aria-label="@($"{member.Name}: {role.Label()}")" />
                         </td>
                     }
-                    @if (IsPm)
+                    @if (CanChange)
                     {
                         <td>
                             <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Disabled="_busy"
@@ -109,7 +121,7 @@
         </tbody>
     </MudSimpleTable>
 
-    @if (IsPm)
+    @if (CanChange)
     {
         <MudPaper Class="pa-4">
             <MudText Typo="Typo.h6" HtmlTag="h2">Add a member</MudText>
@@ -154,6 +166,8 @@ else if (_error is null)
 
     private bool IsPm => _project!.MyActingRoles.Contains(ProjectRole.PM);
 
+    private bool CanChange => IsPm && !_project!.IsArchived;
+
     private string ProjectUrl => $"{ApiRoutes.Projects}/{ProjectId}";
 
     private string MembersUrl => $"{ProjectUrl}/members";
@@ -171,12 +185,14 @@ else if (_error is null)
     {
         if (await ConfirmAsync(
             "Archive this project?",
-            "It stays readable and moves to the end of the project list. This cannot be undone here.",
+            "It can still be read, but nothing in it can be changed until a PM restores it. The project list shows it only when asked.",
             "Archive"))
         {
             await RunAsync(() => Api.SendAsync(HttpMethod.Post, $"{ProjectUrl}/archive"));
         }
     }
+
+    private Task RestoreAsync() => RunAsync(() => Api.SendAsync(HttpMethod.Post, $"{ProjectUrl}/restore"));
 
     private async Task AddAsync()
     {

@@ -73,7 +73,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 59 | Search, sort and pages | no | 2026-12-30 |
 | 60 | Drag a card to another stage | no | 2026-12-30 |
 | 61 | My work, and my forms | no | 2026-12-30 |
-| 62 | Projects: search, and back from the archive | — | not declared |
+| 62 | Projects: search, and back from the archive | no | 2026-12-31 |
 | 63 | Users and their roles | — | not declared |
 | 64 | Release 0.6.0 (release: 0.6.0) | — | not declared |
 
@@ -474,3 +474,9 @@ Let a card on the board be dragged to another column, which makes the same move 
 **Releasable: no.**
 
 Give a person what is their own through all their projects, and let a PM cancel a form that was not submitted. The Api gets one action, GET api/my-work, with the items assigned to the caller, the items they reported, the questions to them that they have not answered yet, and their form assignments with whether each is not opened, a draft or submitted, in the projects that they are on. Home shows these as My work, where each item names its project, stage and due date, and My forms, where a form that is not submitted opens to be filled in. On the queue of assignments a PM cancels one that was not submitted, with a reason that is required and a migration to keep it. The person is mailed, their link then opens a page that says it was cancelled, by whom and why, and it takes no more answers. A submitted one is never cancelled, also when both happen at the same moment. A cancelled assignment is not waited for any more: not by the gate out of Clarify, nor by the sign-off of a testing round, and a testing round of which every assignment was cancelled counts as if nobody was asked.
+
+### Session 62 — Projects: search, and back from the archive
+
+**Releasable: no.**
+
+Make archiving a project mean something, make it reversible, and make projects findable. In the Api, one MVC resource filter refuses every request that would change an archived project or what it holds, with 409 and a message that says the project is archived and that a PM can restore it; it covers the project's own addresses, a person's form assignment, and the addresses of the project's API token. Someone who is not on the project still gets the 404 they get today. A form link of an archived project mails nobody a new link. A PM restores the project with POST api/projects/{projectId}/restore. Exempt, by a marker on the action, are only restoring, archiving again (which changes nothing), a SystemAdmin's stepping in as PM (without which a project whose PM has left could never be restored), and the preview of a draft form, which saves nothing. The deletion of a person's data and the purge of old drafts are not changes to a project by its members, and go on. On ProjectsPage, a search by name filters the lists, and the archived projects are in a table of their own, shown only when a switch asks for them. On ProjectPage, an archived project says that it is archived, offers a PM Restore, and offers no change that the Api would refuse. The README says so in a short section.

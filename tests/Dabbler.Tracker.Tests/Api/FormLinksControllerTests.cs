@@ -99,6 +99,20 @@ public sealed class FormLinksControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await RequestOwnAsync(client, "not-a-token")).StatusCode);
     }
 
+    [Fact]
+    public async Task RequestOwn_InAnArchivedProject_IsRefused_UntilItIsRestored_ButRedeemWorks()
+    {
+        var (_, token) = await SendLinkAsync();
+        using var client = SignedOutClient();
+
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => RequestOwnAsync(client, token, "developer@example.test"), () => Assert.Single(_api.Mailer.Sent));
+        Assert.Equal(2, _api.Mailer.Sent.Count);
+
+        await _api.ArchiveProjectAAsync();
+        Assert.Equal(HttpStatusCode.OK, (await RedeemAsync(client, token)).StatusCode);
+    }
+
     private async Task<(int AssignmentId, string Token)> SendLinkAsync()
     {
         var assignment = _api.AssignForm(_api.ProjectA, TrackerApiFactory.Developer);
@@ -119,6 +133,7 @@ public sealed class FormLinksControllerTests : IDisposable
     private static Task<HttpResponseMessage> RedeemAsync(HttpClient client, string token) =>
         client.PostAsJsonAsync("api/form-links/redeem", new RedeemFormLinkRequest(token));
 
-    private static Task<HttpResponseMessage> RequestOwnAsync(HttpClient client, string token) =>
-        client.PostAsJsonAsync("api/form-links/request-own", new RequestOwnFormLinkRequest(token, "nobody@example.test"));
+    private static Task<HttpResponseMessage> RequestOwnAsync(
+        HttpClient client, string token, string email = "nobody@example.test") =>
+        client.PostAsJsonAsync("api/form-links/request-own", new RequestOwnFormLinkRequest(token, email));
 }

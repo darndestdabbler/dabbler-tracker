@@ -220,6 +220,21 @@ public sealed class ProjectMembersControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync(url)).StatusCode);
     }
 
+    [Fact]
+    public async Task EveryChange_OnAnArchivedProject_IsRefused_AndIsTakenOnceItIsRestored()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        await _api.ArchiveProjectAAsync();
+        await AssertChangesAreRefusedAsync(client, HttpStatusCode.Conflict);
+        await _api.RestoreProjectAAsync();
+
+        var response = await client.PutAsJsonAsync(
+            $"{MembersUrl}/{TrackerApiFactory.Developer}", new ChangeProjectRolesRequest([ProjectRole.BA]));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([DomainProjectRole.BA], Stored(TrackerApiFactory.Developer)!.Roles);
+    }
+
     private async Task AssertChangesAreRefusedAsync(HttpClient client, HttpStatusCode expected)
     {
         var developer = $"{MembersUrl}/{TrackerApiFactory.Developer}";

@@ -170,6 +170,48 @@ public sealed class ProjectsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Rename_OfAnArchivedProject_IsRefused_UntilItIsRestored()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => client.PutAsJsonAsync($"api/projects/{_api.ProjectA.Id}", new ProjectNameRequest("Renamed")),
+            () => Assert.Equal("Project A", Stored(_api.ProjectA.Id).Name));
+
+        Assert.Equal("Renamed", Stored(_api.ProjectA.Id).Name);
+        Assert.False(Stored(_api.ProjectA.Id).IsArchived);
+    }
+
+    [Theory]
+    [InlineData(TrackerApiFactory.Developer, HttpStatusCode.Forbidden)]
+    [InlineData(TrackerApiFactory.NotOnTheProject, HttpStatusCode.NotFound)]
+    [InlineData(TrackerApiFactory.PmInB, HttpStatusCode.NotFound)]
+    public async Task Restore_AsAnyoneButAPm_IsRefused(int userId, HttpStatusCode expected)
+    {
+        await _api.ArchiveProjectAAsync();
+        using var client = _api.CreateClientFor(userId);
+
+        var response = await client.PostAsync($"api/projects/{_api.ProjectA.Id}/restore", null);
+
+        Assert.Equal(expected, response.StatusCode);
+        Assert.True(Stored(_api.ProjectA.Id).IsArchived);
+    }
+
+    [Fact]
+    public async Task StepIn_OnAnArchivedProject_LetsTheSystemAdminRestoreIt()
+    {
+        await _api.ArchiveProjectAAsync();
+        _api.MakeSystemAdmin(TrackerApiFactory.NotOnTheProject);
+        using var admin = _api.CreateClientFor(TrackerApiFactory.NotOnTheProject);
+        var url = $"api/projects/{_api.ProjectA.Id}";
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/step-in", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/restore", null)).StatusCode);
+
+        Assert.False(Stored(_api.ProjectA.Id).IsArchived);
+    }
+
+    [Fact]
     public async Task StepIn_MakesASystemAdminAPmLikeAnyOther_WhoCanTakeTheAbsentOneOffAndLeaveAgain()
     {
         _api.MakeSystemAdmin(TrackerApiFactory.NotOnTheProject);

@@ -315,6 +315,18 @@ public sealed class AttachmentsControllerTests : IDisposable
             (await outside.GetAsync($"{ApiRoutes.AttachmentLinks}/{added.Id}{query}")).StatusCode);
     }
 
+    [Fact]
+    public async Task AddingAFile_InAnArchivedProject_IsRefused_UntilItIsRestored()
+    {
+        var item = await CreateItemAsync(_pm, _api.ProjectA);
+        var response = await SaveDraftAsync();
+
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => SendAsync(_developer, response, "screen.png", Png), AssertNothingStored);
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => SendAsync(_developer, item, "screen.png", Png), () => Assert.Single(Stored()));
+    }
+
     /// <summary>A new item of the project, as the address of its files.</summary>
     private static async Task<string> CreateItemAsync(HttpClient client, Project project)
     {

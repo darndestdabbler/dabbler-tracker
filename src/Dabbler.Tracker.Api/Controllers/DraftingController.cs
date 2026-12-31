@@ -58,6 +58,7 @@ public class DraftingController(TrackerDbContext db, RoundDrafter drafter, Walkt
     /// to the files its walkthroughs name. Nothing is saved.
     /// </summary>
     [HttpPost("preview")]
+    [AllowOnArchivedProject]
     public async Task<ActionResult<FormDraftDto>> Preview(
         int projectId, int number, int roundNumber, SubmitFormDraftRequest request, CancellationToken ct)
     {

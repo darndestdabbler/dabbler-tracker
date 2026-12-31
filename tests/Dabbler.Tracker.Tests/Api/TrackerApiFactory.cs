@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Net.Mail;
 using System.Text.Json;
 using Dabbler.Security.Authorization;
@@ -11,12 +13,14 @@ using Dabbler.Tracker.Domain.Forms;
 using Dabbler.Tracker.Domain.Projects;
 using Dabbler.Tracker.Drafting;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Xunit;
 
 namespace Dabbler.Tracker.Tests.Api;
 
@@ -133,6 +137,34 @@ public sealed class TrackerApiFactory : WebApplicationFactory<CurrentUser>
         db.AddRange(members.Select(m => Member(ProjectA, m.UserId, m.Role)));
         return db.SaveChanges();
     });
+
+    public Task ArchiveProjectAAsync() => PostAsPmAsync("archive");
+
+    public Task RestoreProjectAAsync() => PostAsPmAsync("restore");
+
+    /// <summary>
+    /// Sends a change while Project A is archived, which is refused with the
+    /// reason and stores nothing, and again once it is restored, which is taken.
+    /// </summary>
+    public async Task AssertRefusedUntilRestoredAsync(
+        Func<Task<HttpResponseMessage>> change, Action assertNothingStored)
+    {
+        await ArchiveProjectAAsync();
+        var refused = await change();
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Contains("archived", (await refused.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+        assertNothingStored();
+
+        await RestoreProjectAAsync();
+        var taken = await change();
+        Assert.True(taken.IsSuccessStatusCode, await taken.Content.ReadAsStringAsync());
+    }
+
+    private async Task PostAsPmAsync(string action)
+    {
+        using var pm = CreateClientFor(Pm);
+        (await pm.PostAsync($"api/projects/{ProjectA.Id}/{action}", null)).EnsureSuccessStatusCode();
+    }
 
     /// <summary>As <see cref="Business"/>, for Dabbler.Security's database.</summary>
     public T Security<T>(Func<DabblerSecurityDbContext, T> use)

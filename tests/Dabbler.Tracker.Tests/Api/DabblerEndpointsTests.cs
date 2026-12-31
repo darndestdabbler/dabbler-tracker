@@ -8,6 +8,7 @@ using Dabbler.Tracker.Shared.Attachments;
 using Dabbler.Tracker.Shared.Projects;
 using Dabbler.Tracker.Shared.WorkItems;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -209,6 +210,17 @@ public sealed class DabblerEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await _pm.GetAsync(DabblerItem + Pack)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _pm.PostAsJsonAsync(DabblerRuns, Run)).StatusCode);
         await PostEvidenceAsync(HttpStatusCode.Unauthorized, client: _pm);
+    }
+
+    [Fact]
+    public async Task ARun_OfAnArchivedProject_IsRefused_UntilItIsRestored_ButItsSpecPackIsRead()
+    {
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => _dabbler.PostAsJsonAsync(DabblerRuns, Run),
+            () => Assert.Empty(_api.Business(db => db.DevelopmentRuns.IgnoreQueryFilters().ToList())));
+
+        await _api.ArchiveProjectAAsync();
+        Assert.Equal(HttpStatusCode.OK, (await _dabbler.GetAsync(DabblerItem + Pack)).StatusCode);
     }
 
     private static Task SignInAsync(HttpClient client, HttpClient pm, Project project) =>

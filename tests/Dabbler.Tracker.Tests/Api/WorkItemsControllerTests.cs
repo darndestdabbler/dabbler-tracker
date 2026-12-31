@@ -446,6 +446,18 @@ public sealed class WorkItemsControllerTests : IDisposable
         Assert.Equal(item.RowVersion, listed.RowVersion);
     }
 
+    [Fact]
+    public async Task CreateAndEdit_InAnArchivedProject_AreRefused_UntilItIsRestored()
+    {
+        using var client = _api.CreateClientFor(TrackerApiFactory.Pm);
+        var item = await CreateAsync(client);
+
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => client.PostAsJsonAsync(ItemsUrl, Request()), () => Assert.Single(StoredItems()));
+        await _api.AssertRefusedUntilRestoredAsync(
+            () => EditAsync(client, item), () => Assert.Equal("Export", StoredItems()[0].Title));
+    }
+
     private static async Task<WorkItemDto> ReadAsync(HttpResponseMessage response)
     {
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());

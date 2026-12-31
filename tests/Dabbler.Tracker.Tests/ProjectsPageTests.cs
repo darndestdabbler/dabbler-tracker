@@ -32,22 +32,61 @@ public sealed class ProjectsPageTests : BunitContext, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();
 
     [Fact]
-    public void Projects_AreListed_WithRolesAndStatus()
+    public async Task Projects_AreListed_WithTheirRoles_AndTheArchivedOnesApart_OnlyWhenAskedFor()
     {
-        _api.Answer("GET api/projects", new List<ProjectDto>
-        {
-            new(7, "Website", false, [ProjectRole.PM, ProjectRole.EndUser], [ProjectRole.PM, ProjectRole.EndUser], false),
-            new(3, "Old site", true, [ProjectRole.Developer], [ProjectRole.PM, ProjectRole.Developer], true)
-        });
+        ShowProjects();
 
         var page = Render<ProjectsPage>();
 
-        Assert.Equal(
-            ["Website|PM, End user|Active", "Old site|Developer|Archived"],
-            page.FindAll("tbody tr").Select(row =>
-                string.Join("|", row.Children.Select(cell => cell.TextContent.Trim()))));
+        Assert.Equal(["Website|PM, End user", "Intranet|Developer"], Rows(page, "projects"));
         Assert.Equal("/projects/7", page.Find("tbody a").GetAttribute("href"));
+        Assert.Empty(Rows(page, "archived-projects"));
         Assert.Empty(page.FindAll("[data-testid=to-step-in]"));
+
+        await page.Find("input[type=checkbox]").ChangeAsync(true);
+
+        Assert.Equal(["Website|PM, End user", "Intranet|Developer"], Rows(page, "projects"));
+        Assert.Equal(["Old site|Developer"], Rows(page, "archived-projects"));
+    }
+
+    [Fact]
+    public async Task Search_FindsProjectsByAPartOfTheirName_TheArchivedOnesToo()
+    {
+        ShowProjects();
+        var page = Render<ProjectsPage>();
+
+        await page.Find("#search-projects").InputAsync(" SITE ");
+
+        Assert.Equal(["Website|PM, End user"], Rows(page, "projects"));
+
+        await page.Find("#search-projects").InputAsync("old");
+
+        Assert.Empty(Rows(page, "projects"));
+        Assert.Contains("There is an archived one", page.Find("[data-testid=none-found]").TextContent);
+
+        await page.Find("input[type=checkbox]").ChangeAsync(true);
+
+        Assert.Equal(["Old site|Developer"], Rows(page, "archived-projects"));
+        Assert.DoesNotContain("There is an archived one", page.Find("[data-testid=none-found]").TextContent);
+
+        await page.Find("#search-projects").InputAsync("nothing like it");
+
+        Assert.Single(page.FindAll("[data-testid=none-archived]"));
+    }
+
+    [Fact]
+    public async Task TheSearchAndTheSwitch_ApplyToTheProjectsToStepInOn()
+    {
+        ShowProjectsToStepIn();
+        var page = Render<ProjectsPage>();
+        Assert.Equal(["Intranet|Assignments|Step in as PM"], Rows(page, "to-step-in"));
+        Assert.Empty(Rows(page, "archived-to-step-in"));
+
+        await page.Find("input[type=checkbox]").ChangeAsync(true);
+        await page.Find("#search-projects").InputAsync("site");
+
+        Assert.Single(page.FindAll("[data-testid=none-to-step-in]"));
+        Assert.Equal(["Old site|Assignments|Step in as PM"], Rows(page, "archived-to-step-in"));
     }
 
     [Theory]
@@ -60,10 +99,6 @@ public sealed class ProjectsPageTests : BunitContext, IAsyncLifetime
 
         var page = await StepInAsync(answer);
 
-        Assert.Equal(
-            ["Intranet|Active|Assignments|Step in as PM", "Old site|Archived|Assignments|Step in as PM"],
-            page.FindAll("[data-testid=to-step-in] tbody tr").Select(row =>
-                string.Join("|", row.Children.Select(cell => cell.TextContent.Trim()))));
         Assert.Equal(
             "/projects/4/assignments", page.Find("[aria-label='Assignments of Intranet']").GetAttribute("href"));
         Assert.Equal(stepsIn, _api.Requests.Contains("POST api/projects/4/step-in"));
@@ -128,6 +163,18 @@ public sealed class ProjectsPageTests : BunitContext, IAsyncLifetime
         Assert.Contains("You are not in an organization.", page.Find("[data-testid=error]").TextContent);
         Assert.Equal("Website", page.Find("#new-project-name").GetAttribute("value"));
     }
+
+    private void ShowProjects() => _api.Answer("GET api/projects", new List<ProjectDto>
+    {
+        new(7, "Website", false, [ProjectRole.PM, ProjectRole.EndUser], [ProjectRole.PM, ProjectRole.EndUser], false),
+        new(4, "Intranet", false, [ProjectRole.Developer], [ProjectRole.Developer], false),
+        new(3, "Old site", true, [ProjectRole.Developer], [ProjectRole.PM, ProjectRole.Developer], true)
+    });
+
+    /// <summary>The rows of one of the page's tables, and none when it is not shown.</summary>
+    private static IEnumerable<string> Rows(IRenderedComponent<ProjectsPage> page, string table) =>
+        page.FindAll($"[data-testid={table}] tbody tr").Select(row =>
+            string.Join("|", row.Children.Select(cell => cell.TextContent.Trim())));
 
     private void ShowProjectsToStepIn()
     {

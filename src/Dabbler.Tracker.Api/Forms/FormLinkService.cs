@@ -20,7 +20,10 @@ public enum FormLinkOutcome
     Refused,
 
     /// <summary>Asked for too often; it works again after a while.</summary>
-    TooMany
+    TooMany,
+
+    /// <summary>The project is archived, and gives out no new links.</summary>
+    Archived
 }
 
 /// <summary>
@@ -149,6 +152,11 @@ public sealed class FormLinkService(
         if (await IsTooManyAsync($"form-link-request:{link.Id}", SendsPerWindow))
         {
             return FormLinkOutcome.TooMany;
+        }
+
+        if (await db.Projects.IgnoreQueryFilters().AnyAsync(p => p.Id == link.ProjectId && p.IsArchived, ct))
+        {
+            return FormLinkOutcome.Archived;
         }
 
         email = email.Trim().ToLowerInvariant();

@@ -147,15 +147,36 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
         Assert.Equal(archives, _api.Requests.Contains($"POST {Project}/archive"));
     }
 
-    [Fact]
-    public void AnArchivedProject_IsMarked_AndCannotBeArchivedAgain()
+    [Theory]
+    [InlineData(ProjectRole.PM, "until you restore it", true)]
+    [InlineData(ProjectRole.Developer, "until a PM of the project restores it", false)]
+    public void AnArchivedProject_SaysSo_AndOffersNoChange_ButForAPmToRestoreIt(
+        ProjectRole role, string notice, bool restores)
     {
-        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", true, [ProjectRole.PM], [ProjectRole.PM], false));
+        ShowProjectTo(role, isArchived: true);
 
         var page = RenderPage();
 
         Assert.Single(page.FindAll("[data-testid=archived]"));
-        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Archive");
+        Assert.Contains(notice, page.Find("[data-testid=archived-notice]").TextContent);
+        Assert.Equal(restores ? ["Restore"] : [], page.FindAll("button").Select(button => button.TextContent.Trim()));
+        Assert.Empty(page.FindAll("[data-testid=rename], [data-testid=add-member], [data-testid=new-item]"));
+        Assert.All(page.FindAll("[data-testid=members] input"), box => Assert.True(box.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public async Task Restore_BringsTheProjectBack()
+    {
+        ShowProjectTo(ProjectRole.PM, isArchived: true);
+        _api.Answer($"POST {Project}/restore", status: HttpStatusCode.NoContent);
+        var page = RenderPage();
+        ShowProjectTo(ProjectRole.PM);
+
+        await Button(page, "Restore").ClickAsync(new());
+
+        Assert.Contains($"POST {Project}/restore", _api.Requests);
+        Assert.Empty(page.FindAll("[data-testid=archived], [data-testid=archived-notice]"));
+        Assert.Single(page.FindAll("[data-testid=rename]"));
     }
 
     [Fact]
@@ -228,8 +249,8 @@ public sealed class ProjectPageTests : BunitContext, IAsyncLifetime
         Assert.Empty(page.FindAll("h1"));
     }
 
-    private void ShowProjectTo(ProjectRole role) =>
-        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", false, [role], [role], false));
+    private void ShowProjectTo(ProjectRole role, bool isArchived = false) =>
+        _api.Answer($"GET {Project}", new ProjectDto(7, "Website", isArchived, [role], [role], false));
 
     private IRenderedComponent<ProjectPage> RenderPage() =>
         Render<ProjectPage>(parameters => parameters.Add(p => p.ProjectId, 7));

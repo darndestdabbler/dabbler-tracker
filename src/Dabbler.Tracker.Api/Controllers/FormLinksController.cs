@@ -32,8 +32,14 @@ public class FormLinksController(FormLinkService links) : ControllerBase
         return outcome == FormLinkOutcome.Done ? NoContent() : Refusal(outcome);
     }
 
-    private ObjectResult Refusal(FormLinkOutcome outcome) => outcome == FormLinkOutcome.TooMany
-        ? Problem("This link was used too often. Try again in 15 minutes.",
-            statusCode: StatusCodes.Status429TooManyRequests)
-        : Problem("This form link is not valid, or has expired.", statusCode: StatusCodes.Status404NotFound);
+    private ObjectResult Refusal(FormLinkOutcome outcome) => outcome switch
+    {
+        FormLinkOutcome.TooMany => Problem(
+            "This link was used too often. Try again in 15 minutes.",
+            statusCode: StatusCodes.Status429TooManyRequests),
+        FormLinkOutcome.Archived => Problem(
+            "This form's project is archived, so no new link was sent.",
+            statusCode: StatusCodes.Status409Conflict),
+        _ => Problem("This form link is not valid, or has expired.", statusCode: StatusCodes.Status404NotFound)
+    };
 }
