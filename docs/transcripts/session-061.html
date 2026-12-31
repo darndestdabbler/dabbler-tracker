@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 061 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 061 transcript</h1>
+<p class="stamp">Rendered 2026-12-31T01:15:49.235Z by dabbler-ai-router 4.2.1 at 0a093f8b2bf8ec556f8837fe80e9f17cdf5e98bb.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-30T19:41:21.223-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 61: My work, and my forms</h3>
+<ol><li>Register.</li><li>Add to the Api what is the caller's own through all their projects: the items assigned to them, the items they reported, the questions asked of them, and their assignments, each with whether it is not opened, a draft or submitted. Tests with a person who is on two projects, and with another's items left out.</li><li>Show these on <code>Home</code>, which today says only who is signed in: <strong>My work</strong>, in which each item names its project, stage and due date, and <strong>My forms</strong>, in which a form that is not yet submitted opens to be filled in. bUnit tests.</li><li>On the queue of session 53, let a PM cancel an assignment that was not submitted, with a reason. Its link then opens a page that says so, and the person is told by mail. A submitted one is never cancelled: it is corrected, as in session 54. Tests of both.</li></ol>
+<h2>Work Plan</h2>
+<p>Give a person what is their own through all their projects, and let a PM cancel a form that was not submitted. The Api gets one action, GET api/my-work, with the items assigned to the caller, the items they reported, the questions to them that they have not answered yet, and their form assignments with whether each is not opened, a draft or submitted, in the projects that they are on. Home shows these as My work, where each item names its project, stage and due date, and My forms, where a form that is not submitted opens to be filled in. On the queue of assignments a PM cancels one that was not submitted, with a reason that is required and a migration to keep it. The person is mailed, their link then opens a page that says it was cancelled, by whom and why, and it takes no more answers. A submitted one is never cancelled, also when both happen at the same moment. A cancelled assignment is not waited for any more: not by the gate out of Clarify, nor by the sign-off of a testing round, and a testing round of which every assignment was cancelled counts as if nobody was asked.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-tracker/commit/f861236b8819ce6152573b2c65e37549a2c72e11"><code>f861236b8819ce6152573b2c65e37549a2c72e11</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>My work api</td><td><p>Add GET api/my-work with its contracts and a controller: the items assigned to the caller, the items they reported, the questions to them that are not answered yet, and their form assignments with their state, in every project that they are a member of. Tests in MyWorkControllerTests with a person who is on two projects, and with another person's items, questions and forms, and those of a project that the person left, not in it.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/MyWorkController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/AssignmentStates.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/MyWorkContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/MyWorkControllerTests.cs</span></td><td>done</td></tr>
+<tr><td>Home page</td><td><p>Show on Home, under who is signed in, My work (assigned to me, reported by me, questions for me; each item with its project, stage and due date; items that are Done or Closed only on request) and My forms (each with its project, item and state; one that is not submitted opens to be filled in). bUnit tests in HomeTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/Home.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/MyItemsTable.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/AssignmentLabels.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/HomeTests.cs</span></td><td>done</td></tr>
+<tr><td>Cancel domain</td><td><p>Let a FormAssignment be cancelled with a required reason, by whom and when, never once it is submitted, and let it refuse answers once cancelled. It counts its changes as a concurrency token, so that of a submission and a cancellation at the same moment one is refused. Add the migration. Tests in the domain's FormAssignmentTests.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261231005021_CancelFormAssignments.Designer.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/20261231005021_CancelFormAssignments.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/Forms/FormAssignment.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/FormAssignmentTests.cs</span></td><td>done</td></tr>
+<tr><td>Cancel api</td><td><p>Add POST api/projects/{projectId}/assignments/{assignmentId}/cancel for a PM of the project, and mail the person. The queue has the state Cancelled and says whether the caller may cancel; the person's own assignment says that it was cancelled, by whom and why; drafts, submissions, files and new links are refused for it, and My forms leaves it out. Tests in the controllers' and the notifications' tests, with a submitted form, a draft, one not opened, a missing reason, people who are not a PM, and a cancellation that meets a submission.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/MyWorkController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/AssignmentStates.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/Cancellations.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Forms/FormLinkService.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Notifications/Notifier.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/ApiRoutes.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Forms/FormContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/Forms/ProjectAssignmentContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/MyWorkContracts.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FormAssignmentsControllerTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/FormLinkServiceTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/NotificationTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ProjectAssignmentsControllerTests.cs</span></td><td>done</td></tr>
+<tr><td>Cancel rounds</td><td><p>Stop waiting for a cancelled assignment: the gate out of Clarify, the sign-off of a testing round and the gate out of Verify leave it out, a testing round with every assignment cancelled counts as nobody asked and is not signed off, and the lists of rounds and the pages that show them say that a recipient's form was cancelled. Tests for each.</p></td><td><span class="mono">src/Dabbler.Tracker.Api/Controllers/AnalystChecksController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/RefinementRoundsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/SignOffController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Controllers/TestingRoundsController.cs</span><br><span class="mono">src/Dabbler.Tracker.Api/Data/WorkItemExtensions.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/GateEvidence.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/Pipeline.cs</span><br><span class="mono">src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs</span><br><span class="mono">src/Dabbler.Tracker.Shared/WorkItems/RefinementRoundContracts.cs</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/ProposedRevisionPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Shared/RefinementRounds.razor</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Api/SignOffTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ItemPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/ProposedRevisionPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Cancel web</td><td><p>On the page Assignments, let a PM cancel an assignment that is not submitted, asking for the reason, and show and filter by Cancelled. The assignment's own page, where the link leads, then says that it was cancelled, by whom, when and why, and shows no form; the PM's reading page says so too. bUnit tests.</p></td><td><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentAnswersPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Components/Pages/AssignmentsPage.razor</span><br><span class="mono">src/Dabbler.Tracker.Web/Data/AssignmentLabels.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentAnswersPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs</span><br><span class="mono">tests/Dabbler.Tracker.Tests/AssignmentsPageTests.cs</span></td><td>done</td></tr>
+<tr><td>Readme and stack</td><td><p>Describe Home and cancelling in the README, with the two Api actions. Run the tests, apply the migration to the compose stack's database, and rebuild the running Api and Web from this session's code for the browser suite.</p></td><td><span class="mono">README.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[00:41:21]</span> <span class="muted">run-started</span> session=061 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[00:41:26]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[00:45:06]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[00:45:06]</span> <span class="muted">answer-taken</span> seq=1 steps=7</div>
+<div class="line"><span class="at">[00:45:06]</span> <span class="muted">plan-accepted</span> steps=[&quot;my-work-api&quot;,&quot;home-page&quot;,&quot;cancel-domain&quot;,&quot;cancel-api&quot;,&quot;cancel-rounds&quot;,&quot;cancel-web&quot;,&quot;readme-and-stack&quot;]</div>
+<div class="line"><span class="at">[00:45:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[00:45:17]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=my-work-api</div>
+<div class="line"><span class="at">[00:47:20]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:47:21]</span> <span class="muted">answer-taken</span> seq=2 step=my-work-api status=done notes=GET api/my-work with items, open questions and forms over all the caller's projects</div>
+<div class="line"><span class="at">[00:47:26]</span> <span class="muted">report-accepted</span> seq=2 step=my-work-api files=[&quot;src/Dabbler.Tracker.Api/Controllers/MyWorkController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/AssignmentStates.cs&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/MyWorkContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/MyWorkControllerTests.cs&quot;] notes=GET api/my-work with items, open questions and forms over all the caller's projects</div>
+<div class="line"><span class="at">[00:47:26]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=home-page</div>
+<div class="line"><span class="at">[00:49:16]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:49:16]</span> <span class="muted">answer-taken</span> seq=3 step=home-page status=done notes=Home shows My work and My forms</div>
+<div class="line"><span class="at">[00:49:20]</span> <span class="muted">report-accepted</span> seq=3 step=home-page files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/Home.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/MyItemsTable.razor&quot;,&quot;src/Dabbler.Tracker.Web/Data/AssignmentLabels.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/HomeTests.cs&quot;] notes=Home shows My work and My forms</div>
+<div class="line"><span class="at">[00:49:20]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=cancel-domain</div>
+<div class="line"><span class="at">[00:50:56]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:50:56]</span> <span class="muted">answer-taken</span> seq=4 step=cancel-domain status=done notes=FormAssignment.Cancel and NoteSubmission share a concurrency token; migration CancelFormAssignments</div>
+<div class="line"><span class="at">[00:51:02]</span> <span class="muted">report-accepted</span> seq=4 step=cancel-domain files=[&quot;src/Dabbler.Tracker.Api/Data/TrackerDbContext.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261231005021_CancelFormAssignments.Designer.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/20261231005021_CancelFormAssignments.cs&quot;,&quot;src/Dabbler.Tracker.Api/Migrations/TrackerDbContextModelSnapshot.cs&quot;,&quot;src/Dabbler.Tracker.Domain/Forms/FormAssignment.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/FormAssignmentTests.cs&quot;] notes=FormAssignment.Cancel and NoteSubmission share a concurrency token; migration CancelFormAssignments</div>
+<div class="line"><span class="at">[00:51:02]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=cancel-api</div>
+<div class="line"><span class="at">[00:53:35]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:53:35]</span> <span class="muted">answer-taken</span> seq=5 step=cancel-api status=done notes=POST .../assignments/{id}/cancel for a PM, with mail, state Cancelled and refused answers</div>
+<div class="line"><span class="at">[00:53:38]</span> <span class="muted">report-accepted</span> seq=5 step=cancel-api files=[&quot;src/Dabbler.Tracker.Api/Controllers/AttachmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/FormResponsesController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/MyWorkController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/ProjectAssignmentsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/AssignmentStates.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/Cancellations.cs&quot;,&quot;src/Dabbler.Tracker.Api/Forms/FormLinkService.cs&quot;,&quot;src/Dabbler.Tracker.Api/Notifications/Notifier.cs&quot;,&quot;src/Dabbler.Tracker.Shared/ApiRoutes.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Forms/FormContracts.cs&quot;,&quot;src/Dabbler.Tracker.Shared/Forms/ProjectAssignmentContracts.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/MyWorkContracts.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FormAssignmentsControllerTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/FormLinkServiceTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/NotificationTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ProjectAssignmentsControllerTests.cs&quot;] notes=POST .../assignments/{id}/cancel for a PM, with mail, state Cancelled and refused answers</div>
+<div class="line"><span class="at">[00:53:38]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=cancel-rounds</div>
+<div class="line"><span class="at">[00:55:33]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:55:33]</span> <span class="muted">answer-taken</span> seq=6 step=cancel-rounds status=done notes=Gates, sign-off and round lists leave a cancelled form out</div>
+<div class="line"><span class="at">[00:55:38]</span> <span class="muted">report-accepted</span> seq=6 step=cancel-rounds files=[&quot;src/Dabbler.Tracker.Api/Controllers/AnalystChecksController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/RefinementRoundsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/SignOffController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Controllers/TestingRoundsController.cs&quot;,&quot;src/Dabbler.Tracker.Api/Data/WorkItemExtensions.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/GateEvidence.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/Pipeline.cs&quot;,&quot;src/Dabbler.Tracker.Domain/WorkItems/RefinementRound.cs&quot;,&quot;src/Dabbler.Tracker.Shared/WorkItems/RefinementRoundContracts.cs&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/ProposedRevisionPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Shared/RefinementRounds.razor&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/ApproveRevisionTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Api/SignOffTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/Domain/PipelineTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ItemPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/ProposedRevisionPageTests.cs&quot;] notes=Gates, sign-off and round lists leave a cancelled form out</div>
+<div class="line"><span class="at">[00:55:38]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=cancel-web</div>
+<div class="line"><span class="at">[00:56:58]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[00:56:58]</span> <span class="muted">answer-taken</span> seq=7 step=cancel-web status=done notes=Queue cancels with a reason; the link's page and the PM's page say so</div>
+<div class="line"><span class="at">[00:57:04]</span> <span class="muted">report-accepted</span> seq=7 step=cancel-web files=[&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentAnswersPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Components/Pages/AssignmentsPage.razor&quot;,&quot;src/Dabbler.Tracker.Web/Data/AssignmentLabels.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentAnswersPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentPageTests.cs&quot;,&quot;tests/Dabbler.Tracker.Tests/AssignmentsPageTests.cs&quot;] notes=Queue cancels with a reason; the link's page and the PM's page say so</div>
+<div class="line"><span class="at">[00:57:04]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=readme-and-stack</div>
+<div class="line"><span class="at">[01:05:36]</span> <span class="muted">run-resumed</span> session=061 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[01:05:36]</span> <span class="muted">answer-taken</span> seq=8 step=readme-and-stack status=done notes=README describes Home and cancelling; stack migrated and rebuilt; all tests pass</div>
+<div class="line"><span class="at">[01:05:41]</span> <span class="muted">report-accepted</span> seq=8 step=readme-and-stack files=[&quot;README.md&quot;] notes=README describes Home and cancelling; stack migrated and rebuilt; all tests pass</div>
+<div class="line"><span class="at">[01:05:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[01:05:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[01:05:52]</span> <span class="muted">job-started</span> name=verification pid=61288 log=.dabbler/runs/s61/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[01:07:55]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s61/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[01:07:58]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[01:07:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[01:08:02]</span> <span class="muted">run-of-record</span> suite=tracker stage=final-full why=tracker declares no select command=dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</div>
+<div class="line"><span class="at">[01:08:04]</span> <span class="muted">job-started</span> name=run of record: tracker pid=16604 log=.dabbler/runs/s61/driver/jobs/run-of-record-tracker.log usual=1:00</div>
+<div class="line"><span class="at">[01:09:13]</span> <span class="muted">job-finished</span> name=run of record: tracker exit=<span class="good">0</span> log=.dabbler/runs/s61/driver/jobs/run-of-record-tracker.log</div>
+<div class="line"><span class="at">[01:09:15]</span> <span class="muted">run-of-record</span> suite=e2e stage=final-full why=e2e declares no select command=dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</div>
+<div class="line"><span class="at">[01:09:17]</span> <span class="muted">job-started</span> name=run of record: e2e pid=76164 log=.dabbler/runs/s61/driver/jobs/run-of-record-e2e.log usual=5:10</div>
+<div class="line"><span class="at">[01:14:08]</span> <span class="muted">job-finished</span> name=run of record: e2e exit=<span class="good">0</span> log=.dabbler/runs/s61/driver/jobs/run-of-record-e2e.log</div>
+<div class="line"><span class="at">[01:14:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[01:14:20]</span> <span class="muted">committing</span> subject=Session 61: My work, and my forms</div>
+<div class="line"><span class="at">[01:14:31]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[01:14:38]</span> <span class="muted">landed</span> commit=f861236b8819ce6152573b2c65e37549a2c72e11</div>
+<div class="line"><span class="at">[01:14:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[01:14:41]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[01:14:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[01:14:51]</span> <span class="muted">job-started</span> name=close pid=27560 log=.dabbler/runs/s61/driver/jobs/close.log</div>
+<div class="line"><span class="at">[01:15:49]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s61/driver/jobs/close.log</div>
+<div class="line"><span class="at">[01:15:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[01:15:49]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `FormResponsesController` and `AttachmentsController` only bump/check the assignment concurrency token for submission, not draft saves or uploads. A cancellation racing an in-flight first draft/attachment can leave data stored after cancellation. A test should start a blank assignment, cancel it concurrently with `save-draft`, and assert exactly one operation succeeds and the final cancelled form accepts no new data.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>tracker</td><td>final-full</td><td><span class="good">passed</span></td><td>61s</td><td>1453</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.Tests/Dabbler.Tracker.Tests.csproj --blame-hang-timeout 5m</span></td></tr>
+<tr><td>e2e</td><td>final-full</td><td><span class="good">passed</span></td><td>283s</td><td>94</td><td>0</td><td>0</td><td><span class="mono">dotnet test tests/Dabbler.Tracker.EndToEnd/Dabbler.Tracker.EndToEnd.csproj --blame-hang-timeout 10m</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-e2e</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tracker</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
